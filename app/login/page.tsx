@@ -2,6 +2,77 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-export default function Login(){const router=useRouter();const[email,setEmail]=useState('');const[password,setPassword]=useState('');const[name,setName]=useState('');const[signup,setSignup]=useState(false);const[role,setRole]=useState<'trainer'|'student'>('student');const[message,setMessage]=useState('');const[busy,setBusy]=useState(false);
-async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setMessage('');try{const db=supabase();if(signup){const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name,requested_role:role}}});if(error)throw error;if(!data.session){setMessage('Check your email to confirm your account, then sign in.');return;}router.replace(role==='trainer'?'/trainer':'/student');}else{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;const {data:{user}}=await db.auth.getUser();if(!user)throw new Error('Authentication failed');const {data:profile,error:pError}=await db.from('profiles').select('role').eq('id',user.id).single();if(pError)throw pError;router.replace(profile.role==='trainer'?'/trainer':'/student');}}catch(err){setMessage(err instanceof Error?err.message:'Something went wrong')}finally{setBusy(false)}}
-return <main className="max-w-md mx-auto p-6 pt-16"><div className="card"><p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p><h1 className="text-3xl font-bold my-5">{signup?'Create account':'Welcome back'}</h1><form onSubmit={submit} className="space-y-4">{signup&&<><div><label className="label">Full name</label><input value={name} onChange={e=>setName(e.target.value)} required /></div><div><label className="label">Account type</label><select value={role} onChange={e=>setRole(e.target.value as 'trainer'|'student')}><option value="student">Student</option><option value="trainer">Trainer</option></select></div></>}<div><label className="label">Email</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required /></div><div><label className="label">Password</label><input type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required /></div><button className="btn w-full" disabled={busy}>{busy?'Please wait...':signup?'Create account':'Sign in'}</button></form>{message&&<p role="status" className="text-amber-200 text-sm mt-4">{message}</p>}<button className="mt-5 text-mint underline" onClick={()=>setSignup(!signup)}>{signup?'Already registered? Sign in':'New here? Create an account'}</button></div></main>}
+
+type Mode = 'signin' | 'signup' | 'reset';
+
+export default function Login() {
+    const router = useRouter();
+    const [mode, setMode] = useState<Mode>('signin');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [name, setName] = useState('');
+    const [message, setMessage] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function submit(e: React.FormEvent) {
+        e.preventDefault();
+        setBusy(true);
+        setMessage('');
+        try {
+            const db = supabase();
+            if (mode === 'reset') {
+                const { error } = await db.auth.resetPasswordForEmail(email, {
+                    redirectTo: `${window.location.origin}/reset-password`
+                });
+                if (error) throw error;
+                setMessage('If an account exists for this email, a reset link has been sent.');
+                return;
+            }
+            if (mode === 'signup') {
+                // New accounts are always athletes. Coach accounts are promoted by the administrator.
+                const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: name.trim() } } });
+                if (error) throw error;
+                if (!data.session) { setMessage('Check your email to confirm your account, then sign in.'); return; }
+                router.replace('/student');
+                return;
+            }
+            const { error } = await db.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            const { data: { user } } = await db.auth.getUser();
+            if (!user) throw new Error('Authentication failed');
+            const { data: profile, error: pError } = await db.from('profiles').select('role').eq('id', user.id).single();
+            if (pError) throw pError;
+            router.replace(profile.role === 'trainer' ? '/trainer' : '/student');
+        } catch (err) {
+            setMessage((err as { message?: string } | null)?.message || 'Something went wrong');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function switchMode(next: Mode) { setMode(next); setMessage(''); }
+
+    const title = mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Reset password' : 'Welcome back';
+    const action = mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in';
+
+    return <main className="max-w-md mx-auto p-6 pt-16">
+        <div className="card">
+            <p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p>
+            <h1 className="text-3xl font-bold my-5">{title}</h1>
+            <form onSubmit={submit} className="space-y-4">
+                {mode === 'signup' && <div><label className="label">Full name</label><input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></div>}
+                <div><label className="label">Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required /></div>
+                {mode !== 'reset' && <div><label className="label">Password</label><input type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required /></div>}
+                <button className="btn w-full" disabled={busy}>{busy ? 'Please wait...' : action}</button>
+            </form>
+            {message && <p role="status" className="text-amber-200 text-sm mt-4">{message}</p>}
+            <div className="mt-5 flex flex-col gap-2 items-start">
+                {mode === 'signin' && <>
+                    <button className="text-mint underline" onClick={() => switchMode('signup')}>New here? Create an account</button>
+                    <button className="text-slate-400 underline text-sm" onClick={() => switchMode('reset')}>Forgot your password?</button>
+                </>}
+                {mode !== 'signin' && <button className="text-mint underline" onClick={() => switchMode('signin')}>Back to sign in</button>}
+            </div>
+        </div>
+    </main>;
+}

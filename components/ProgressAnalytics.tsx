@@ -13,6 +13,7 @@ type SetLog = {
   exercise_id: string;
   weight_kg: number;
   reps: number;
+  set_number: number | null;
 };
 
 type Session = {
@@ -139,7 +140,8 @@ export default function ProgressAnalytics({
                 id,
                 exercise_id,
                 weight_kg,
-                reps
+                reps,
+                set_number
               )
             `)
             .eq('client_id', clientId)
@@ -152,7 +154,12 @@ export default function ProgressAnalytics({
 
           if (error) throw error;
 
-          const page = (data || []) as unknown as Session[];
+          const page = ((data || []) as unknown as Session[]).map(s => ({
+            ...s,
+            set_logs: (s.set_logs || []).slice().sort((a, b) =>
+              (a.set_number ?? Infinity) - (b.set_number ?? Infinity)
+            ),
+          }));
 
           results.push(...page);
 
@@ -167,10 +174,10 @@ export default function ProgressAnalytics({
           .flatMap(s => s.set_logs || [])[0];
 
         setSelected(firstExercise?.exercise_id || '');
-      } catch (error: any) {
+      } catch (error) {
         if (active) {
           setMessage(
-            error?.message || 'Unable to load analytics.'
+            (error as { message?: string } | null)?.message || 'Unable to load analytics.'
           );
         }
       } finally {
@@ -907,7 +914,7 @@ export default function ProgressAnalytics({
                             key={s.id}
                             className="flex justify-between text-sm py-1"
                           >
-                            <span>Recorded set</span>
+                            <span>{s.set_number === null ? 'Recorded set' : `Set ${s.set_number}`}</span>
 
                             <span>
                               {s.weight_kg} kg × {s.reps} reps

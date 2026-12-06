@@ -903,6 +903,22 @@ const volumeChange = previousVolume > 0
 const repsChange = previousReps > 0
     ? ((liveReps - previousReps) / previousReps) * 100
     : null;
+
+// Percent changes are only meaningful when both sessions trained the same
+// exercises with the same number of sets.
+const currentExerciseKey = Array.from(new Set(
+    workoutExercises
+        .filter(item => (setsByExercise[item.id] || []).some(set => set.completed && validSet(set)))
+        .map(item => item.exercise_id)
+)).sort().join(',');
+
+const previousExerciseKey = Array.from(new Set(
+    previousSessionSets.map(row => row.exercise_id)
+)).sort().join(',');
+
+const comparisonEquivalent =
+    previousSetCount === completed &&
+    currentExerciseKey === previousExerciseKey;
     const workoutTime =
         `${Math.floor(elapsedSeconds / 60)
             .toString().padStart(2, '0')}:` +
@@ -1593,6 +1609,14 @@ onClick={() => void saveWorkout()}
             <p className="text-xs text-slate-400">
                 Compared to your previous session
             </p>
+
+            {!comparisonEquivalent && (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
+                    These sessions are not directly comparable: the exercises or number
+                    of completed sets differ. Percent changes reflect the amount of work
+                    done, not strength gains.
+                </p>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
 

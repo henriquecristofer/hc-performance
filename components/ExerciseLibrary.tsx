@@ -175,9 +175,7 @@ async function uploadMedia() {
 
   } catch (error) {
     setMediaMessage(
-      error instanceof Error
-        ? error.message
-        : 'Upload failed.'
+      (error as { message?: string } | null)?.message || 'Upload failed.'
     );
   } finally {
     setUploading(false);

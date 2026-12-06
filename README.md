@@ -46,7 +46,8 @@ values ('TRAINER_UUID_HERE'::uuid, 'Incline Chest Press', 'Chest', 'Machine');
 
 ## Important security design
 - RLS is enabled for all user tables. Profile roles cannot be edited through the browser. The client uses the anon/publishable key, never the service role key.
-- **Current limitation:** signup allows users to self-select the `trainer` role. This is acceptable for a private prototype but NOT for public deployment: before opening registration, replace with invite-only or administrator-approved trainer onboarding. Also add a secure student-invitation acceptance flow.
+- Signup always creates an athlete (`student`) account; run `supabase/migrations/002_secure_signup_and_indexes.sql` so the database enforces this. Coach accounts are promoted by the administrator in the SQL Editor (see the comment in that file). A secure student-invitation flow is still to be built.
+- Password reset: add `http://localhost:3000/reset-password` and your production `/reset-password` URL to Supabase > Authentication > URL Configuration > Redirect URLs.
 - The UI role redirect is a convenience, **not a security boundary**. Database RLS is the actual authorization layer.
 - The SQL Editor uses privileged access. Only an administrator should create `trainer_clients` links; never let users pick another person's UUID in a client-side form.
 - **Before production**, add explicit storage policies for private InBody/video buckets, server-side AI processing with user authorization, consent/retention/deletion controls, medical-data safeguards, comprehensive RLS integration tests, rate limiting, backups and error monitoring.

@@ -6,47 +6,186 @@ import WorkoutBuilder from './WorkoutBuilder';
 import ExerciseLibrary from './ExerciseLibrary';
 import ProgressAnalytics from './ProgressAnalytics';
 import SmartWorkoutLog from './SmartWorkoutLog';
+import CoachIntelligence from './CoachIntelligence';
+
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
 type Student = { id: string; full_name: string };
 type Program = { id: string; name: string; client_id: string };
 type Note = { id: string; content: string; visibility: string; author_id: string; created_at: string };
+
 export default function Dashboard({ expected }: { expected: Role }) {
-    const router = useRouter(); const [profile, setProfile] = useState<Profile | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [students, setstudents] = useState<Student[]>([]); const [programs, setPrograms] = useState<Program[]>([]); const [notes, setNotes] = useState<Note[]>([]); const [clientId, setClientId] = useState(''); const [programName, setProgramName] = useState(''); const [note, setNote] = useState(''); const [privateNote, setPrivateNote] = useState(false); const [energy, setEnergy] = useState(7); const [fatigue, setFatigue] = useState(5); const [workoutName, setWorkoutName] = useState('Workout A'); const [sessionId, setSessionId] = useState(''); const [weight, setWeight] = useState(''); const [reps, setReps] = useState(''); const [exerciseId, setExerciseId] = useState(''); const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]); const [tab, setTab] = useState('Overview');
-    async function load() { try { const db = supabase(); const { data: { user } } = await db.auth.getUser(); if (!user) { router.replace('/login'); return } const { data: p, error: e } = await db.from('profiles').select('id,full_name,role').eq('id', user.id).single(); if (e) throw e; if (p.role !== expected) { router.replace(p.role === 'trainer' ? '/trainer' : '/student'); return } setProfile(p); const [ps, ex] = await Promise.all([db.from('programs').select('id,name,client_id').order('created_at', { ascending: false }), db.from('exercises').select('id,name').limit(1000)]); if (ps.error) throw ps.error; setPrograms(ps.data || []); setExercises(ex.data || []); if (expected === 'trainer') { const { data: links, error: le } = await db.from('trainer_clients').select('client_id').eq('trainer_id', user.id).eq('status', 'active'); if (le) throw le; const ids = (links || []).map(x => x.client_id); if (ids.length) { const { data: people, error: pe } = await db.from('profiles').select('id,full_name').in('id', ids); if (pe) throw pe; setstudents(people || []); setClientId(old => old || people?.[0]?.id || '') } } else setClientId(user.id); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load dashboard') } finally { setLoading(false) } }
-    useEffect(() => { void load() }, []);
-    async function loadNotes() { if (!clientId) return; const { data, error } = await supabase().from('coaching_notes').select('id,content,visibility,author_id,created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(30); if (error) setError(error.message); else setNotes(data || []) }
-    useEffect(() => { void loadNotes() }, [clientId]);
-    async function saveNote() { if (!profile || !clientId || !note.trim()) return; const { error } = await supabase().from('coaching_notes').insert({ client_id: clientId, author_id: profile.id, content: note, visibility: expected === 'trainer' && privateNote ? 'coach_private' : 'shared' }); if (error) setError(error.message); else { setNote(''); void loadNotes() } }
-    async function createProgram() { if (!profile || !clientId || !programName.trim()) return; const { error } = await supabase().from('programs').insert({ trainer_id: profile.id, client_id: clientId, name: programName }); if (error) setError(error.message); else { setProgramName(''); void load() } }
-    async function startSession() { if (!profile) return; const { data, error } = await supabase().from('workout_sessions').insert({ client_id: profile.id, name: workoutName, pre_energy: energy, started_at: new Date().toISOString() }).select('id').single(); if (error) setError(error.message); else setSessionId(data.id) }
-    async function addSet() { if (!sessionId || !exerciseId) return; const { error } = await supabase().from('set_logs').insert({ session_id: sessionId, exercise_id: exerciseId, weight_kg: Number(weight), reps: Number(reps) }); if (error) setError(error.message); else { setWeight(''); setReps(''); setError('Set saved') } }
-    async function finishSession() { if (!sessionId) return; const { error } = await supabase().from('workout_sessions').update({ post_fatigue: fatigue, completed_at: new Date().toISOString() }).eq('id', sessionId); if (error) setError(error.message); else { setSessionId(''); setError('Workout saved') } }
-    async function signOut() { await supabase().auth.signOut(); router.replace('/login') }
-    if (loading) return <main className="p-8">Loading secure dashboard...</main>; if (!profile) return <main className="p-8">{error || 'Redirecting...'}</main>;
-    const tabs = expected === 'trainer' ? ['Overview', 'Clients', 'Programs', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics'] : ['Overview', 'My Workouts', 'Workout Log', 'Notes', 'Nutrition', 'InBody', 'Analytics'];
-    return <main className="max-w-6xl mx-auto p-5 md:p-9"><header className="flex justify-between gap-3 items-start mb-8"><div><p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p><h1 className="text-3xl font-bold mt-2">{expected === 'trainer' ? 'Coach Dashboard' : 'Athlete Dashboard'}</h1><p className="muted text-sm mt-2">Welcome, {profile.full_name}</p></div><button className="btn2" onClick={signOut}>Sign out</button></header><nav className="flex gap-2 flex-wrap mb-6">{tabs.map(t => <button key={t} onClick={() => setTab(t)} className={tab === t ? 'btn' : 'btn2'}>{t}</button>)}</nav>{error && <div role="status" className="card text-amber-200 mb-5">{error}<button className="ml-3 underline" onClick={() => setError('')}>Dismiss</button></div>}
-        {expected === 'trainer' && tab === 'Exercise Library' && <ExerciseLibrary />}{tab === 'Overview' && <div className="grid md:grid-cols-3 gap-4"><div className="card"><h2 className="text-xl font-bold">Training</h2><p className="muted mt-3">Programs, exercise videos and load history</p></div><div className="card"><h2 className="text-xl font-bold">Recovery</h2><p className="muted mt-3">Energy and fatigue check-ins</p></div><div className="card"><h2 className="text-xl font-bold">Body & Nutrition</h2><p className="muted mt-3">Private InBody and nutrition modules are scaffolded for the next milestone.</p></div></div>}
-        {tab === 'Clients' && <section className="card"><h2 className="text-xl font-bold mb-3">Linked Clients</h2><p className="muted text-sm mb-3">For the secure starter, student links are created by the administrator using the documented SQL workflow.</p>{students.length ? students.map(s => <p key={s.id} className="py-2 border-b border-slate-700">{s.full_name}</p>) : <p className="muted">No students linked yet.</p>}</section>}
-        {(tab === 'Programs' || tab === 'My Workouts') && <section className="card space-y-4"><h2 className="text-xl font-bold">Training programs</h2>{expected === 'trainer' && <div className="grid md:grid-cols-3 gap-3"><select value={clientId} onChange={e => setClientId(e.target.value)}>{students.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select><input placeholder="Program name" value={programName} onChange={e => setProgramName(e.target.value)} /><button className="btn" onClick={createProgram} disabled={!clientId}>Create program</button></div>}{programs.length ? programs.map(p => <div key={p.id} className="bg-slate-800 rounded-xl p-3">{p.name}</div>) : <p className="muted">No programs assigned.</p>}<WorkoutBuilder
-            trainer={expected === 'trainer'}
-            programs={programs}
-            clientId={clientId}
-            exercises={exercises}
-        /></section>}
-        {tab === 'Workout Log' && expected === 'student' && (
-  <SmartWorkoutLog
-    clientId={profile.id}
-    programs={programs}
-  />
-)}
-        {tab === 'Workout Log' && <section className="card space-y-4"><h2 className="text-xl font-bold">Workout log</h2>{!sessionId ? <><label className="label">Workout name</label><input value={workoutName} onChange={e => setWorkoutName(e.target.value)} /><label className="label">Energy before workout: {energy}/10</label><input type="range" min="1" max="10" value={energy} onChange={e => setEnergy(Number(e.target.value))} /><button className="btn" onClick={startSession}>Start workout</button></> : <><p className="text-mint">Session in progress</p><label className="label">Exercise</label><select value={exerciseId} onChange={e => setExerciseId(e.target.value)}><option value="">Select exercise</option>{exercises.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select><div className="grid grid-cols-2 gap-3"><input type="number" min="0" step="0.5" placeholder="Weight kg" value={weight} onChange={e => setWeight(e.target.value)} /><input type="number" min="1" placeholder="Reps" value={reps} onChange={e => setReps(e.target.value)} /></div><button className="btn2" onClick={addSet} disabled={!exerciseId || !weight || !reps}>Save set</button><label className="label">Fatigue after workout: {fatigue}/10</label><input type="range" min="0" max="10" value={fatigue} onChange={e => setFatigue(Number(e.target.value))} /><button className="btn" onClick={finishSession}>Finish workout</button></>}</section>}
-        {tab === 'Notes' && <section className="card space-y-4"><h2 className="text-xl font-bold">Coaching notes</h2>{expected === 'trainer' && <select value={clientId} onChange={e => setClientId(e.target.value)}>{students.map(s => <option key={s.id} value={s.id}>{s.full_name}</option>)}</select>}<textarea placeholder="Write feedback or coaching guidance..." value={note} onChange={e => setNote(e.target.value)} />{expected === 'trainer' && <label className="flex gap-2 items-center"><input className="!w-auto" type="checkbox" checked={privateNote} onChange={e => setPrivateNote(e.target.checked)} />Private coach note</label>}<button className="btn" onClick={saveNote} disabled={!clientId || !note.trim()}>Save note</button>{notes.map(n => <div key={n.id} className="bg-slate-800 rounded-xl p-3"><p className="text-xs text-mint">{n.visibility === 'coach_private' ? 'Private coach note' : 'Shared'} • {new Date(n.created_at).toLocaleDateString()}</p><p className="mt-2">{n.content}</p></div>)}</section>}
-        {['Nutrition', 'InBody'].includes(tab) && <section className="card space-y-3"><h2 className="text-xl font-bold">{tab}</h2><p className="muted">Secure database schema and access policies are included. The complete {tab.toLowerCase()} workflow and AI processing will be implemented in the next milestone; no automated advice or document analysis is active in this starter.</p></section>}{tab === 'Analytics' && (
-  <ProgressAnalytics
-    clientId={expected === 'trainer' ? clientId : profile.id}
-    exercises={exercises}
-  />
-)}
-    </main>
+    const router = useRouter();
+    const [profile, setProfile] = useState<Profile | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [students, setStudents] = useState<Student[]>([]);
+    const [programs, setPrograms] = useState<Program[]>([]);
+    const [notes, setNotes] = useState<Note[]>([]);
+    const [clientId, setClientId] = useState('');
+    const [programName, setProgramName] = useState('');
+    const [note, setNote] = useState('');
+    const [privateNote, setPrivateNote] = useState(false);
+    const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]);
+    const [tab, setTab] = useState('Overview');
+
+    async function load() {
+        try {
+            const db = supabase();
+            const { data: { user } } = await db.auth.getUser();
+            if (!user) { router.replace('/login'); return; }
+
+            const { data: p, error: e } = await db.from('profiles').select('id,full_name,role').eq('id', user.id).single();
+            if (e) throw e;
+            if (p.role !== expected) { router.replace(p.role === 'trainer' ? '/trainer' : '/student'); return; }
+            setProfile(p);
+
+            const [ps, ex] = await Promise.all([
+                db.from('programs').select('id,name,client_id').order('created_at', { ascending: false }),
+                db.from('exercises').select('id,name').order('name').limit(1000)
+            ]);
+            if (ps.error) throw ps.error;
+            if (ex.error) throw ex.error;
+            setPrograms(ps.data || []);
+            setExercises(ex.data || []);
+
+            if (expected === 'trainer') {
+                const { data: links, error: le } = await db.from('trainer_clients').select('client_id').eq('trainer_id', user.id).eq('status', 'active');
+                if (le) throw le;
+                const ids = (links || []).map(x => x.client_id);
+                if (ids.length) {
+                    const { data: people, error: pe } = await db.from('profiles').select('id,full_name').in('id', ids).order('full_name');
+                    if (pe) throw pe;
+                    setStudents(people || []);
+                    setClientId(old => old || people?.[0]?.id || '');
+                }
+            } else {
+                setClientId(user.id);
+            }
+        } catch (e) {
+            setError((e as { message?: string } | null)?.message || 'Unable to load dashboard');
+        } finally {
+            setLoading(false);
+        }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => { void load(); }, []);
+
+    async function loadNotes() {
+        if (!clientId) return;
+        const { data, error } = await supabase().from('coaching_notes').select('id,content,visibility,author_id,created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(30);
+        if (error) setError(error.message); else setNotes(data || []);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(() => { void loadNotes(); }, [clientId]);
+
+    async function saveNote() {
+        if (!profile || !clientId || !note.trim()) return;
+        const { error } = await supabase().from('coaching_notes').insert({
+            client_id: clientId,
+            author_id: profile.id,
+            content: note.trim(),
+            visibility: expected === 'trainer' && privateNote ? 'coach_private' : 'shared'
+        });
+        if (error) setError(error.message); else { setNote(''); void loadNotes(); }
+    }
+
+    async function createProgram() {
+        if (!profile || !clientId || !programName.trim()) return;
+        const { error } = await supabase().from('programs').insert({ trainer_id: profile.id, client_id: clientId, name: programName.trim() });
+        if (error) setError(error.message); else { setProgramName(''); void load(); }
+    }
+
+    async function signOut() { await supabase().auth.signOut(); router.replace('/login'); }
+
+    if (loading) return <main className="p-8">Loading secure dashboard...</main>;
+    if (!profile) return <main className="p-8">{error || 'Redirecting...'}</main>;
+
+    const isTrainer = expected === 'trainer';
+    const tabs = isTrainer
+        ? ['Overview', 'Clients', 'Programs', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
+        : ['Overview', 'My Workouts', 'Workout Log', 'Notes', 'Nutrition', 'InBody', 'Analytics'];
+    const clientPrograms = isTrainer ? programs.filter(p => p.client_id === clientId) : programs;
+    const clientSelect = isTrainer && students.length > 0 && (
+        <div>
+            <label className="label">Client</label>
+            <select value={clientId} onChange={e => setClientId(e.target.value)}>
+                {students.map(s => <option key={s.id} value={s.id}>{s.full_name || 'Unnamed client'}</option>)}
+            </select>
+        </div>
+    );
+
+    return <main className="max-w-6xl mx-auto p-4 md:p-9">
+        <header className="flex justify-between gap-3 items-start mb-6">
+            <div>
+                <p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p>
+                <h1 className="text-2xl md:text-3xl font-bold mt-2">{isTrainer ? 'Coach Dashboard' : 'Athlete Dashboard'}</h1>
+                <p className="muted text-sm mt-2">Welcome, {profile.full_name}</p>
+            </div>
+            <button className="btn2" onClick={signOut}>Sign out</button>
+        </header>
+
+        <nav className="flex gap-2 mb-6 overflow-x-auto pb-2 -mx-1 px-1">
+            {tabs.map(t => <button key={t} onClick={() => setTab(t)} className={`${tab === t ? 'btn' : 'btn2'} whitespace-nowrap`}>{t}</button>)}
+        </nav>
+
+        {error && <div role="status" className="card text-amber-200 mb-5">{error}<button className="ml-3 underline" onClick={() => setError('')}>Dismiss</button></div>}
+
+        {tab === 'Overview' && (isTrainer
+            ? <CoachIntelligence students={students} onOpenClient={id => { setClientId(id); setTab('Analytics'); }} />
+            : <div className="grid md:grid-cols-3 gap-4">
+                <button className="card text-left" onClick={() => setTab('Workout Log')}><h2 className="text-xl font-bold">Start training</h2><p className="muted mt-3">Open today&apos;s workout and log every set.</p></button>
+                <button className="card text-left" onClick={() => setTab('Analytics')}><h2 className="text-xl font-bold">My progress</h2><p className="muted mt-3">Volume, records and workout history.</p></button>
+                <button className="card text-left" onClick={() => setTab('Notes')}><h2 className="text-xl font-bold">Coach notes</h2><p className="muted mt-3">Feedback and guidance from your coach.</p></button>
+            </div>)}
+
+        {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
+
+        {tab === 'Clients' && <section className="card">
+            <h2 className="text-xl font-bold mb-3">Linked Clients</h2>
+            <p className="muted text-sm mb-3">Client links are created by the administrator using the documented SQL workflow (see README).</p>
+            {students.length
+                ? students.map(s => <button key={s.id} onClick={() => { setClientId(s.id); setTab('Analytics'); }} className="w-full text-left py-3 border-b border-slate-700 hover:text-mint">{s.full_name || 'Unnamed client'}</button>)
+                : <p className="muted">No clients linked yet.</p>}
+        </section>}
+
+        {(tab === 'Programs' || tab === 'My Workouts') && <section className="card space-y-4">
+            <h2 className="text-xl font-bold">Training programs</h2>
+            {isTrainer && <div className="grid md:grid-cols-3 gap-3 items-end">
+                {clientSelect}
+                <div><label className="label">New program</label><input placeholder="Program name" value={programName} onChange={e => setProgramName(e.target.value)} /></div>
+                <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>Create program</button>
+            </div>}
+            {clientPrograms.length
+                ? clientPrograms.map(p => <div key={p.id} className="bg-slate-800 rounded-xl p-3">{p.name}</div>)
+                : <p className="muted">No programs assigned.</p>}
+            <WorkoutBuilder trainer={isTrainer} programs={programs} clientId={clientId} exercises={exercises} />
+        </section>}
+
+        {tab === 'Workout Log' && !isTrainer && (programs.length
+            ? <SmartWorkoutLog clientId={profile.id} programs={programs} />
+            : <section className="card"><h2 className="text-xl font-bold">No program yet</h2><p className="muted mt-2">Your coach has not assigned a training program yet.</p></section>)}
+
+        {tab === 'Notes' && <section className="card space-y-4">
+            <h2 className="text-xl font-bold">Coaching notes</h2>
+            {clientSelect}
+            <textarea placeholder="Write feedback or coaching guidance..." value={note} onChange={e => setNote(e.target.value)} maxLength={5000} />
+            {isTrainer && <label className="flex gap-2 items-center"><input className="!w-auto" type="checkbox" checked={privateNote} onChange={e => setPrivateNote(e.target.checked)} />Private coach note</label>}
+            <button className="btn" onClick={saveNote} disabled={!clientId || !note.trim()}>Save note</button>
+            {notes.map(n => <div key={n.id} className="bg-slate-800 rounded-xl p-3">
+                <p className="text-xs text-mint">{n.visibility === 'coach_private' ? 'Private coach note' : 'Shared'} • {new Date(n.created_at).toLocaleDateString()}</p>
+                <p className="mt-2 whitespace-pre-wrap">{n.content}</p>
+            </div>)}
+        </section>}
+
+        {['Nutrition', 'InBody'].includes(tab) && <section className="card space-y-3">
+            <h2 className="text-xl font-bold">{tab}</h2>
+            <p className="muted">Coming soon. The {tab.toLowerCase()} module is planned for a future release.</p>
+        </section>}
+
+        {tab === 'Analytics' && <div className="space-y-4">
+            {isTrainer && <div className="card">{clientSelect || <p className="muted">No clients linked yet.</p>}</div>}
+            <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />
+        </div>}
+    </main>;
 }
