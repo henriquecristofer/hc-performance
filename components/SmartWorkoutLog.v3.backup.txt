@@ -1,0 +1,1262 @@
+'use client';
+
+import { useState, useEffect, useRef } from 'react';
+import { supabase } from '@/lib/supabase';
+import ExerciseMedia from './ExerciseMedia';
+
+type SetRow = {
+    weight: string;
+    reps: string;
+    completed: boolean;
+};
+
+type HistoryRow = {
+    session_id: string;
+    exercise_id: string;
+    weight_kg: number;
+    reps: number;
+    set_number: number | null;
+    logged_at: string;
+};
+
+type WorkoutExercise = {
+    id: string;
+    exercise_id: string;
+    sets: number;
+    reps: number | string;
+    rest_seconds: number;
+    instructions: string | null;
+};
+
+export default function SmartWorkoutLog({
+    clientId,
+    programs
+}: {
+    clientId: string;
+    programs: {
+        id: string;
+        name: string;
+    }[];
+}) {
+    const [programId, setProgramId] = useState(
+        programs[0]?.id || ''
+    );
+
+    const [days, setDays] = useState<
+        { id: string; title: string }[]
+    >([]);
+
+    const [dayId, setDayId] = useState('');
+
+    const [workoutExercises, setWorkoutExercises] =
+        useState<WorkoutExercise[]>([]);
+
+    const [exerciseNames, setExerciseNames] =
+        useState<Record<string, string>>({});
+
+    const [setsByExercise, setSetsByExercise] =
+        useState<Record<string, SetRow[]>>({});
+
+    const [history, setHistory] =
+        useState<HistoryRow[]>([]);
+
+    const [historyLoading, setHistoryLoading] =
+        useState(true);
+
+    const [historyError, setHistoryError] =
+        useState('');
+
+    const [historyRefresh, setHistoryRefresh] =
+        useState(0);
+
+    const [workoutStarted, setWorkoutStarted] =
+        useState(false);
+
+    const [workoutFinished, setWorkoutFinished] =
+        useState(false);
+
+    const [elapsedSeconds, setElapsedSeconds] =
+        useState(0);
+
+    const [startedAt, setStartedAt] =
+        useState<string | null>(null);
+
+    const [savingWorkout, setSavingWorkout] =
+        useState(false);
+
+    const [saveError, setSaveError] =
+        useState('');
+
+    const [loadingExercises, setLoadingExercises] =
+        useState(true);
+
+    const [loadError, setLoadError] =
+        useState('');
+
+    const savingRef = useRef(false);
+
+    const [restEndAt, setRestEndAt] =
+        useState<number | null>(null);
+
+    const [restSeconds, setRestSeconds] =
+        useState(0);
+
+    const [restTotal, setRestTotal] =
+        useState(0);
+
+    const [restExercise, setRestExercise] =
+        useState('');
+
+    const [restNextSet, setRestNextSet] =
+        useState('');
+
+    const [restFinished, setRestFinished] =
+        useState(false);
+
+    useEffect(() => {
+        if (restEndAt === null) return;
+
+        function tick() {
+            const remaining = Math.max(
+                0,
+                Math.ceil(
+                    ((restEndAt ?? 0) - Date.now()) / 1000
+                )
+            );
+
+            setRestSeconds(remaining);
+
+            if (remaining === 0) {
+                setRestEndAt(null);
+                setRestFinished(true);
+            }
+        }
+
+        tick();
+
+        const timer = setInterval(tick, 250);
+
+        return () => clearInterval(timer);
+    }, [restEndAt]);
+
+    function startRest(
+        seconds: number,
+        exercise: string,
+        nextSet: string
+    ) {
+        if (
+            !workoutStarted ||
+            workoutFinished ||
+            savingRef.current
+        ) return;
+
+        const duration = Math.max(
+            0,
+            Math.floor(Number(seconds) || 0)
+        );
+
+        if (duration === 0) {
+            stopRest();
+            return;
+        }
+
+        setRestTotal(duration);
+        setRestSeconds(duration);
+        setRestExercise(exercise);
+        setRestNextSet(nextSet);
+        setRestFinished(false);
+        setRestEndAt(Date.now() + duration * 1000);
+    }
+
+    function stopRest() {
+        setRestEndAt(null);
+        setRestSeconds(0);
+        setRestFinished(false);
+    }
+
+    function adjustRest(amount: number) {
+        if (restEndAt === null) return;
+
+        const remaining = Math.max(
+            0,
+            Math.ceil(
+                (restEndAt - Date.now()) / 1000
+            ) + amount
+        );
+
+        setRestSeconds(remaining);
+
+        setRestTotal(previous =>
+            Math.max(previous, remaining)
+        );
+
+        if (remaining === 0) {
+            setRestEndAt(null);
+            setRestFinished(true);
+            return;
+        }
+
+        setRestEndAt(
+            Date.now() + remaining * 1000
+        );
+    }
+
+    const restTime =
+        `${Math.floor(restSeconds / 60)
+            .toString().padStart(2, '0')}:` +
+        `${(restSeconds % 60)
+            .toString().padStart(2, '0')}`;
+
+    const restProgress = restTotal > 0
+        ? Math.min(100, restSeconds / restTotal * 100)
+        : 0;
+
+    const locked = savingWorkout || workoutFinished;
+
+    useEffect(() => {
+        if (!programs.some(p => p.id === programId)) {
+            setProgramId(programs[0]?.id || '');
+        }
+    }, [programs, programId]);
+
+    useEffect(() => {
+        let active = true;
+
+        setDays([]);
+        setDayId('');
+        setWorkoutExercises([]);
+        setLoadError('');
+
+        async function loadDays() {
+            if (!programId) return;
+
+            const { data, error } = await supabase()
+                .from('workout_days')
+                .select('id, title')
+                .eq('program_id', programId)
+                .order('position');
+
+            if (!active) return;
+
+            if (error) {
+                setLoadError(error.message);
+                return;
+            }
+
+            setDays(data || []);
+            setDayId(data?.[0]?.id || '');
+        }
+
+        void loadDays();
+
+        return () => {
+            active = false;
+        };
+    }, [programId]);
+
+    useEffect(() => {
+        let active = true;
+
+        setWorkoutExercises([]);
+        setLoadingExercises(true);
+        setLoadError('');
+
+        async function loadExercises() {
+            if (!dayId) {
+                setLoadingExercises(false);
+                return;
+            }
+
+            const { data, error } = await supabase()
+                .from('workout_exercises')
+                .select(
+                    'id, exercise_id, sets, reps, rest_seconds, instructions'
+                )
+                .eq('workout_day_id', dayId)
+                .order('position');
+
+            if (!active) return;
+
+            if (error) {
+                setLoadError(error.message);
+                setLoadingExercises(false);
+                return;
+            }
+
+            setWorkoutExercises(data || []);
+            setLoadingExercises(false);
+        }
+
+        void loadExercises();
+
+        return () => {
+            active = false;
+        };
+    }, [dayId]);
+
+    useEffect(() => {
+        let active = true;
+
+        async function loadNames() {
+            const { data, error } = await supabase()
+                .from('exercises')
+                .select('id, name');
+
+            if (!active || error) return;
+
+            const names: Record<string, string> = {};
+
+            for (const exercise of data || []) {
+                names[exercise.id] = exercise.name;
+            }
+
+            setExerciseNames(names);
+        }
+
+        void loadNames();
+
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    useEffect(() => {
+        let active = true;
+
+        setHistory([]);
+        setHistoryLoading(true);
+        setHistoryError('');
+
+        async function loadHistory() {
+            if (!clientId) {
+                setHistoryLoading(false);
+                return;
+            }
+
+            const rows: HistoryRow[] = [];
+            const pageSize = 500;
+
+            for (let offset = 0; ; offset += pageSize) {
+                const { data, error } = await supabase()
+                    .from('set_logs')
+                    .select(`
+            session_id,
+            exercise_id,
+            weight_kg,
+            reps,
+            set_number,
+            logged_at,
+            workout_sessions!inner (
+              client_id,
+              completed_at
+            )
+          `)
+                    .eq('workout_sessions.client_id', clientId)
+                    .not(
+                        'workout_sessions.completed_at',
+                        'is',
+                        null
+                    )
+                    .order('logged_at', { ascending: false })
+                    .order('id', { ascending: false })
+                    .range(offset, offset + pageSize - 1);
+
+                if (!active) return;
+
+                if (error) {
+                    setHistoryError(error.message);
+                    setHistoryLoading(false);
+                    return;
+                }
+
+                const page = data || [];
+
+                rows.push(
+                    ...page.map(row => ({
+                        session_id: row.session_id,
+                        exercise_id: row.exercise_id,
+                        weight_kg: Number(row.weight_kg),
+                        reps: Number(row.reps),
+                        set_number: row.set_number,
+                        logged_at: row.logged_at
+                    }))
+                );
+
+                if (page.length < pageSize) break;
+            }
+
+            if (!active) return;
+
+            setHistory(rows);
+            setHistoryLoading(false);
+        }
+
+        void loadHistory();
+
+        return () => {
+            active = false;
+        };
+    }, [clientId, historyRefresh]);
+
+    function createInitialSets() {
+        const initial: Record<string, SetRow[]> = {};
+
+        workoutExercises.forEach(item => {
+            const count = Math.min(
+                100,
+                Math.max(1, Math.floor(Number(item.sets) || 3))
+            );
+
+            const prescribed = String(item.reps).match(/^\d+/);
+
+            initial[item.id] = Array.from(
+                { length: count },
+                () => ({
+                    weight: '',
+                    reps: prescribed?.[0] || '',
+                    completed: false
+                })
+            );
+        });
+
+        return initial;
+    }
+
+    useEffect(() => {
+        setSetsByExercise(createInitialSets());
+    }, [workoutExercises]);
+
+    useEffect(() => {
+        if (
+            !workoutStarted ||
+            workoutFinished ||
+            !startedAt
+        ) return;
+
+        const start = new Date(startedAt).getTime();
+
+        const timer = setInterval(() => {
+            setElapsedSeconds(
+                Math.max(
+                    0,
+                    Math.floor((Date.now() - start) / 1000)
+                )
+            );
+        }, 1000);
+
+        return () => clearInterval(timer);
+    }, [workoutStarted, workoutFinished, startedAt]);
+
+    function getPreviousSets(exerciseId: string) {
+        const rows = history.filter(
+            row => row.exercise_id === exerciseId
+        );
+
+        if (!rows.length) return [];
+
+        return rows
+            .filter(row => row.session_id === rows[0].session_id)
+            .sort((a, b) =>
+                (a.set_number ?? Infinity) -
+                (b.set_number ?? Infinity) ||
+                a.logged_at.localeCompare(b.logged_at)
+            );
+    }
+
+    function getPersonalRecord(exerciseId: string) {
+        const rows = history.filter(
+            row => row.exercise_id === exerciseId
+        );
+
+        return rows.length
+            ? Math.max(...rows.map(row => row.weight_kg))
+            : null;
+    }
+
+    function validSet(set: SetRow) {
+        const weight = Number(set.weight);
+        const reps = Number(set.reps);
+
+        return (
+            set.weight.trim() !== '' &&
+            set.reps.trim() !== '' &&
+            Number.isFinite(weight) &&
+            weight >= 0 &&
+            weight <= 99999.99 &&
+            Number.isInteger(reps) &&
+            reps >= 1 &&
+            reps <= 1000
+        );
+    }
+
+    function updateSet(
+        exerciseId: string,
+        index: number,
+        changes: Partial<SetRow>
+    ) {
+        if (locked || savingRef.current) return;
+
+        setSetsByExercise(previous => ({
+            ...previous,
+            [exerciseId]: (previous[exerciseId] || []).map(
+                (set, i) => i === index
+                    ? { ...set, ...changes }
+                    : set
+            )
+        }));
+    }
+
+    function addSet(exerciseId: string) {
+        if (locked || savingRef.current) return;
+
+        setSetsByExercise(previous => ({
+            ...previous,
+            [exerciseId]: [
+                ...(previous[exerciseId] || []),
+                {
+                    weight: '',
+                    reps:
+                        (previous[exerciseId] || []).at(-1)?.reps || '',
+                    completed: false
+                }
+            ]
+        }));
+    }
+
+    function removeSet(exerciseId: string) {
+        if (locked || savingRef.current) return;
+
+        setSetsByExercise(previous => {
+            const rows = previous[exerciseId] || [];
+
+            if (rows.length <= 1) return previous;
+
+            if (rows[rows.length - 1].completed) {
+                return previous;
+            }
+
+            return {
+                ...previous,
+                [exerciseId]: rows.slice(0, -1)
+            };
+        });
+    }
+
+    const sets = Object.values(setsByExercise).flat();
+
+    const completedSets = sets.filter(
+        set => set.completed && validSet(set)
+    );
+
+    const completed = completedSets.length;
+
+    const progress = sets.length
+        ? Math.round(completed / sets.length * 100)
+        : 0;
+
+    const liveVolume = completedSets.reduce(
+        (total, set) =>
+            total + Number(set.weight) * Number(set.reps),
+        0
+    );
+
+    const liveReps = completedSets.reduce(
+        (total, set) => total + Number(set.reps),
+        0
+    );
+
+    const workoutTime =
+        `${Math.floor(elapsedSeconds / 60)
+            .toString().padStart(2, '0')}:` +
+        `${(elapsedSeconds % 60)
+            .toString().padStart(2, '0')}`;
+
+    function resetWorkout() {
+        if (savingRef.current) return;
+  stopRest();
+        setWorkoutStarted(false);
+        setWorkoutFinished(false);
+        setStartedAt(null);
+        setElapsedSeconds(0);
+        setSaveError('');
+        setSetsByExercise(createInitialSets());
+        setHistoryRefresh(value => value + 1);
+    }
+
+    async function saveWorkout() {
+        if (savingRef.current || workoutFinished) return;
+
+        if (!startedAt || !dayId) {
+            alert('Please start your workout first.');
+            return;
+        }
+
+        if (sets.some(set => set.completed && !validSet(set))) {
+            alert('Please enter valid weights and reps.');
+            return;
+        }
+
+        const payload = workoutExercises.flatMap(item =>
+            (setsByExercise[item.id] || [])
+                .map((set, index) => ({
+                    set,
+                    set_number: index + 1
+                }))
+                .filter(row => row.set.completed)
+                .map(row => ({
+                    exercise_id: item.exercise_id,
+                    weight_kg: Number(row.set.weight),
+                    reps: Number(row.set.reps),
+                    set_number: row.set_number
+                }))
+        );
+
+        if (!payload.length) {
+            alert('Please complete at least one set.');
+            return;
+        }
+
+        if (
+            progress < 100 &&
+            !window.confirm(
+                'You still have incomplete sets. Finish workout anyway?'
+            )
+        ) return;
+
+        savingRef.current = true;
+        setSavingWorkout(true);
+        setSaveError('');
+
+        try {
+            const { data, error } = await supabase().rpc(
+                'save_completed_workout',
+                {
+                    p_day_id: dayId,
+                    p_started_at: startedAt,
+                    p_sets: payload
+                }
+            );
+
+            if (error) throw new Error(error.message);
+
+            if (!data) {
+                throw new Error('Workout was not saved.');
+            }
+
+            setElapsedSeconds(
+                Math.max(
+                    0,
+                    Math.floor(
+                        (Date.now() - new Date(startedAt).getTime()) / 1000
+                    )
+                )
+            );
+
+            setWorkoutFinished(true);
+            stopRest();
+        } catch (error) {
+            setSaveError(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to save workout.'
+            );
+        } finally {
+            savingRef.current = false;
+            setSavingWorkout(false);
+        }
+    }
+
+    return (
+        <section className="card space-y-5">
+
+            <div>
+                <p className="text-xs font-bold text-teal-400">
+                    HC PERFORMANCE
+                </p>
+
+                <h2 className="text-xl font-bold">
+                    Workout Intelligence
+                </h2>
+
+                <p className="text-sm text-slate-400">
+                    Train smarter. Track every set.
+                </p>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+
+                <div className="text-3xl font-bold text-amber-400">
+                    {workoutTime}
+                </div>
+
+                {!workoutStarted ? (
+                    <button
+                        type="button"
+                        className="btn"
+                        disabled={
+                            !clientId ||
+                            !dayId ||
+                            loadingExercises ||
+                            !workoutExercises.length
+                        }
+                        onClick={() => {
+                            setStartedAt(new Date().toISOString());
+                            setElapsedSeconds(0);
+                            setWorkoutStarted(true);
+                        }}
+                    >
+                        Start Workout
+                    </button>
+                ) : !workoutFinished ? (
+                    <button
+                        type="button"
+                        className="btn"
+                        disabled={savingWorkout}
+                        onClick={() => void saveWorkout()}
+                    >
+                        {savingWorkout
+                            ? 'Saving...'
+                            : 'Finish Workout'}
+                    </button>
+                ) : (
+                    <span className="text-green-400 font-bold">
+                        ✓ Workout Completed
+                    </span>
+                )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+
+                {[
+                    ['Volume', `${liveVolume.toLocaleString()} kg`],
+                    ['Total Reps', String(liveReps)],
+                    ['Sets Done', `${completed}/${sets.length}`]
+                ].map(([label, value]) => (
+                    <div
+                        key={label}
+                        className="bg-slate-800 rounded-xl p-3"
+                    >
+                        <p className="text-xs text-slate-400">
+                            {label}
+                        </p>
+
+                        <p className="text-lg font-bold text-teal-400">
+                            {value}
+                        </p>
+                    </div>
+                ))}
+
+            </div>
+
+            <p className="text-sm text-slate-400">
+                Workout progress: {progress}%
+            </p>
+
+            <div className="h-2 bg-slate-700 rounded-full">
+                <div
+                    className="h-2 bg-teal-400 rounded-full"
+                    style={{ width: `${progress}%` }}
+                />
+            </div>
+            {(restEndAt !== null || restFinished) &&
+                workoutStarted &&
+                !workoutFinished && (
+                    <div className="sticky top-2 z-40 bg-slate-900 border border-teal-500 rounded-2xl p-4 space-y-4 shadow-xl">
+
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-bold text-teal-400">
+                                    HC PERFORMANCE
+                                </p>
+
+                                <h3 className="font-bold text-lg">
+                                    Rest Timer
+                                </h3>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="btn2"
+                                onClick={stopRest}
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        <div className="text-center space-y-2">
+
+                            <p className="text-xs text-slate-400">
+                                {restFinished
+                                    ? 'REST COMPLETE'
+                                    : 'REST REMAINING'}
+                            </p>
+
+                            <div className="text-5xl font-bold text-teal-400">
+                                {restTime}
+                            </div>
+
+                            <p className="font-bold">
+                                {restExercise}
+                            </p>
+
+                            <p className="text-sm text-slate-400">
+                                {restNextSet}
+                            </p>
+
+                            {restFinished && (
+                                <p className="text-green-400 font-bold">
+                                    ✓ Ready to continue
+                                </p>
+                            )}
+
+                        </div>
+
+                        <div className="h-2 bg-slate-700 rounded-full">
+                            <div
+                                className="h-2 bg-teal-400 rounded-full transition-all"
+                                style={{
+                                    width: `${restProgress}%`
+                                }}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+
+                            <button
+                                type="button"
+                                className="btn2"
+                                disabled={restEndAt === null}
+                                onClick={() => adjustRest(-15)}
+                            >
+                                −15 sec
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn2"
+                                disabled={restEndAt === null}
+                                onClick={() => adjustRest(15)}
+                            >
+                                +15 sec
+                            </button>
+
+                            <button
+                                type="button"
+                                className="btn"
+                                onClick={stopRest}
+                            >
+                                {restFinished ? 'Continue' : 'Skip Rest'}
+                            </button>
+
+                        </div>
+
+                    </div>
+                )}
+            {saveError && (
+                <p className="text-red-400">
+                    {saveError}
+                </p>
+            )}
+
+            {loadError && (
+                <p className="text-red-400">
+                    {loadError}
+                </p>
+            )}
+
+            {historyError && (
+                <p className="text-yellow-400 text-sm">
+                    History unavailable: {historyError}
+                </p>
+            )}
+
+            {workoutFinished && (
+                <div className="bg-slate-800 rounded-xl p-4 space-y-3">
+
+                    <h3 className="font-bold text-green-400">
+                        Workout successfully saved
+                    </h3>
+
+                    <p className="text-sm">
+                        {completed} sets · {liveReps} reps ·{' '}
+                        {liveVolume.toLocaleString()} kg
+                    </p>
+
+                    <button
+                        type="button"
+                        className="btn w-full"
+                        onClick={resetWorkout}
+                    >
+                        Start New Workout
+                    </button>
+
+                </div>
+            )}
+
+            <div className="bg-slate-800 rounded-xl p-4 space-y-3">
+
+                <label className="label">
+                    Training program
+                </label>
+
+                <select
+                    value={programId}
+                    disabled={workoutStarted || savingWorkout}
+                    onChange={e => {
+                        setDayId('');
+                        setWorkoutExercises([]);
+                        setProgramId(e.target.value);
+                    }}
+                >
+                    {programs.map(p => (
+                        <option key={p.id} value={p.id}>
+                            {p.name}
+                        </option>
+                    ))}
+                </select>
+
+                <label className="label">
+                    Workout day
+                </label>
+
+                <select
+                    value={dayId}
+                    disabled={workoutStarted || savingWorkout}
+                    onChange={e => {
+                        setWorkoutExercises([]);
+                        setDayId(e.target.value);
+                    }}
+                >
+                    {days.map(d => (
+                        <option key={d.id} value={d.id}>
+                            {d.title}
+                        </option>
+                    ))}
+                </select>
+
+            </div>
+
+            {loadingExercises && (
+                <p className="text-sm text-slate-400">
+                    Loading exercises...
+                </p>
+            )}
+
+            {workoutExercises.map((item, exerciseIndex) => {
+
+                const exerciseSets = setsByExercise[item.id] || [];
+
+                const previous = getPreviousSets(item.exercise_id);
+
+                const record = getPersonalRecord(item.exercise_id);
+
+                const bestPrevious = previous.length
+                    ? Math.max(...previous.map(row => row.weight_kg))
+                    : null;
+
+                const currentCompleted = exerciseSets.filter(
+                    set => set.completed && validSet(set)
+                );
+
+                const currentBest = currentCompleted.length
+                    ? Math.max(
+                        ...currentCompleted.map(set => Number(set.weight))
+                    )
+                    : null;
+
+                const newRecord =
+                    !historyLoading &&
+                    !historyError &&
+                    record !== null &&
+                    currentBest !== null &&
+                    currentBest > record;
+
+                return (
+                    <details
+                        key={item.id}
+                        open={exerciseIndex === 0}
+                        className="bg-slate-800 rounded-xl p-4"
+                    >
+
+                        <summary className="cursor-pointer font-bold text-lg">
+
+                            {exerciseIndex + 1} ·{' '}
+                            {exerciseNames[item.exercise_id] || 'Exercise'}
+
+                        </summary>
+
+                        <div className="space-y-4 mt-4">
+
+                            <p className="text-sm text-slate-400">
+                                {item.sets} prescribed sets × {item.reps} reps
+                                {' · '}
+                                {item.rest_seconds}s rest
+                            </p>
+
+                            {item.instructions && (
+                                <p className="text-sm">
+                                    {item.instructions}
+                                </p>
+                            )}
+
+                            <ExerciseMedia exerciseId={item.exercise_id} />
+
+                            <div className="grid grid-cols-2 gap-2">
+
+                                <div className="bg-slate-900 rounded-xl p-3">
+                                    <p className="text-xs text-slate-400">
+                                        Last Session — Best Set
+                                    </p>
+
+                                    <p className="text-xl font-bold text-teal-400">
+                                        {historyLoading
+                                            ? '...'
+                                            : bestPrevious === null
+                                                ? '—'
+                                                : `${bestPrevious} kg`}
+                                    </p>
+                                </div>
+
+                                <div className="bg-slate-900 rounded-xl p-3">
+                                    <p className="text-xs text-slate-400">
+                                        Personal Record
+                                    </p>
+
+                                    <p className="text-xl font-bold text-amber-400">
+                                        {historyLoading
+                                            ? '...'
+                                            : record === null
+                                                ? '—'
+                                                : `${record} kg`}
+                                    </p>
+                                </div>
+
+                            </div>
+
+                            {newRecord && (
+                                <div className="bg-amber-500/10 border border-amber-500 rounded-xl p-3">
+
+                                    <p className="text-amber-400 font-bold">
+                                        New Personal Record!
+                                    </p>
+
+                                    <p className="text-sm">
+                                        {currentBest} kg
+                                        {workoutFinished
+                                            ? ' — saved'
+                                            : ' — pending workout save'}
+                                    </p>
+
+                                </div>
+                            )}
+
+                            {!historyLoading &&
+                                !historyError &&
+                                bestPrevious !== null && (
+                                    <div className="bg-slate-900 rounded-xl p-3">
+
+                                        <p className="text-sm font-bold text-teal-400">
+                                            Smart Progression
+                                        </p>
+
+                                        <p className="text-sm text-slate-300 mt-1">
+                                            Use your previous session as a reference.
+                                            Increase weight only if all target reps
+                                            are completed with good technique and
+                                            your coach approves.
+                                        </p>
+
+                                    </div>
+                                )}
+
+                            {previous.length > 0 && (
+                                <details className="bg-slate-900 rounded-xl p-3">
+
+                                    <summary className="cursor-pointer text-sm font-bold">
+                                        Previous Session
+                                    </summary>
+
+                                    <div className="space-y-2 mt-3">
+
+                                        {previous.map((row, index) => (
+                                            <div
+                                                key={index}
+                                                className="flex justify-between text-sm"
+                                            >
+                                                <span>
+                                                    {row.set_number === null
+                                                        ? 'Recorded set'
+                                                        : `Set ${row.set_number}`}
+                                                </span>
+
+                                                <span>
+                                                    {row.weight_kg} kg × {row.reps} reps
+                                                </span>
+                                            </div>
+                                        ))}
+
+                                    </div>
+
+                                </details>
+                            )}
+
+                            <fieldset disabled={locked} className="space-y-3">
+
+                                <div className="grid grid-cols-[24px_1fr_1fr_1fr_40px] gap-2 text-xs text-slate-400">
+
+                                    <span>Set</span>
+                                    <span>Previous</span>
+                                    <span>Reps</span>
+                                    <span>kg</span>
+                                    <span>Done</span>
+
+                                </div>
+
+                                {exerciseSets.map((set, index) => {
+
+                                    const previousSet = previous.find(
+                                        row => row.set_number === index + 1
+                                    );
+
+                                    return (
+                                        <div
+                                            key={index}
+                                            className="grid grid-cols-[24px_1fr_1fr_1fr_40px] gap-2 items-center"
+                                        >
+
+                                            <span>{index + 1}</span>
+
+                                            <span className="text-xs text-slate-400">
+                                                {previousSet
+                                                    ? `${previousSet.weight_kg} × ${previousSet.reps}`
+                                                    : '—'}
+                                            </span>
+
+                                            <input
+                                                type="text"
+                                                inputMode="numeric"
+                                                className="w-full min-w-0"
+                                                value={set.reps}
+                                                onChange={e =>
+                                                    updateSet(item.id, index, {
+                                                        reps: e.target.value,
+                                                        completed: false
+                                                    })
+                                                }
+                                            />
+
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="any"
+                                                placeholder="kg"
+                                                className="w-full min-w-0"
+                                                value={set.weight}
+                                                onChange={e =>
+                                                    updateSet(item.id, index, {
+                                                        weight: e.target.value,
+                                                        completed: false
+                                                    })
+                                                }
+                                            />
+
+                                            <button
+                                                type="button"
+                                                disabled={!workoutStarted}
+                                                className={
+                                                    set.completed
+                                                        ? 'rounded-full bg-teal-500 text-white h-10 w-10'
+                                                        : 'rounded-full border border-slate-500 h-10 w-10'
+                                                }
+                                                onClick={() => {
+                                                    if (!set.completed && !validSet(set)) {
+                                                        alert('Enter valid weight and reps first.');
+                                                        return;
+                                                    }
+
+                                                    updateSet(item.id, index, {
+                                                        completed: !set.completed
+                                                    });
+
+                                                    if (!set.completed) {
+                                                        startRest(
+                                                            item.rest_seconds,
+                                                            exerciseNames[item.exercise_id] || 'Exercise',
+                                                            index + 1 < exerciseSets.length
+                                                                ? `Next: Set ${index + 2} of ${exerciseSets.length}`
+                                                                : 'Exercise recovery'
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                ✓
+                                            </button>
+
+                                        </div>
+                                    );
+                                })}
+
+                                <div className="flex flex-wrap gap-2">
+
+                                    <button
+                                        type="button"
+                                        className="btn2"
+                                        onClick={() => addSet(item.id)}
+                                    >
+                                        + Add Set
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="btn2"
+                                        disabled={
+                                            exerciseSets.length <= 1 ||
+                                            exerciseSets[exerciseSets.length - 1]?.completed
+                                        }
+                                        onClick={() => removeSet(item.id)}
+                                    >
+                                        − Remove Set
+                                    </button>
+
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="btn2 w-full"
+                                    disabled={!workoutStarted}
+                                    onClick={() => {
+                                        if (exerciseSets.some(set => !validSet(set))) {
+                                            alert('Enter valid weights and reps for every set.');
+                                            return;
+                                        }
+
+                                        setSetsByExercise(previous => ({
+                                            ...previous,
+                                            [item.id]: (previous[item.id] || []).map(
+                                                set => ({
+                                                    ...set,
+                                                    completed: true
+                                                })
+                                            )
+                                        }));
+                                    }}
+                                >
+                                    ✓ Complete All
+                                </button>
+
+                            </fieldset>
+
+                            <p className="text-sm text-slate-400">
+                                {currentCompleted.length} of{' '}
+                                {exerciseSets.length} sets completed
+                            </p>
+
+                        </div>
+
+                    </details>
+                );
+            })}
+
+        </section>
+    );
+}

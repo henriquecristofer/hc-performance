@@ -1,0 +1,535 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import ExerciseMedia from './ExerciseMedia';
+
+type SetRow = {
+  weight: string;
+  reps: string;
+  completed: boolean;
+};
+
+export default function SmartWorkoutLog({
+  clientId,
+  programs
+}: {
+  clientId: string;
+  programs: {
+    id: string;
+    name: string;
+  }[];
+}) {const [programId, setProgramId] = useState(
+  programs[0]?.id || ''
+);
+
+const [days, setDays] = useState<
+  { id: string; title: string }[]
+>([]);
+
+const [dayId, setDayId] = useState('');
+
+useEffect(() => {
+  if (!programId && programs.length > 0) {
+    setProgramId(programs[0].id);
+  }
+}, [programs, programId]);
+
+useEffect(() => {
+  let active = true;
+
+  setDays([]);
+  setDayId('');
+
+  if (programId) {
+    async function loadDays() {
+      const { data, error } = await supabase()
+        .from('workout_days')
+        .select('id, title')
+        .eq('program_id', programId)
+        .order('position');
+
+      if (!active) return;
+
+      if (error) {
+        console.error(error.message);
+        return;
+      }
+
+      setDays(data || []);
+      setDayId(data?.[0]?.id || '');
+    }
+
+    void loadDays();
+  }
+
+  return () => {
+    active = false;
+  };
+}, [programId]);const [workoutExercises, setWorkoutExercises] =
+  useState<{
+    id: string;
+    exercise_id: string;
+    sets: number;
+    reps: number | string;
+    rest_seconds: number;
+    instructions: string | null;
+  }[]>([]);
+
+useEffect(() => {
+  let active = true;
+
+  setWorkoutExercises([]);
+
+  if (dayId) {
+    async function loadExercises() {
+      const { data, error } = await supabase()
+        .from('workout_exercises')
+        .select('id, exercise_id, sets, reps, rest_seconds, instructions')
+        .eq('workout_day_id', dayId)
+        .order('position');
+
+      if (!active) return;
+
+      if (error) {
+        console.error(error.message);
+        return;
+      }
+
+      setWorkoutExercises(data || []);
+    }
+
+    void loadExercises();
+  }
+
+  return () => {
+    active = false;
+  };
+}, [dayId]);const [exerciseNames, setExerciseNames] =
+  useState<Record<string, string>>({});
+
+useEffect(() => {
+  let active = true;
+
+  async function loadExerciseNames() {
+    const { data, error } = await supabase()
+      .from('exercises')
+      .select('id, name');
+
+    if (!active) return;
+
+    if (error) {
+      console.error(error.message);
+      return;
+    }
+
+    const names: Record<string, string> = {};
+
+    for (const exercise of data || []) {
+      names[exercise.id] = exercise.name;
+    }
+
+    setExerciseNames(names);
+  }
+
+  void loadExerciseNames();
+
+  return () => {
+    active = false;
+  };
+}, []);
+const [setsByExercise, setSetsByExercise] =
+  useState<Record<string, SetRow[]>>({});
+
+useEffect(() => {
+  const initial: Record<string, SetRow[]> = {};
+
+  workoutExercises.forEach(item => {
+    initial[item.id] = Array.from(
+      { length: 3 },
+      () => ({
+        weight: '',
+        reps: String(item.reps),
+        completed: false
+      })
+    );
+  });
+
+  setSetsByExercise(initial);
+}, [workoutExercises]);
+
+function updateSet(
+  exerciseId: string,
+  index: number,
+  changes: Partial<SetRow>
+) {
+  setSetsByExercise(previous => ({
+    ...previous,
+    [exerciseId]: (previous[exerciseId] || []).map(
+      (set, i) =>
+        i === index ? { ...set, ...changes } : set
+    )
+  }));
+}
+
+function addSet(exerciseId: string) {
+  setSetsByExercise(previous => ({
+    ...previous,
+    [exerciseId]: [
+      ...(previous[exerciseId] || []),
+      {
+        weight: '',
+        reps: String(
+          workoutExercises.find(
+            item => item.id === exerciseId
+          )?.reps ?? 12
+        ),
+        completed: false
+      }
+    ]
+  }));
+}
+
+function removeSet(exerciseId: string) {
+  setSetsByExercise(previous => ({
+    ...previous,
+    [exerciseId]: (previous[exerciseId] || []).length > 1
+      ? previous[exerciseId].slice(0, -1)
+      : previous[exerciseId] || []
+  }));
+}
+
+const sets = Object.values(setsByExercise).flat();
+  const completed = sets.filter(
+    set => set.completed
+  ).length;
+
+ const progress = sets.length > 0
+  ? Math.round((completed / sets.length) * 100)
+  : 0;
+const [workoutStarted, setWorkoutStarted] = useState(false);
+const [workoutFinished, setWorkoutFinished] = useState(false);
+const [elapsedSeconds, setElapsedSeconds] = useState(0);
+const [startedAt, setStartedAt] = useState<string | null>(null);
+const [savingWorkout, setSavingWorkout] = useState(false);
+const [saveError, setSaveError] = useState('');
+useEffect(() => {
+  if (!workoutStarted || workoutFinished) return;
+
+  const startedAt = Date.now();
+
+  const timer = setInterval(() => {
+    setElapsedSeconds(
+      Math.floor((Date.now() - startedAt) / 1000)
+    );
+  }, 1000);
+
+  return () => clearInterval(timer);
+}, [workoutStarted, workoutFinished]);
+
+const workoutTime = `${Math.floor(elapsedSeconds / 60)
+  .toString().padStart(2, '0')}:${(elapsedSeconds % 60)
+  .toString().padStart(2, '0')}`;
+  function getCompletedSets() {
+  return workoutExercises.flatMap(item =>
+    (setsByExercise[item.id] || [])
+      .filter(set => set.completed)
+      .map(set => ({
+        exercise_id: item.exercise_id,
+        weight_kg: Number(set.weight),
+        reps: Number(set.reps)
+      }))
+  );
+}
+  function validateCompletedSets() {
+  const completedSets = getCompletedSets();
+
+  if (completedSets.length === 0) {
+    alert('Please complete at least one set.');
+    return false;
+  }
+
+  const invalidSet = completedSets.some(set =>
+    !Number.isFinite(set.weight_kg) ||
+    set.weight_kg < 0 ||
+    set.weight_kg > 99999.99 ||
+    !Number.isInteger(set.reps) ||
+    set.reps < 1 ||
+    set.reps > 1000
+  );
+
+  if (invalidSet) {
+    alert('Please enter valid weights and reps.');
+    return false;
+  }
+return true;
+}
+async function saveWorkout() {
+  if (savingWorkout || workoutFinished) return;
+
+  if (!startedAt || !dayId) {
+    alert('Please start your workout first.');
+    return;
+  }
+
+  if (!validateCompletedSets()) return;
+
+  setSavingWorkout(true);
+  setSaveError('');
+
+  try {
+    const completedSets = getCompletedSets();
+
+    const { data, error } = await supabase().rpc(
+  'save_completed_workout',
+  {
+    p_day_id: dayId,
+    p_started_at: startedAt,
+    p_sets: completedSets
+  }
+);
+
+if (error) {
+  throw new Error(error.message);
+}
+
+if (!data) {
+  throw new Error('Workout was not saved.');
+}
+
+setWorkoutFinished(true);
+  } catch (error) {
+    setSaveError(
+      error instanceof Error
+        ? error.message
+        : 'Unable to save workout.'
+    );
+  } finally {
+    setSavingWorkout(false);
+ }
+  }
+
+  return (
+    <section className="card space-y-4">
+      <h2 className="text-xl font-bold">
+        Smart Workout Log
+      </h2>
+<div className="flex items-center justify-between gap-3">
+  <div className="text-2xl font-bold text-amber-400">
+    {workoutTime}
+  </div>
+
+  {!workoutStarted ? (
+    <button
+      type="button"
+      className="btn"
+ onClick={() => {
+  setStartedAt(new Date().toISOString());
+  setElapsedSeconds(0);
+  setWorkoutFinished(false);
+  setWorkoutStarted(true);
+}}
+    >
+      ▶ Start Workout
+    </button>
+  ) : !workoutFinished ? (
+    <button
+      type="button"
+      className="btn"
+      onClick={() => {
+  if (progress < 100) {
+    const confirmed = window.confirm(
+      "You still have incomplete sets. Finish workout anyway?"
+    );
+
+    if (!confirmed) return;
+  }
+
+  void saveWorkout();
+}}
+    >
+      Finish Workout
+    </button>
+  ) : (
+    <span className="text-green-400 font-bold">
+      ✓ Workout Completed
+    </span>
+  )}
+</div>
+      <p className="text-sm text-slate-400">
+        Workout progress: {progress}%
+      </p>
+
+      <div className="h-2 bg-slate-700 rounded-full">
+        <div
+          className="h-2 bg-teal-400 rounded-full"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
+      <div className="bg-slate-800 rounded-xl p-4 space-y-3">
+       <label className="label">Training program</label>
+
+<select
+  value={programId}
+  onChange={e => setProgramId(e.target.value)}
+>
+  {programs.map(p => (
+    <option key={p.id} value={p.id}>
+      {p.name}
+    </option>
+  ))}
+</select>
+
+<label className="label">Workout day</label>
+
+<select
+  value={dayId}
+  onChange={e => setDayId(e.target.value)}
+>
+  {days.map(d => (
+    <option key={d.id} value={d.id}>
+      {d.title}
+    </option>
+  ))}
+</select>
+
+{workoutExercises.map((item, exerciseIndex) => {
+  const exerciseSets = setsByExercise[item.id] || [];
+
+  return (
+    <details
+      key={item.id}
+      open={exerciseIndex === 0}
+      className="bg-slate-800 rounded-xl p-4 mb-4"
+    >
+      <summary className="cursor-pointer font-bold text-lg">
+        {String.fromCharCode(65 + exerciseIndex)} ·{' '}
+        {exerciseNames[item.exercise_id] || 'Exercise'}
+      </summary>
+
+      <div className="space-y-4 mt-4">
+        <p className="text-sm text-slate-400">
+          {exerciseSets.length} sets × {item.reps} reps ·{' '}
+          {item.rest_seconds}s rest
+        </p>
+
+        {item.instructions && (
+          <p className="text-sm">
+            {item.instructions}
+          </p>
+        )}
+
+        <ExerciseMedia exerciseId={item.exercise_id} />
+
+        <div className="grid grid-cols-[32px_1fr_1fr_48px] gap-2 text-sm text-slate-400">
+          <span>Set</span>
+          <span>Reps</span>
+          <span>Weight kg</span>
+          <span>Done</span>
+        </div>
+
+        {exerciseSets.map((set, index) => (
+          <div
+            key={index}
+            className="grid grid-cols-[32px_1fr_1fr_48px] gap-2 items-center"
+          >
+            <span>{index + 1}</span>
+
+            <input
+              type="text"
+              inputMode="numeric"
+              className="w-full min-w-0"
+              value={set.reps}
+              onChange={e =>
+                updateSet(item.id, index, {
+                  reps: e.target.value
+                })
+              }
+            />
+
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              placeholder="kg"
+              className="w-full min-w-0"
+              value={set.weight}
+              onChange={e =>
+                updateSet(item.id, index, {
+                  weight: e.target.value
+                })
+              }
+            />
+
+            <button
+              type="button"
+              className={
+                set.completed
+                  ? 'rounded-full bg-teal-500 text-white h-10 w-10'
+                  : 'rounded-full border border-slate-500 h-10 w-10'
+              }
+              onClick={() =>
+                updateSet(item.id, index, {
+                  completed: !set.completed
+                })
+              }
+            >
+              ✓
+            </button>
+          </div>
+        ))}
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn2"
+            onClick={() => addSet(item.id)}
+          >
+            + Add Set
+          </button>
+
+          <button
+            type="button"
+            className="btn2"
+            disabled={exerciseSets.length <= 1}
+            onClick={() => removeSet(item.id)}
+          >
+            − Remove Set
+          </button>
+        </div>
+
+        <button
+          type="button"
+          className="btn2 w-full"
+          onClick={() =>
+            setSetsByExercise(previous => ({
+              ...previous,
+              [item.id]: (previous[item.id] || []).map(
+                set => ({
+                  ...set,
+                  completed: true
+                })
+              )
+            }))
+          }
+        >
+          ✓ Complete All
+        </button>
+
+        <p className="text-sm text-slate-400">
+          {exerciseSets.filter(set => set.completed).length}
+          {' of '}
+          {exerciseSets.length} sets completed
+        </p>
+      </div>
+    </details>
+  );
+})}      </div>
+
+      <p className="text-sm text-slate-400">
+        {completed} of {sets.length} sets completed
+      </p>
+    </section>
+  );
+}

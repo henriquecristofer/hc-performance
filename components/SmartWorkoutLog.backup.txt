@@ -1,0 +1,140 @@
+'use client';
+
+import { useState } from 'react';
+
+type SetRow = {
+  weight: string;
+  reps: string;
+  completed: boolean;
+};
+
+export default function SmartWorkoutLog() {
+  const [sets, setSets] = useState<SetRow[]>(
+    Array.from({ length: 4 }, () => ({
+      weight: '',
+      reps: '12',
+      completed: false
+    }))
+  );
+
+  function updateSet(
+    index: number,
+    changes: Partial<SetRow>
+  ) {
+    setSets(previous =>
+      previous.map((set, i) =>
+        i === index ? { ...set, ...changes } : set
+      )
+    );
+  }
+
+  function addSet() {
+    setSets(previous => [
+      ...previous,
+      {
+        weight: '',
+        reps: '12',
+        completed: false
+      }
+    ]);
+  }
+
+  const completed = sets.filter(
+    set => set.completed
+  ).length;
+
+  const progress = Math.round(
+    (completed / sets.length) * 100
+  );
+
+  return (
+    <section className="card space-y-4">
+      <h2 className="text-xl font-bold">
+        Smart Workout Log
+      </h2>
+
+      <p className="text-sm text-slate-400">
+        Workout progress: {progress}%
+      </p>
+
+      <div className="h-2 bg-slate-700 rounded-full">
+        <div
+          className="h-2 bg-teal-400 rounded-full"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
+      <div className="bg-slate-800 rounded-xl p-4 space-y-3">
+        <h3 className="font-bold">
+          Leg Press 45
+        </h3>
+
+        <p className="text-sm text-slate-400">
+          4 sets × 12 reps · 90s rest
+        </p>
+
+        <div className="grid grid-cols-4 gap-2 text-sm">
+          <span>Set</span>
+          <span>Weight kg</span>
+          <span>Reps</span>
+          <span>Done</span>
+        </div>
+
+        {sets.map((set, index) => (
+          <div
+            key={index}
+            className="grid grid-cols-4 gap-2 items-center"
+          >
+            <span>{index + 1}</span>
+
+            <input
+              type="number"
+              min="0"
+              step="0.5"
+              placeholder="kg"
+              value={set.weight}
+              onChange={e =>
+                updateSet(index, {
+                  weight: e.target.value
+                })
+              }
+            />
+
+            <input
+              type="number"
+              min="1"
+              value={set.reps}
+              onChange={e =>
+                updateSet(index, {
+                  reps: e.target.value
+                })
+              }
+            />
+
+            <button
+              className={set.completed ? 'btn' : 'btn2'}
+              onClick={() =>
+                updateSet(index, {
+                  completed: !set.completed
+                })
+              }
+            >
+              {set.completed ? '✓' : 'Done'}
+            </button>
+          </div>
+        ))}
+
+        <button
+          className="btn2"
+          onClick={addSet}
+        >
+          + Add set
+        </button>
+      </div>
+
+      <p className="text-sm text-slate-400">
+        {completed} of {sets.length} sets completed
+      </p>
+    </section>
+  );
+}
