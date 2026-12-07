@@ -214,12 +214,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
     );
 
     const sidebar = <div className="flex h-full flex-col gap-5">
-        <div className="flex items-center gap-3">
-            <img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-xl" />
-            <div>
-                <p className="text-mint text-xs font-bold tracking-widest">HC PERFORMANCE</p>
-                <p className="text-xs text-slate-400">{isTrainer ? t('Coach') : t('Athlete')}</p>
-            </div>
+        <div className="px-3">
+            <img src="/brand/wordmark.png" alt="HC Performance" className="h-auto w-40" />
+            <p className="mt-1 text-[11px] uppercase tracking-[0.25em] text-slate-400">{isTrainer ? t('Coach') : t('Athlete')}</p>
         </div>
         <nav className="space-y-5">
             {nav.map(g => <div key={g.group}>
@@ -344,9 +341,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
     </section>;
 
     return <div className="min-h-screen md:flex">
-        <aside className="hidden md:block w-64 shrink-0 border-e border-slate-800 bg-[#0e1621] p-4 h-screen sticky top-0 overflow-y-auto">{sidebar}</aside>
+        <aside className="hidden md:block w-64 shrink-0 border-e border-slate-800 bg-[#0f0f0f] p-4 h-screen sticky top-0 overflow-y-auto">{sidebar}</aside>
 
-        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800 bg-[#0b1119]/95 px-4 py-3 backdrop-blur">
+        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800 bg-[#0a0a0a]/95 px-4 py-3 backdrop-blur">
             <button className="flex items-center gap-2" onClick={() => setMenuOpen(true)} aria-label={t('Open menu')}>
                 <NavIcon name="menu" className="h-6 w-6" />
                 <span className="font-semibold">{current ? (tab === 'Client Hub' ? current.label : t(current.label)) : t('Menu')}</span>
@@ -356,13 +353,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
         {menuOpen && <div className="md:hidden fixed inset-0 z-50">
             <div className="absolute inset-0 bg-black/60" onClick={() => setMenuOpen(false)} />
-            <aside className="absolute start-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-[#0e1621] p-4">
+            <aside className="absolute start-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-[#0f0f0f] p-4">
                 <button className="mb-3 ms-auto flex text-slate-400" onClick={() => setMenuOpen(false)} aria-label={t('Close menu')}><NavIcon name="close" className="h-6 w-6" /></button>
                 {sidebar}
             </aside>
         </div>}
 
-        <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-[#0b1119]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label={t('Menu')}>
+        <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-[#0a0a0a]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label={t('Menu')}>
             {bottomTabs.map(b => <button key={b.id} onClick={() => go(b.id)} aria-current={navActive === b.id ? 'page' : undefined}
                 className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${navActive === b.id ? 'text-teal-300 font-semibold' : 'text-slate-400'}`}>
                 <NavIcon name={b.icon} className="h-6 w-6" />{t(b.label)}

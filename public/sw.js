@@ -1,7 +1,7 @@
 // HC Performance service worker.
 // Pages are always loaded from the network so every deploy is visible at once.
 // The only cached file is the offline page, shown when there is no connection.
-const CACHE = 'hc-offline-v1';
+const CACHE = 'hc-offline-v2';
 const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', event => {

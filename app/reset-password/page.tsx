@@ -43,7 +43,7 @@ export default function ResetPassword() {
 
     return <main className="max-w-md mx-auto p-6 pt-16">
         <div className="card">
-            <p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p>
+            <img src="/brand/wordmark.png" alt="HC Performance" className="mx-auto h-auto w-44" />
             <h1 className="text-3xl font-bold my-5">{t('Choose a new password')}</h1>
             {!ready
                 ? <p className="muted">{t('Validating your reset link... If nothing happens, request a new link from the sign-in page.')}</p>

@@ -664,14 +664,14 @@ export default function ProgressAnalytics({
                           y1={y}
                           x2="550"
                           y2={y}
-                          stroke="#475569"
+                          stroke="#525252"
                           strokeDasharray="4 4"
                         />
 
                         <text
                           x="40"
                           y={y + 4}
-                          fill="#94a3b8"
+                          fill="#a3a3a3"
                           fontSize="11"
                           textAnchor="end"
                         >
@@ -689,7 +689,7 @@ export default function ProgressAnalytics({
                       p => `${p.x},${p.y}`
                     ).join(' ')}
                     fill="none"
-                    stroke="#2dd4bf"
+                    stroke="#d4a84f"
                     strokeWidth="3"
                     strokeLinejoin="round"
                   />
@@ -701,7 +701,7 @@ export default function ProgressAnalytics({
                         cx={point.x}
                         cy={point.y}
                         r="5"
-                        fill="#2dd4bf"
+                        fill="#d4a84f"
                       >
                         <title>
                           {point.date}: {point.weight} kg
@@ -716,7 +716,7 @@ export default function ProgressAnalytics({
                           <text
                             x={point.x}
                             y={point.y - 12}
-                            fill="#e2e8f0"
+                            fill="#e5e5e5"
                             fontSize="12"
                             textAnchor="middle"
                           >
@@ -726,7 +726,7 @@ export default function ProgressAnalytics({
                           <text
                             x={point.x}
                             y="195"
-                            fill="#94a3b8"
+                            fill="#a3a3a3"
                             fontSize="11"
                             textAnchor="middle"
                           >

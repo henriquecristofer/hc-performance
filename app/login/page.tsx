@@ -70,10 +70,15 @@ export default function Login() {
     const title = mode === 'signup' ? t('Create account') : mode === 'reset' ? t('Reset password') : t('Welcome back');
     const action = mode === 'signup' ? t('Create account') : mode === 'reset' ? t('Send reset link') : t('Sign in');
 
-    return <main className="max-w-md mx-auto p-6 pt-16">
-        <LanguageSwitcher className="mb-4 justify-end" />
+    return <main className="min-h-screen">
+        <div className="relative h-56 md:h-80 overflow-hidden">
+            <img src="/brand/banner.jpg" alt="Henrique Cristofer · Private personal training · Doha, Qatar" className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#0a0a0a]" />
+            <div className="absolute top-3 end-3 rounded-lg bg-black/60 px-2 py-1 backdrop-blur"><LanguageSwitcher /></div>
+        </div>
+        <div className="relative max-w-md mx-auto px-6 pb-10 -mt-8">
         <div className="card">
-            <p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p>
+            <img src="/brand/wordmark.png" alt="HC Performance" className="mx-auto h-auto w-44" />
             <h1 className="text-3xl font-bold my-5">{title}</h1>
             {invited && <p className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-3 text-sm text-teal-200 mb-4">
                 {t('You have been invited by your coach.')} {mode === 'signup' ? t('Create your account to get started.') : t('Sign in to accept the invite.')}
@@ -92,6 +97,7 @@ export default function Login() {
                 </>}
                 {mode !== 'signin' && <button className="text-mint underline" onClick={() => switchMode('signin')}>{t('Back to sign in')}</button>}
             </div>
+        </div>
         </div>
     </main>;
 }
