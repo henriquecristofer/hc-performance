@@ -112,7 +112,7 @@ export default function PrintPage() {
             <article className="print-sheet">
                 <header className="print-header">
                     <div>
-                        <p className="print-brand">HC PERFORMANCE</p>
+                        <img className="print-logo" src="/brand/wordmark.png" alt="HC Performance" />
                         <h1>{doc.name}</h1>
                         <p className="print-meta">{doc.subtitle.join(' · ')}</p>
                     </div>

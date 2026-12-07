@@ -389,6 +389,10 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         ? <CoachToday students={students} onStart={startForClient} onOpen={id => openClient(id)} onAllClients={() => go('My Clients')} />
                         : noClient)
                     : <div className="space-y-4">
+                        <div className="relative h-28 md:h-44 overflow-hidden rounded-2xl border border-teal-500/30">
+                            <img src="/brand/banner.jpg" alt="Henrique Cristofer · Private personal training" className="h-full w-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                        </div>
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
                     </div>)}
