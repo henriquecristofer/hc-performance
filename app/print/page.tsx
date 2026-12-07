@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { INSTAGRAM_HANDLE } from '@/lib/brand';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null };
 type Day = { id: string; title: string; position: number; rows: Row[] };
@@ -156,6 +157,7 @@ export default function PrintPage() {
                 ))}
 
                 <footer className="print-footer">
+                    <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
                     HC Performance · Personal &amp; online coaching · Train with good technique and stop if you feel pain.
                 </footer>
             </article>

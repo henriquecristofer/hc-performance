@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { INVITE_STORAGE_KEY } from '@/components/JoinCoach';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
+import InstagramLink from '@/components/InstagramLink';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
@@ -98,6 +99,7 @@ export default function Login() {
                 {mode !== 'signin' && <button className="text-mint underline" onClick={() => switchMode('signin')}>{t('Back to sign in')}</button>}
             </div>
         </div>
+        <div className="mt-6 text-center"><InstagramLink /></div>
         </div>
     </main>;
 }

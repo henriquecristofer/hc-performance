@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import ExerciseMedia from './ExerciseMedia';
+import InstagramLink from './InstagramLink';
 import { useT } from '@/lib/i18n';
 
 type SetRow = {
@@ -1673,9 +1674,12 @@ onClick={() => void saveWorkout()}
 
                     <div className="space-y-4">
 
-    <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
-        {t("HC Performance · Session Report")}
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
+            {t("HC Performance · Session Report")}
+        </p>
+        <InstagramLink />
+    </div>
 
     <div className="grid grid-cols-2 gap-3">
 

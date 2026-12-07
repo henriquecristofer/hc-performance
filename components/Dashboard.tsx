@@ -17,6 +17,7 @@ import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
 import BodyAssessments from './BodyAssessments';
+import InstagramLink from './InstagramLink';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
 const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Notes'] as const;
@@ -229,6 +230,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         </nav>
         <div className="mt-auto border-t border-slate-800 pt-4 space-y-2">
             <LanguageSwitcher className="px-3" />
+            <InstagramLink className="px-3" />
             <p className="truncate px-3 text-sm text-slate-300">{profile.full_name}</p>
             <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm text-slate-400 hover:bg-slate-800">
                 <NavIcon name="signout" />{t('Sign out')}
@@ -395,6 +397,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         </div>
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
+                        <div className="text-center"><InstagramLink /></div>
                     </div>)}
 
                 {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
