@@ -66,21 +66,8 @@ export default function JoinCoach({
 
     return (
         <div className="card space-y-3">
-            <h2 className="text-xl font-bold">{hasCoach ? t('Join another coach') : t('Connect with your coach')}</h2>
-            <p className="muted text-sm">{t('Enter the invite code your coach sent you.')}</p>
-            <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void accept(code); }}>
-                <input
-                    placeholder={t("Invite code")}
-                    value={code}
-                    onChange={e => setCode(e.target.value)}
-                    className="font-mono uppercase"
-                    maxLength={20}
-                    autoCapitalize="characters"
-                />
-                <button className="btn whitespace-nowrap" disabled={busy || !code.trim()}>
-                    {busy ? t('Joining...') : t('Join')}
-                </button>
-            </form>
+            <h2 className="text-xl font-bold">{t('Connect with your coach')}</h2>
+            <p className="muted text-sm">{busy ? t('Joining...') : t('Your account is not connected to a coach yet. Send a message to your coach.')}</p>
             {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
         </div>
     );

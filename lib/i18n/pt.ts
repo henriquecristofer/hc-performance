@@ -732,6 +732,13 @@ const pt: Record<string, string> = {
     "Turn on": "Ativar",
     "Turn on reminders": "Ativar lembretes",
     "Reminders are not configured yet.": "Os lembretes ainda não foram configurados.",
-    "Turn on reminders on this device first.": "Ative os lembretes neste aparelho primeiro."
+    "Turn on reminders on this device first.": "Ative os lembretes neste aparelho primeiro.",
+    "Add a client with the app": "Adicionar aluno com o app",
+    "Hi! Create your account on HC Performance to see your training program and log your workouts: {link}": "Olá! Crie sua conta no HC Performance para ver seu programa de treino e registrar seus treinos: {link}",
+    "Manage clients": "Gerenciar alunos",
+    "No clients yet. Send the app link above to add your first client.": "Nenhum aluno ainda. Envie o link do app acima para adicionar o primeiro.",
+    "Send the app link to your clients or add an in-person client to get started.": "Envie o link do app para seus alunos ou adicione um aluno presencial para começar.",
+    "Send this link. When the client creates an account, they appear in your client list automatically. No code needed.": "Envie este link. Quando o aluno criar a conta, ele aparece na sua lista automaticamente. Sem código.",
+    "Your account is not connected to a coach yet. Send a message to your coach.": "Sua conta ainda não está ligada a um coach. Mande uma mensagem para o seu coach."
 };
 export default pt;

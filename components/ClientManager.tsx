@@ -4,23 +4,14 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 
-type Invite = {
-    id: string;
-    code: string;
-    created_at: string;
-    expires_at: string;
-    used_at: string | null;
-    revoked: boolean;
-};
-
 type Link = { client_id: string; status: 'active' | 'inactive'; full_name: string; is_managed: boolean };
 
 function errorMessage(error: unknown, fallback: string) {
     return (error as { message?: string } | null)?.message || fallback;
 }
 
-export function inviteLink(code: string) {
-    return `${window.location.origin}/login?invite=${code}`;
+export function appLink() {
+    return `${window.location.origin}/login`;
 }
 
 export default function ClientManager({
@@ -30,12 +21,10 @@ export default function ClientManager({
     onChanged: () => void;
     onOpenClient: (clientId: string) => void;
 }) {
-    const { t, locale } = useT();
-    const [invites, setInvites] = useState<Invite[]>([]);
+    const { t } = useT();
     const [links, setLinks] = useState<Link[]>([]);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
-    const [newCode, setNewCode] = useState('');
     const [copied, setCopied] = useState(false);
     const [inPersonName, setInPersonName] = useState('');
 
@@ -44,19 +33,8 @@ export default function ClientManager({
         const { data: { user } } = await db.auth.getUser();
         if (!user) return;
 
-        const [inv, tc] = await Promise.all([
-            db.from('client_invites')
-                .select('id,code,created_at,expires_at,used_at,revoked')
-                .order('created_at', { ascending: false })
-                .limit(50),
-            db.from('trainer_clients')
-                .select('client_id,status')
-                .eq('trainer_id', user.id)
-        ]);
-
-        if (inv.error) { setMessage(inv.error.message); return; }
+        const tc = await db.from('trainer_clients').select('client_id,status').eq('trainer_id', user.id);
         if (tc.error) { setMessage(tc.error.message); return; }
-        setInvites(inv.data || []);
 
         const ids = (tc.data || []).map(x => x.client_id);
         const names: Record<string, string> = {};
@@ -75,22 +53,6 @@ export default function ClientManager({
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { void load(); }, []);
-
-    async function createInvite() {
-        setBusy(true);
-        setMessage('');
-        setCopied(false);
-        try {
-            const { data, error } = await supabase().rpc('create_client_invite');
-            if (error) throw error;
-            setNewCode(String(data));
-            await load();
-        } catch (error) {
-            setMessage(errorMessage(error, t('Unable to create invite.')));
-        } finally {
-            setBusy(false);
-        }
-    }
 
     async function addInPerson() {
         if (!inPersonName.trim()) return;
@@ -121,16 +83,6 @@ export default function ClientManager({
         setBusy(false);
     }
 
-    async function revokeInvite(invite: Invite) {
-        if (!window.confirm(t('Cancel invite {code}?', { code: invite.code }))) return;
-        setBusy(true);
-        const { error } = await supabase().from('client_invites').update({ revoked: true }).eq('id', invite.id);
-        if (error) setMessage(error.message);
-        if (invite.code === newCode) setNewCode('');
-        await load();
-        setBusy(false);
-    }
-
     async function setStatus(link: Link, status: Link['status']) {
         if (status === 'inactive' && !window.confirm(
             t('Deactivate {name}? Their data is kept, but you will no longer see it until you reactivate them.', { name: link.full_name })
@@ -153,61 +105,24 @@ export default function ClientManager({
         }
     }
 
-    const now = Date.now();
-    const openInvites = invites.filter(i => !i.used_at && !i.revoked && Date.parse(i.expires_at) > now);
-    const link = newCode ? inviteLink(newCode) : '';
+    const link = typeof window === 'undefined' ? '' : appLink();
     const whatsappText = encodeURIComponent(
-        t('Hi! Here is your invite to HC Performance, where you will find your training program and log your workouts: {link}', { link })
+        t('Hi! Create your account on HC Performance to see your training program and log your workouts: {link}', { link })
     );
 
     return (
         <section className="space-y-5">
-            <div className="card space-y-4">
-                <div className="flex flex-wrap justify-between items-start gap-3">
-                    <div>
-                        <h2 className="text-xl font-bold">{t('Invite a client')}</h2>
-                        <p className="muted text-sm mt-1">{t('Each invite link works once and expires in 14 days.')}</p>
-                    </div>
-                    <button className="btn" disabled={busy} onClick={createInvite}>
-                        {busy ? t('Please wait...') : `+ ${t('New invite')}`}
-                    </button>
+            <div className="card space-y-3">
+                <h2 className="text-xl font-bold">{t('Add a client with the app')}</h2>
+                <p className="muted text-sm">{t('Send this link. When the client creates an account, they appear in your client list automatically. No code needed.')}</p>
+                <input readOnly dir="ltr" value={link} onFocus={e => e.target.select()} />
+                <div className="flex flex-wrap gap-2">
+                    <button className="btn" onClick={() => void copy(link)}>{copied ? `✓ ${t('Copied')}` : t('Copy link')}</button>
+                    <a className="btn2 inline-block" href={`https://wa.me/?text=${whatsappText}`} target="_blank" rel="noopener noreferrer">
+                        {t('Send via WhatsApp')}
+                    </a>
                 </div>
-
-                {newCode && (
-                    <div className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-4 space-y-3">
-                        <p className="text-sm text-teal-300 font-semibold">{t('Invite created. Send this link to your client:')}</p>
-                        <input readOnly dir="ltr" value={link} onFocus={e => e.target.select()} />
-                        <div className="flex flex-wrap gap-2">
-                            <button className="btn" onClick={() => void copy(link)}>{copied ? `✓ ${t('Copied')}` : t('Copy link')}</button>
-                            <a className="btn2 inline-block" href={`https://wa.me/?text=${whatsappText}`} target="_blank" rel="noopener noreferrer">
-                                {t('Send via WhatsApp')}
-                            </a>
-                        </div>
-                        <p className="text-xs text-slate-400">
-                            {t('Invite code')}: <span className="font-mono text-slate-200">{newCode}</span> — {t('the client can also type it in their dashboard.')}
-                        </p>
-                    </div>
-                )}
-
                 {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
-
-                {openInvites.length > 0 && (
-                    <div className="space-y-2">
-                        <p className="text-sm font-semibold">{t('Pending invites')}</p>
-                        {openInvites.map(invite => (
-                            <div key={invite.id} className="bg-slate-800 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
-                                <div>
-                                    <p className="font-mono">{invite.code}</p>
-                                    <p className="text-xs text-slate-400">{t('Expires {date}', { date: new Date(invite.expires_at).toLocaleDateString(locale) })}</p>
-                                </div>
-                                <div className="flex gap-2">
-                                    <button className="btn2 text-sm" onClick={() => void copy(inviteLink(invite.code))}>{t('Copy link')}</button>
-                                    <button className="rounded-lg border border-red-500/50 px-3 py-2 text-sm text-red-400" disabled={busy} onClick={() => void revokeInvite(invite)}>{t('Cancel')}</button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
             </div>
 
             <div className="card space-y-3">
@@ -221,7 +136,7 @@ export default function ClientManager({
 
             <div className="card space-y-3">
                 <h2 className="text-xl font-bold">{t('Clients')}</h2>
-                {!links.length && <p className="muted">{t('No clients yet. Create an invite above to add your first client.')}</p>}
+                {!links.length && <p className="muted">{t('No clients yet. Send the app link above to add your first client.')}</p>}
                 {links.map(l => (
                     <div key={l.client_id} className="flex flex-wrap justify-between items-center gap-2 py-3 border-b border-slate-700 last:border-0">
                         <div>

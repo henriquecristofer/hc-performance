@@ -732,6 +732,13 @@ const ar: Record<string, string> = {
     "Turn on": "تفعيل",
     "Turn on reminders": "تفعيل التذكيرات",
     "Reminders are not configured yet.": "لم يتم إعداد التذكيرات بعد.",
-    "Turn on reminders on this device first.": "فعّل التذكيرات على هذا الجهاز أولًا."
+    "Turn on reminders on this device first.": "فعّل التذكيرات على هذا الجهاز أولًا.",
+    "Add a client with the app": "إضافة متدرب عبر التطبيق",
+    "Hi! Create your account on HC Performance to see your training program and log your workouts: {link}": "مرحبًا! أنشئ حسابك في HC Performance لترى برنامج تدريبك وتسجل تمارينك: {link}",
+    "Manage clients": "إدارة المتدربين",
+    "No clients yet. Send the app link above to add your first client.": "لا يوجد متدربون بعد. أرسل رابط التطبيق بالأعلى لإضافة أول متدرب.",
+    "Send the app link to your clients or add an in-person client to get started.": "أرسل رابط التطبيق لمتدربيك أو أضف متدربًا حضوريًا للبدء.",
+    "Send this link. When the client creates an account, they appear in your client list automatically. No code needed.": "أرسل هذا الرابط. عندما ينشئ المتدرب حسابًا يظهر في قائمتك تلقائيًا. بدون رمز.",
+    "Your account is not connected to a coach yet. Send a message to your coach.": "حسابك غير مرتبط بمدرب بعد. أرسل رسالة إلى مدربك."
 };
 export default ar;

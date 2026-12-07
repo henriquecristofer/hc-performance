@@ -165,7 +165,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 { id: 'Calendar', label: 'Calendar', icon: 'calendar' }
             ] },
             { group: 'Manage', items: [
-                { id: 'Clients', label: 'Clients & Invites', icon: 'clients' },
+                { id: 'Clients', label: 'Manage clients', icon: 'clients' },
                 { id: 'Workout Library', label: 'Workout Library', icon: 'library' },
                 { id: 'Exercise Library', label: 'Exercise Library', icon: 'exercises' },
                 { id: 'Insights', label: 'Client insights', icon: 'analytics' }
@@ -350,8 +350,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const noClient = <section className="card space-y-3">
         <h2 className="text-xl font-bold">{t('No clients yet')}</h2>
-        <p className="muted">{t('Invite a client or add an in-person client to get started.')}</p>
-        <button className="btn" onClick={() => go('Clients')}>{t('Go to Clients & Invites')}</button>
+        <p className="muted">{t('Send the app link to your clients or add an in-person client to get started.')}</p>
+        <button className="btn" onClick={() => go('Clients')}>{t('Manage clients')}</button>
     </section>;
 
     return <div className="min-h-screen md:flex">
