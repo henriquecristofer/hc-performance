@@ -56,7 +56,7 @@ grant execute on function public.delete_push_subscription(text) to authenticated
 -- Dates use Qatar time.
 create or replace function public.push_reminders_due(p_secret text)
 returns table (endpoint text, p256dh text, auth text, lang text, kind text, data jsonb)
-language plpgsql security definer set search_path = public as $
+language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare
     v_today date := (now() at time zone 'Asia/Qatar')::date;
