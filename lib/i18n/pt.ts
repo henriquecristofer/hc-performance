@@ -716,6 +716,22 @@ const pt: Record<string, string> = {
     "Fatigue": "Cansaço",
     "Records": "Recordes",
     "Adherence": "Adesão",
-    "{count} training days": "{count} dias de treino"
+    "{count} training days": "{count} dias de treino",
+    "Add the app to your Home Screen to get reminders.": "Adicione o app à tela inicial para receber lembretes.",
+    "Could not turn off reminders. Try again.": "Não foi possível desativar os lembretes. Tente de novo.",
+    "Could not turn on reminders. Try again.": "Não foi possível ativar os lembretes. Tente de novo.",
+    "Get reminders on your phone": "Receba lembretes no celular",
+    "Notifications are blocked in your phone settings.": "As notificações estão bloqueadas nas configurações do celular.",
+    "On iPhone, first add the app to your Home Screen (Share → Add to Home Screen), then open it from there.": "No iPhone, primeiro adicione o app à tela inicial (Compartilhar → Adicionar à Tela de Início) e abra por lá.",
+    "Reminders are on.": "Lembretes ativados.",
+    "Reminders on": "Lembretes ativos",
+    "Test": "Testar",
+    "Test sent. It should arrive in a few seconds.": "Teste enviado. Deve chegar em alguns segundos.",
+    "Training days, weekly check-in and coach alerts. Once a day at most.": "Dias de treino, check-in semanal e avisos do coach. No máximo uma vez por dia.",
+    "Turn off": "Desativar",
+    "Turn on": "Ativar",
+    "Turn on reminders": "Ativar lembretes",
+    "Reminders are not configured yet.": "Os lembretes ainda não foram configurados.",
+    "Turn on reminders on this device first.": "Ative os lembretes neste aparelho primeiro."
 };
 export default pt;

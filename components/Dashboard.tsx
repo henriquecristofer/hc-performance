@@ -16,6 +16,7 @@ import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
+import PushToggle from './PushToggle';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
 import ProgramImport from './ProgramImport';
@@ -233,6 +234,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </div>)}
         </nav>
         <div className="mt-auto border-t border-slate-800 pt-4 space-y-2">
+            <PushToggle />
             <LanguageSwitcher className="px-3" />
             <InstagramLink className="px-3" />
             <p className="truncate px-3 text-sm text-slate-300">{profile.full_name}</p>
@@ -398,7 +400,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {tab === 'Overview' && (isTrainer
                     ? (students.length
-                        ? <CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
+                        ? <div className="space-y-4"><PushToggle variant="card" /><CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} /></div>
                         : noClient)
                     : <div className="space-y-4">
                         <div className="relative h-28 md:h-44 overflow-hidden rounded-2xl border border-teal-500/30">
@@ -408,6 +410,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
                         {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
+                        {hasCoach && <PushToggle variant="card" />}
                         <div className="text-center"><InstagramLink /></div>
                     </div>)}
 

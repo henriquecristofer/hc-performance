@@ -716,6 +716,22 @@ const ar: Record<string, string> = {
     "Fatigue": "الإرهاق",
     "Records": "الأرقام",
     "Adherence": "الالتزام",
-    "{count} training days": "{count} أيام تدريب"
+    "{count} training days": "{count} أيام تدريب",
+    "Add the app to your Home Screen to get reminders.": "أضف التطبيق إلى الشاشة الرئيسية لتلقي التذكيرات.",
+    "Could not turn off reminders. Try again.": "تعذّر إيقاف التذكيرات. حاول مرة أخرى.",
+    "Could not turn on reminders. Try again.": "تعذّر تفعيل التذكيرات. حاول مرة أخرى.",
+    "Get reminders on your phone": "تلقَّ التذكيرات على هاتفك",
+    "Notifications are blocked in your phone settings.": "الإشعارات محظورة في إعدادات هاتفك.",
+    "On iPhone, first add the app to your Home Screen (Share → Add to Home Screen), then open it from there.": "على iPhone، أضف التطبيق أولًا إلى الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم افتحه من هناك.",
+    "Reminders are on.": "تم تفعيل التذكيرات.",
+    "Reminders on": "التذكيرات مفعّلة",
+    "Test": "اختبار",
+    "Test sent. It should arrive in a few seconds.": "تم إرسال الاختبار. سيصل خلال ثوانٍ.",
+    "Training days, weekly check-in and coach alerts. Once a day at most.": "أيام التدريب والتقييم الأسبوعي وتنبيهات المدرب. مرة واحدة يوميًا كحد أقصى.",
+    "Turn off": "إيقاف",
+    "Turn on": "تفعيل",
+    "Turn on reminders": "تفعيل التذكيرات",
+    "Reminders are not configured yet.": "لم يتم إعداد التذكيرات بعد.",
+    "Turn on reminders on this device first.": "فعّل التذكيرات على هذا الجهاز أولًا."
 };
 export default ar;
