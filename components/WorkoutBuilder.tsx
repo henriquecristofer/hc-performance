@@ -19,6 +19,18 @@ export default function WorkoutBuilder({ programs, exercises, trainer, clientId 
     const field = 'label text-xs text-slate-300';
     return <div className="space-y-5 mt-5"><div><label className={field}>Training program</label><select value={programId} onChange={e => setProgramId(e.target.value)}><option value="">Select a program</option>{visible.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
         {!visible.length && <p className="muted">No programs available for this student.</p>}
+        {!!programId && <div className="flex flex-wrap gap-2">
+            <a className="btn2 inline-block text-sm" href={`/print?program=${programId}`} target="_blank" rel="noopener noreferrer">Export PDF</a>
+            {trainer && <button className="btn2 text-sm" disabled={busy} onClick={() => {
+                const current = visible.find(p => p.id === programId);
+                const name = window.prompt('Template name', current?.name || 'My template');
+                if (!name) return;
+                void run(async () => {
+                    const { error } = await supabase().rpc('save_program_as_template', { p_program: programId, p_name: name });
+                    if (error) throw error;
+                });
+            }}>Save as template</button>}
+        </div>}
         {!!programId && <><div className="grid md:grid-cols-2 gap-3"><div><label className={field}>Workout day</label><select value={dayId} onChange={e => setDayId(e.target.value)}><option value="">Select a day</option>{days.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select></div>{trainer && <div><label className={field}>New workout day</label><div className="flex gap-2"><input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Lower Body" /><button className="btn whitespace-nowrap" disabled={busy || !title.trim()} onClick={() => void run(async () => { const { data, error } = await supabase().from('workout_days').insert({ program_id: programId, title: title.trim(), position: days.length + 1 }).select('id').single(); if (error) throw error; await refreshDays(data.id); setTitle('Day ' + (days.length + 2)) })}>Add day</button></div></div>}</div>
             {!!dayId && <><div className="space-y-2"><h3 className="font-semibold">Exercises</h3>{items.length ? items.map(item => <div key={item.id} className="bg-slate-800 rounded-xl p-3 flex justify-between gap-3 items-center"><div><p className="font-semibold">{item.position}. {exercises.find(x => x.id === item.exercise_id)?.name || 'Exercise'}</p><p className="text-sm muted">{item.sets} sets × {item.reps} reps · {item.rest_seconds ?? 0}s rest</p>{item.instructions && <p className="text-sm mt-1">{item.instructions}</p>}
 <ExerciseMedia exerciseId={item.exercise_id} /></div>{trainer && <button className="btn2" disabled={busy} onClick={() => void run(async () => { const { error } = await supabase().from('workout_exercises').delete().eq('id', item.id); if (error) throw error; await refreshItems() })}>Remove</button>}</div>) : <p className="muted">No exercises added to this day yet.</p>}</div>

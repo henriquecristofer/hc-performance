@@ -9,6 +9,7 @@ import SmartWorkoutLog from './SmartWorkoutLog';
 import CoachIntelligence from './CoachIntelligence';
 import ClientManager from './ClientManager';
 import JoinCoach from './JoinCoach';
+import WorkoutLibrary from './WorkoutLibrary';
 
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
@@ -111,7 +112,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const isTrainer = expected === 'trainer';
     const tabs = isTrainer
-        ? ['Overview', 'Clients', 'Programs', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
+        ? ['Overview', 'Clients', 'Programs', 'Workout Library', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
         : ['Overview', 'My Workouts', 'Workout Log', 'Notes', 'Nutrition', 'InBody', 'Analytics'];
     const clientPrograms = isTrainer ? programs.filter(p => p.client_id === clientId) : programs;
     const clientSelect = isTrainer && students.length > 0 && (
@@ -151,6 +152,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </div>)}
 
         {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
+
+        {isTrainer && tab === 'Workout Library' && <WorkoutLibrary
+            students={students}
+            exercises={exercises}
+            initialClientId={clientId}
+            onApplied={id => { setClientId(id); setTab('Programs'); void load(); }}
+        />}
 
         {isTrainer && tab === 'Clients' && <ClientManager
             onChanged={() => void load()}

@@ -514,10 +514,14 @@ if (
 
             const prescribed = String(item.reps).match(/^\d+/);
 
+            // Timed or distance work (e.g. "30 s", "25-30 min", "1 km", "25 m")
+            // has no load: start the weight at 0 so the athlete only logs the number.
+            const timedOrDistance = /\d\s*(s|sec|min|m|km)\b/i.test(String(item.reps));
+
             initial[item.id] = Array.from(
                 { length: count },
                 () => ({
-                    weight: '',
+                    weight: timedOrDistance ? '0' : '',
                     reps: prescribed?.[0] || '',
                     completed: false
                 })
