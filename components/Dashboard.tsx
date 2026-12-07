@@ -13,6 +13,10 @@ import WorkoutLibrary from './WorkoutLibrary';
 import InstallPrompt from './InstallPrompt';
 import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 import NavIcon from './NavIcon';
+import ClientRoster from './ClientRoster';
+
+const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'Notes'] as const;
+type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
@@ -38,6 +42,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [hasCoach, setHasCoach] = useState(true);
     // Workout chosen from the calendar ("Start workout"); opens it pre-selected.
     const [startTarget, setStartTarget] = useState<{ programId: string; dayId: string } | null>(null);
+    // Section shown inside one client's page (My Clients → client).
+    const [hubTab, setHubTab] = useState<HubTab>('Session');
 
     async function load() {
         try {
@@ -120,7 +126,14 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const go = (id: string) => { setTab(id); setMenuOpen(false); window.scrollTo({ top: 0 }); };
     const startWorkout = (programId: string, dayId: string) => {
         setStartTarget({ programId, dayId });
+        if (tab === 'Client Hub') { setHubTab('Session'); window.scrollTo({ top: 0 }); return; }
         go(isTrainer ? 'Train Client' : 'Workout Log');
+    };
+    const openClient = (id: string, section: HubTab = 'Session') => {
+        if (id !== clientId) setStartTarget(null);
+        setClientId(id);
+        setHubTab(section);
+        go('Client Hub');
     };
     const clientPrograms = isTrainer ? programs.filter(p => p.client_id === clientId) : programs;
     const clientName = students.find(s => s.id === clientId)?.full_name || '';
@@ -130,6 +143,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         ? [
             { group: 'Today', items: [
                 { id: 'Overview', label: 'Overview', icon: 'overview' },
+                { id: 'My Clients', label: 'My Clients', icon: 'clients' },
                 { id: 'Train Client', label: 'Train Client', icon: 'train' },
                 { id: 'Calendar', label: 'Calendar', icon: 'calendar' }
             ] },
@@ -158,15 +172,18 @@ export default function Dashboard({ expected }: { expected: Role }) {
         ];
 
     // Pages that show one client's data use the client chosen in the menu.
-    const clientPages = ['Train Client', 'Calendar', 'Programs', 'Analytics', 'Notes'];
+    const clientPages = ['Train Client', 'Calendar', 'Programs', 'Analytics', 'Notes', 'Client Hub'];
     const needsClient = isTrainer && clientPages.includes(tab);
-    const current = nav.flatMap(g => g.items).find(i => i.id === tab);
+    const current = tab === 'Client Hub'
+        ? { id: 'Client Hub', label: clientName || 'Client', icon: 'clients' }
+        : nav.flatMap(g => g.items).find(i => i.id === tab);
+    const navActive = tab === 'Client Hub' ? 'My Clients' : tab;
 
     const clientPicker = isTrainer && (
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-3">
             <label className="label">Current client</label>
             {students.length
-                ? <select value={clientId} onChange={e => setClientId(e.target.value)}>
+                ? <select value={clientId} onChange={e => { setStartTarget(null); setClientId(e.target.value); }}>
                     {students.map(s => <option key={s.id} value={s.id}>{s.full_name || 'Unnamed client'}</option>)}
                 </select>
                 : <button className="text-sm text-teal-400 underline" onClick={() => go('Clients')}>Add your first client</button>}
@@ -185,8 +202,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
         <nav className="space-y-5">
             {nav.map(g => <div key={g.group}>
                 <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.group}</p>
-                {g.items.map(item => <button key={item.id} onClick={() => go(item.id)} aria-current={tab === item.id ? 'page' : undefined}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${tab === item.id ? 'bg-teal-400/15 text-teal-300 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
+                {g.items.map(item => <button key={item.id} onClick={() => go(item.id)} aria-current={navActive === item.id ? 'page' : undefined}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${navActive === item.id ? 'bg-teal-400/15 text-teal-300 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
                     <NavIcon name={item.icon} />{item.label}
                 </button>)}
             </div>)}
@@ -204,6 +221,89 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const pageTitle = tab === 'Overview'
         ? `${greeting}, ${profile.full_name.split(' ')[0] || (isTrainer ? 'coach' : 'athlete')}`
         : current?.label || tab;
+
+    // ---- Views for the selected client (shared by the menu pages and the client hub) ----
+    const calendarView = <TrainingCalendar
+        key={isTrainer ? clientId : profile.id}
+        clientId={isTrainer ? clientId : profile.id}
+        isTrainer={isTrainer}
+        programs={clientPrograms}
+        onStart={startWorkout}
+    />;
+
+    const trainView = clientPrograms.length
+        ? <SmartWorkoutLog
+            key={`${clientId}:${startTarget?.dayId || ''}`}
+            clientId={clientId}
+            programs={clientPrograms}
+            coachMode
+            clientName={clientName}
+            initialProgramId={startTarget?.programId}
+            initialDayId={startTarget?.dayId}
+        />
+        : <section className="card space-y-3">
+            <h2 className="text-xl font-bold">No program for this client</h2>
+            <p className="muted">Assign a program first.</p>
+            <div className="flex flex-wrap gap-2">
+                <button className="btn" onClick={() => go('Workout Library')}>Open Workout Library</button>
+                <button className="btn2" onClick={() => tab === 'Client Hub' ? setHubTab('Program') : go('Programs')}>Build a program</button>
+            </div>
+        </section>;
+
+    const programsView = <section className="card space-y-4">
+        {isTrainer && <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
+            <div><label className="label">New program for {clientName || 'this client'}</label><input placeholder="Program name" value={programName} onChange={e => setProgramName(e.target.value)} /></div>
+            <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>Create program</button>
+        </div>}
+        {!clientPrograms.length && <p className="muted">No programs assigned.{isTrainer && ' Create one above or use the Workout Library.'}</p>}
+        <WorkoutBuilder trainer={isTrainer} programs={programs} clientId={clientId} exercises={exercises} />
+    </section>;
+
+    const noteForm = (compact: boolean) => <div className="space-y-3">
+        <textarea placeholder={isTrainer ? (compact ? 'Quick note during the session...' : 'Write feedback or coaching guidance...') : 'Write a message or update for your coach...'}
+            value={note} onChange={e => setNote(e.target.value)} maxLength={5000} rows={compact ? 3 : undefined} />
+        {isTrainer && <label className="flex gap-2 items-center text-sm"><input className="!w-auto" type="checkbox" checked={privateNote} onChange={e => setPrivateNote(e.target.checked)} />Private coach note (only you can see it)</label>}
+        <button className="btn" onClick={saveNote} disabled={!clientId || !note.trim()}>Save note</button>
+    </div>;
+    const noteList = (limit?: number) => <>
+        {!notes.length && <p className="muted text-sm">No notes yet.</p>}
+        {notes.slice(0, limit ?? notes.length).map(n => <div key={n.id} className="bg-slate-800 rounded-xl p-3">
+            <p className="text-xs text-mint">{n.visibility === 'coach_private' ? 'Private coach note' : 'Shared'} • {new Date(n.created_at).toLocaleDateString()}</p>
+            <p className="mt-2 whitespace-pre-wrap">{n.content}</p>
+        </div>)}
+    </>;
+    const notesView = <section className="card space-y-4">{noteForm(false)}{noteList()}</section>;
+
+    const analyticsView = <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />;
+
+    const hubView = <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+            <button className="btn2 text-sm" onClick={() => go('My Clients')}>← All clients</button>
+            <div className="flex flex-wrap gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
+                {HUB_TABS.map(t => <button key={t} onClick={() => setHubTab(t)} aria-pressed={hubTab === t}
+                    className={`rounded-lg px-3 py-1.5 text-sm ${hubTab === t ? 'bg-teal-400/20 text-teal-200 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
+                    {t === 'Session' ? '▶ Session' : t}
+                </button>)}
+            </div>
+        </div>
+
+        {hubTab === 'Session' && <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+            <div className="space-y-4 min-w-0">
+                {!startTarget && <TodayWorkout key={clientId} clientId={clientId} onStart={startWorkout} onOpenCalendar={() => setHubTab('Calendar')} />}
+                {trainView}
+            </div>
+            <aside className="card space-y-3 lg:sticky lg:top-4">
+                <p className="text-xs font-semibold tracking-widest text-teal-400">SESSION NOTES</p>
+                {noteForm(true)}
+                <div className="space-y-2 max-h-[50vh] overflow-y-auto">{noteList(4)}</div>
+                {notes.length > 4 && <button className="text-sm text-teal-400 underline" onClick={() => setHubTab('Notes')}>See all notes</button>}
+            </aside>
+        </div>}
+        {hubTab === 'Calendar' && calendarView}
+        {hubTab === 'Program' && programsView}
+        {hubTab === 'Progress' && analyticsView}
+        {hubTab === 'Notes' && notesView}
+    </div>;
 
     const noClient = <section className="card space-y-3">
         <h2 className="text-xl font-bold">No clients yet</h2>
@@ -235,7 +335,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
                         <h1 className="text-2xl md:text-3xl font-bold">{pageTitle}</h1>
-                        {needsClient && clientName && <p className="text-sm text-slate-400 mt-1">Client: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
+                        {needsClient && tab !== 'Client Hub' && clientName && <p className="text-sm text-slate-400 mt-1">Client: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
                     </div>
                 </div>
 
@@ -246,7 +346,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {needsClient && !clientId ? noClient : <>
 
                 {tab === 'Overview' && (isTrainer
-                    ? <CoachIntelligence students={students} onOpenClient={id => { setClientId(id); go('Analytics'); }} />
+                    ? <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />
                     : <div className="space-y-4">
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         <TodayWorkout clientId={profile.id} onStart={startWorkout} onOpenCalendar={() => go('Calendar')} />
@@ -259,32 +359,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
 
-                {tab === 'Calendar' && <TrainingCalendar
-                    key={isTrainer ? clientId : profile.id}
-                    clientId={isTrainer ? clientId : profile.id}
-                    isTrainer={isTrainer}
-                    programs={clientPrograms}
-                    onStart={startWorkout}
-                />}
+                {isTrainer && tab === 'My Clients' && <ClientRoster students={students} onOpen={id => openClient(id)} onManage={() => go('Clients')} />}
 
-                {isTrainer && tab === 'Train Client' && (clientPrograms.length
-                    ? <SmartWorkoutLog
-                        key={`${clientId}:${startTarget?.dayId || ''}`}
-                        clientId={clientId}
-                        programs={clientPrograms}
-                        coachMode
-                        clientName={clientName}
-                        initialProgramId={startTarget?.programId}
-                        initialDayId={startTarget?.dayId}
-                    />
-                    : <section className="card space-y-3">
-                        <h2 className="text-xl font-bold">No program for this client</h2>
-                        <p className="muted">Assign a program first.</p>
-                        <div className="flex flex-wrap gap-2">
-                            <button className="btn" onClick={() => go('Workout Library')}>Open Workout Library</button>
-                            <button className="btn2" onClick={() => go('Programs')}>Build a program</button>
-                        </div>
-                    </section>)}
+                {isTrainer && tab === 'Client Hub' && hubView}
+
+                {tab === 'Calendar' && calendarView}
+
+                {isTrainer && tab === 'Train Client' && trainView}
 
                 {isTrainer && tab === 'Workout Library' && <WorkoutLibrary
                     students={students}
@@ -295,17 +376,10 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {isTrainer && tab === 'Clients' && <ClientManager
                     onChanged={() => void load()}
-                    onOpenClient={id => { setClientId(id); go('Analytics'); }}
+                    onOpenClient={id => openClient(id)}
                 />}
 
-                {(tab === 'Programs' || tab === 'My Workouts') && <section className="card space-y-4">
-                    {isTrainer && <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
-                        <div><label className="label">New program for {clientName || 'this client'}</label><input placeholder="Program name" value={programName} onChange={e => setProgramName(e.target.value)} /></div>
-                        <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>Create program</button>
-                    </div>}
-                    {!clientPrograms.length && <p className="muted">No programs assigned.{isTrainer && ' Create one above or use the Workout Library.'}</p>}
-                    <WorkoutBuilder trainer={isTrainer} programs={programs} clientId={clientId} exercises={exercises} />
-                </section>}
+                {(tab === 'Programs' || tab === 'My Workouts') && programsView}
 
                 {tab === 'Workout Log' && !isTrainer && (programs.length
                     ? <SmartWorkoutLog
@@ -317,18 +391,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
                     />
                     : <section className="card"><h2 className="text-xl font-bold">No program yet</h2><p className="muted mt-2">Your coach has not assigned a training program yet.</p></section>)}
 
-                {tab === 'Notes' && <section className="card space-y-4">
-                    <textarea placeholder={isTrainer ? 'Write feedback or coaching guidance...' : 'Write a message or update for your coach...'} value={note} onChange={e => setNote(e.target.value)} maxLength={5000} />
-                    {isTrainer && <label className="flex gap-2 items-center"><input className="!w-auto" type="checkbox" checked={privateNote} onChange={e => setPrivateNote(e.target.checked)} />Private coach note (only you can see it)</label>}
-                    <button className="btn" onClick={saveNote} disabled={!clientId || !note.trim()}>Save note</button>
-                    {!notes.length && <p className="muted text-sm">No notes yet.</p>}
-                    {notes.map(n => <div key={n.id} className="bg-slate-800 rounded-xl p-3">
-                        <p className="text-xs text-mint">{n.visibility === 'coach_private' ? 'Private coach note' : 'Shared'} • {new Date(n.created_at).toLocaleDateString()}</p>
-                        <p className="mt-2 whitespace-pre-wrap">{n.content}</p>
-                    </div>)}
-                </section>}
+                {tab === 'Notes' && notesView}
 
-                {tab === 'Analytics' && <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />}
+                {tab === 'Analytics' && analyticsView}
                 </>}
             </div>
         </main>

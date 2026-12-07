@@ -403,6 +403,102 @@ if (
         };
     }, [dayId]);
 
+    // Coach mode: edit the program during the session.
+    const [editingItem, setEditingItem] = useState('');
+    const [editForm, setEditForm] = useState({ exercise_id: '', sets: 3, reps: '', rest_seconds: 90, instructions: '' });
+    const [addingExercise, setAddingExercise] = useState(false);
+    const [programMessage, setProgramMessage] = useState('');
+
+    async function reloadExercises() {
+        const { data, error } = await supabase()
+            .from('workout_exercises')
+            .select('id, exercise_id, sets, reps, rest_seconds, instructions')
+            .eq('workout_day_id', dayId)
+            .order('position');
+        if (error) throw error;
+        setWorkoutExercises(data || []);
+    }
+
+    function openEditor(item: WorkoutExercise | null) {
+        setProgramMessage('');
+        if (item) {
+            setAddingExercise(false);
+            setEditingItem(item.id);
+            setEditForm({
+                exercise_id: item.exercise_id,
+                sets: Number(item.sets) || 3,
+                reps: String(item.reps),
+                rest_seconds: Number(item.rest_seconds) || 0,
+                instructions: item.instructions || ''
+            });
+        } else {
+            setEditingItem('');
+            setAddingExercise(true);
+            setEditForm({ exercise_id: '', sets: 3, reps: '10', rest_seconds: 90, instructions: '' });
+        }
+    }
+
+    async function saveProgramChange() {
+        if (!editForm.exercise_id || !editForm.reps.trim()) return;
+        const values = {
+            exercise_id: editForm.exercise_id,
+            sets: Math.min(20, Math.max(1, Math.floor(editForm.sets) || 1)),
+            reps: editForm.reps.trim(),
+            rest_seconds: Math.max(0, Math.floor(editForm.rest_seconds) || 0),
+            instructions: editForm.instructions.trim() || null
+        };
+        try {
+            const db = supabase();
+            const { error } = editingItem
+                ? await db.from('workout_exercises').update(values).eq('id', editingItem)
+                : await db.from('workout_exercises').insert({ ...values, workout_day_id: dayId, position: workoutExercises.length + 1 });
+            if (error) throw error;
+            await reloadExercises();
+            setEditingItem('');
+            setAddingExercise(false);
+            setProgramMessage('Program updated.');
+        } catch (error) {
+            setProgramMessage((error as { message?: string } | null)?.message || 'Unable to update the program.');
+        }
+    }
+
+    const exerciseOptions = Object.entries(exerciseNames).sort((a, b) => a[1].localeCompare(b[1]));
+
+    const programEditor = (
+        <div className="rounded-xl border border-amber-500/40 bg-slate-900 p-3 space-y-3">
+            <p className="text-xs text-amber-300">Changes are saved to the client&apos;s program for future sessions.</p>
+            <div>
+                <label className="label">Exercise</label>
+                <select value={editForm.exercise_id} onChange={e => setEditForm({ ...editForm, exercise_id: e.target.value })}>
+                    <option value="">Choose exercise</option>
+                    {exerciseOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+                <div><label className="label">Sets</label><input type="number" min="1" max="20" value={editForm.sets} onChange={e => setEditForm({ ...editForm, sets: Number(e.target.value) })} /></div>
+                <div><label className="label">Reps / time</label><input value={editForm.reps} onChange={e => setEditForm({ ...editForm, reps: e.target.value })} /></div>
+                <div><label className="label">Rest (s)</label><input type="number" min="0" value={editForm.rest_seconds} onChange={e => setEditForm({ ...editForm, rest_seconds: Number(e.target.value) })} /></div>
+            </div>
+            <div><label className="label">Coaching cues</label><textarea value={editForm.instructions} onChange={e => setEditForm({ ...editForm, instructions: e.target.value })} /></div>
+            <div className="flex gap-2">
+                <button type="button" className="btn" disabled={!editForm.exercise_id || !editForm.reps.trim()} onClick={() => void saveProgramChange()}>Save change</button>
+                <button type="button" className="btn2" onClick={() => { setEditingItem(''); setAddingExercise(false); }}>Cancel</button>
+            </div>
+        </div>
+    );
+
+    /** Best weight per past session for one exercise (oldest first, last 8 sessions). */
+    function loadTrend(exerciseId: string) {
+        const bySession = new Map<string, { date: string; best: number }>();
+        for (const row of history) {
+            if (row.exercise_id !== exerciseId) continue;
+            const current = bySession.get(row.session_id);
+            const date = row.completed_at || row.logged_at;
+            if (!current || row.weight_kg > current.best) bySession.set(row.session_id, { date, best: Math.max(current?.best ?? 0, row.weight_kg) });
+        }
+        return Array.from(bySession.values()).sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
+    }
+
     useEffect(() => {
         let active = true;
 
@@ -612,7 +708,15 @@ setFatigueAfter(draft.fatigueAfter ?? null);
         return;
     }
 
-    setSetsByExercise(createInitialSets());
+    // Keep sets already entered for exercises that are still in the list
+    // (e.g. the coach edited or added an exercise during the session).
+    setSetsByExercise(previous => {
+        const initial = createInitialSets();
+        for (const id of Object.keys(initial)) {
+            if (previous[id]?.length) initial[id] = previous[id];
+        }
+        return initial;
+    });
 
 }, [workoutExercises, draftReady, loadingExercises, programId, dayId]);
 
@@ -1902,6 +2006,43 @@ onClick={() => void saveWorkout()}
 
                             <ExerciseMedia exerciseId={item.exercise_id} />
 
+                            {coachMode && !workoutFinished && (
+                                editingItem === item.id
+                                    ? programEditor
+                                    : <button type="button" className="text-sm text-amber-300 underline" onClick={() => openEditor(item)}>
+                                        Edit exercise (swap, sets, reps, rest)
+                                    </button>
+                            )}
+
+                            {(() => {
+                                const trend = loadTrend(item.exercise_id);
+                                if (historyLoading || trend.length < 2) return null;
+                                const max = Math.max(...trend.map(t => t.best), 1);
+                                const min = Math.min(...trend.map(t => t.best));
+                                const change = trend[trend.length - 1].best - trend[0].best;
+                                return (
+                                    <div className="bg-slate-900 rounded-xl p-3">
+                                        <div className="flex justify-between items-baseline">
+                                            <p className="text-xs text-slate-400">Load progression · last {trend.length} sessions</p>
+                                            <p className={`text-sm font-bold ${change > 0 ? 'text-teal-400' : change < 0 ? 'text-amber-400' : 'text-slate-400'}`}>
+                                                {change > 0 ? '+' : ''}{Number(change.toFixed(2))} kg
+                                            </p>
+                                        </div>
+                                        <div className="mt-2 flex items-end gap-1 h-16">
+                                            {trend.map((t, i) => {
+                                                const height = max === min ? 60 : 20 + ((t.best - min) / (max - min)) * 80;
+                                                return (
+                                                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full" title={`${new Date(t.date).toLocaleDateString()}: ${t.best} kg`}>
+                                                        <span className="text-[10px] text-slate-400">{t.best}</span>
+                                                        <div className={`w-full rounded-t ${i === trend.length - 1 ? 'bg-teal-400' : 'bg-teal-400/40'}`} style={{ height: `${height}%` }} />
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
                             <div className="grid grid-cols-2 gap-2">
 
                                 <div className="bg-slate-900 rounded-xl p-3">
@@ -2157,6 +2298,13 @@ onClick={() => void saveWorkout()}
                     </details>
                 );
             })}
+
+            {coachMode && dayId && !workoutFinished && !loadingExercises && (
+                addingExercise
+                    ? programEditor
+                    : <button type="button" className="btn2 w-full" onClick={() => openEditor(null)}>+ Add exercise to this workout</button>
+            )}
+            {coachMode && programMessage && <p role="status" className="text-sm text-amber-200">{programMessage}</p>}
 
         </section>
     );
