@@ -27,6 +27,11 @@ function volumeOf(session: SessionRow) {
     return (session.set_logs || []).reduce((t, s) => t + Number(s.weight_kg) * Number(s.reps), 0);
 }
 
+/** Local calendar date as YYYY-MM-DD. */
+function localKey(date: Date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
 function daysAgoLabel(days: number | null) {
     if (days === null) return 'Never';
     if (days === 0) return 'Today';
@@ -34,7 +39,7 @@ function daysAgoLabel(days: number | null) {
     return `${days} days ago`;
 }
 
-function summarize(clientSessions: SessionRow[], period: Period, now: number) {
+function summarize(clientSessions: SessionRow[], period: Period, now: number, schedule: string[] = []) {
     const start = now - period * DAY;
     const prevStart = now - 2 * period * DAY;
     const inPeriod = clientSessions.filter(s => Date.parse(s.completed_at) >= start);
@@ -70,7 +75,17 @@ function summarize(clientSessions: SessionRow[], period: Period, now: number) {
         if (before !== undefined && weight > before) records++;
     });
 
+    // Adherence: planned workouts (calendar) in the period, up to today, that have a completed workout on that date.
+    const todayKey = localKey(new Date(now));
+    const periodStartKey = localKey(new Date(start));
+    const trainedDates = new Set(clientSessions.map(s => localKey(new Date(s.completed_at))));
+    // Today's planned workout only counts once it is done (the day is not over yet).
+    const planned = schedule.filter(d => d > periodStartKey && (d < todayKey || (d === todayKey && trainedDates.has(d))));
+    const plannedDone = planned.filter(d => trainedDates.has(d)).length;
+    const adherence = planned.length ? Math.round(plannedDone / planned.length * 100) : null;
+
     const flags: string[] = [];
+    if (adherence !== null && planned.length >= 3 && adherence < 60) flags.push(`Adherence ${adherence}% (${plannedDone}/${planned.length} planned)`);
     if (daysSinceLast === null) flags.push('No completed workouts yet');
     else if (daysSinceLast >= 7) flags.push(`No workout in ${daysSinceLast} days`);
     if (fatigue !== null && fatigue >= 4) flags.push('High reported fatigue');
@@ -88,6 +103,9 @@ function summarize(clientSessions: SessionRow[], period: Period, now: number) {
         volume,
         volumeChange: previousVolume > 0 ? ((volume - previousVolume) / previousVolume) * 100 : null,
         records,
+        adherence,
+        planned: planned.length,
+        plannedDone,
         flags
     };
 }
@@ -100,6 +118,7 @@ export default function CoachIntelligence({
     onOpenClient: (clientId: string) => void;
 }) {
     const [sessions, setSessions] = useState<SessionRow[]>([]);
+    const [schedule, setSchedule] = useState<{ client_id: string; scheduled_date: string }[]>([]);
     const [period, setPeriod] = useState<Period>(30);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
@@ -139,6 +158,17 @@ export default function CoachIntelligence({
                     if (page.length < pageSize) break;
                 }
                 if (active) setSessions(rows);
+
+                // Calendar entries for adherence. Optional: the dashboard still works without them.
+                const since = localKey(new Date(Date.now() - 91 * DAY));
+                const { data: planned } = await supabase()
+                    .from('scheduled_workouts')
+                    .select('client_id,scheduled_date')
+                    .in('client_id', ids.split(','))
+                    .gte('scheduled_date', since)
+                    .lte('scheduled_date', localKey(new Date()))
+                    .limit(5000);
+                if (active) setSchedule(planned || []);
             } catch (error) {
                 if (active) setMessage((error as { message?: string } | null)?.message || 'Unable to load client activity.');
             } finally {
@@ -151,10 +181,11 @@ export default function CoachIntelligence({
     }, [ids, refresh]);
 
     const now = Date.now();
+    const scheduleOf = (clientId: string) => schedule.filter(s => s.client_id === clientId).map(s => s.scheduled_date);
     const rows = students
         .map(student => ({
             student,
-            stats: summarize(sessions.filter(s => s.client_id === student.id), period, now)
+            stats: summarize(sessions.filter(s => s.client_id === student.id), period, now, scheduleOf(student.id))
         }))
         .filter(row => !filter || row.student.full_name.toLowerCase().includes(filter.toLowerCase()))
         .sort((a, b) =>
@@ -162,7 +193,7 @@ export default function CoachIntelligence({
             (a.stats.daysSinceLast ?? Infinity) - (b.stats.daysSinceLast ?? Infinity)
         );
 
-    const all = students.map(s => summarize(sessions.filter(x => x.client_id === s.id), period, now));
+    const all = students.map(s => summarize(sessions.filter(x => x.client_id === s.id), period, now, scheduleOf(s.id)));
     const activeClients = all.filter(s => s.sessions > 0).length;
     const totalSessions = all.reduce((t, s) => t + s.sessions, 0);
     const needAttention = all.filter(s => s.flags.length > 0).length;
@@ -218,14 +249,15 @@ export default function CoachIntelligence({
                                 <p className="text-sm text-slate-400">Last workout: <span className="text-slate-200">{daysAgoLabel(stats.daysSinceLast)}</span></p>
                             </div>
 
-                            <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mt-3 text-center">
+                            <div className="grid grid-cols-3 md:grid-cols-7 gap-2 mt-3 text-center">
                                 {[
                                     ['Sessions', String(stats.sessions)],
                                     ['Per week', stats.perWeek.toFixed(1)],
                                     ['Energy', stats.energy === null ? '—' : `${stats.energy.toFixed(1)}/5`],
                                     ['Fatigue', stats.fatigue === null ? '—' : `${stats.fatigue.toFixed(1)}/5`],
                                     ['Volume', `${Math.round(stats.volume).toLocaleString()} kg`],
-                                    ['Records', String(stats.records)]
+                                    ['Records', String(stats.records)],
+                                    ['Adherence', stats.adherence === null ? '—' : `${stats.adherence}%`]
                                 ].map(([label, value]) => (
                                     <div key={label} className="bg-slate-900 rounded-lg p-2">
                                         <p className="text-[11px] text-slate-400">{label}</p>

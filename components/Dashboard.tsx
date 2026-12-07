@@ -11,6 +11,7 @@ import ClientManager from './ClientManager';
 import JoinCoach from './JoinCoach';
 import WorkoutLibrary from './WorkoutLibrary';
 import InstallPrompt from './InstallPrompt';
+import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
@@ -33,6 +34,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]);
     const [tab, setTab] = useState('Overview');
     const [hasCoach, setHasCoach] = useState(true);
+    // Workout chosen from the calendar ("Start workout"); opens it pre-selected.
+    const [startTarget, setStartTarget] = useState<{ programId: string; dayId: string } | null>(null);
 
     async function load() {
         try {
@@ -113,8 +116,12 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const isTrainer = expected === 'trainer';
     const tabs = isTrainer
-        ? ['Overview', 'Train Client', 'Clients', 'Programs', 'Workout Library', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
-        : ['Overview', 'My Workouts', 'Workout Log', 'Notes', 'Nutrition', 'InBody', 'Analytics'];
+        ? ['Overview', 'Train Client', 'Calendar', 'Clients', 'Programs', 'Workout Library', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
+        : ['Overview', 'Calendar', 'Workout Log', 'My Workouts', 'Notes', 'Nutrition', 'InBody', 'Analytics'];
+    const startWorkout = (programId: string, dayId: string) => {
+        setStartTarget({ programId, dayId });
+        setTab(isTrainer ? 'Train Client' : 'Workout Log');
+    };
     const clientPrograms = isTrainer ? programs.filter(p => p.client_id === clientId) : programs;
     const clientSelect = isTrainer && students.length > 0 && (
         <div>
@@ -147,6 +154,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             ? <CoachIntelligence students={students} onOpenClient={id => { setClientId(id); setTab('Analytics'); }} />
             : <div className="space-y-4">
             <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
+            <TodayWorkout clientId={profile.id} onStart={startWorkout} onOpenCalendar={() => setTab('Calendar')} />
             <div className="grid md:grid-cols-3 gap-4">
                 <button className="card text-left" onClick={() => setTab('Workout Log')}><h2 className="text-xl font-bold">Start training</h2><p className="muted mt-3">Open today&apos;s workout and log every set.</p></button>
                 <button className="card text-left" onClick={() => setTab('Analytics')}><h2 className="text-xl font-bold">My progress</h2><p className="muted mt-3">Volume, records and workout history.</p></button>
@@ -156,6 +164,17 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
         {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
 
+        {tab === 'Calendar' && <div className="space-y-4">
+            {isTrainer && <div className="card">{clientSelect || <p className="muted">No clients yet. Add one in the Clients tab.</p>}</div>}
+            {(isTrainer ? clientId : profile.id) && <TrainingCalendar
+                key={isTrainer ? clientId : profile.id}
+                clientId={isTrainer ? clientId : profile.id}
+                isTrainer={isTrainer}
+                programs={clientPrograms}
+                onStart={startWorkout}
+            />}
+        </div>}
+
         {isTrainer && tab === 'Train Client' && <div className="space-y-4">
             <div className="card space-y-2">
                 {clientSelect || <p className="muted">No clients yet. Add one in the Clients tab.</p>}
@@ -163,11 +182,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </div>
             {clientId && (clientPrograms.length
                 ? <SmartWorkoutLog
-                    key={clientId}
+                    key={`${clientId}:${startTarget?.dayId || ''}`}
                     clientId={clientId}
                     programs={clientPrograms}
                     coachMode
                     clientName={students.find(s => s.id === clientId)?.full_name || ''}
+                    initialProgramId={startTarget?.programId}
+                    initialDayId={startTarget?.dayId}
                 />
                 : <section className="card space-y-3">
                     <h2 className="text-xl font-bold">No program for this client</h2>
@@ -205,7 +226,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
         </section>}
 
         {tab === 'Workout Log' && !isTrainer && (programs.length
-            ? <SmartWorkoutLog clientId={profile.id} programs={programs} />
+            ? <SmartWorkoutLog
+                key={startTarget?.dayId || 'default'}
+                clientId={profile.id}
+                programs={programs}
+                initialProgramId={startTarget?.programId}
+                initialDayId={startTarget?.dayId}
+            />
             : <section className="card"><h2 className="text-xl font-bold">No program yet</h2><p className="muted mt-2">Your coach has not assigned a training program yet.</p></section>)}
 
         {tab === 'Notes' && <section className="card space-y-4">

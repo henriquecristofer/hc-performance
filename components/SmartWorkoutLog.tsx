@@ -51,7 +51,9 @@ export default function SmartWorkoutLog({
     clientId,
     programs,
     coachMode = false,
-    clientName = ''
+    clientName = '',
+    initialProgramId = '',
+    initialDayId = ''
 }: {
     clientId: string;
     programs: {
@@ -61,9 +63,15 @@ export default function SmartWorkoutLog({
     // Coach mode: the coach runs and logs the session for clientId from the coach account.
     coachMode?: boolean;
     clientName?: string;
+    // Pre-select a workout (e.g. "Start workout" from the calendar).
+    // A workout already in progress on this device still takes priority.
+    initialProgramId?: string;
+    initialDayId?: string;
 }) {
     const [programId, setProgramId] = useState(
-        programs[0]?.id || ''
+        programs.some(p => p.id === initialProgramId)
+            ? initialProgramId
+            : programs[0]?.id || ''
     );
 
     const [days, setDays] = useState<
@@ -337,6 +345,12 @@ if (
     data?.some(d => d.id === draft.dayId)
 ) {
     setDayId(draft.dayId);
+} else if (
+    !draft &&
+    programId === initialProgramId &&
+    data?.some(d => d.id === initialDayId)
+) {
+    setDayId(initialDayId);
 } else {
     setDayId(data?.[0]?.id || '');
 }
