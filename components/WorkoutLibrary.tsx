@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
+import { loadClientTraining } from './ClientLevel';
 
-export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HYROX', 'Running', 'Endurance', 'General Fitness', 'Travel'];
+export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
 type TemplateExercise = {
@@ -72,6 +73,8 @@ export default function WorkoutLibrary({
     const [busy, setBusy] = useState(false);
     const [source, setSource] = useState<'hc' | 'mine'>('hc');
     const [goal, setGoal] = useState('');
+    const [levelFilter, setLevelFilter] = useState('');
+    const [daysFilter, setDaysFilter] = useState('');
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState('');
     const [extraNames, setExtraNames] = useState<Record<string, string>>({});
@@ -79,6 +82,14 @@ export default function WorkoutLibrary({
     // Apply form
     const [applyClient, setApplyClient] = useState(initialClientId);
     const [programName, setProgramName] = useState('');
+    const [applyLevel, setApplyLevel] = useState('Intermediate');
+    const [clientDays, setClientDays] = useState<number | null>(null);
+
+    // Use the client's level by default.
+    useEffect(() => {
+        if (!applyClient) return;
+        void loadClientTraining(applyClient).then(v => { setApplyLevel(v.level || 'Intermediate'); setClientDays(v.days_per_week); });
+    }, [applyClient]);
 
     // Editing (own templates)
     const [editing, setEditing] = useState(false);
@@ -129,6 +140,8 @@ export default function WorkoutLibrary({
     const visible = templates.filter(t =>
         (source === 'hc' ? t.trainer_id === null : isOwn(t)) &&
         (!goal || t.goal === goal) &&
+        (!levelFilter || t.level === levelFilter) &&
+        (!daysFilter || t.days_per_week === Number(daysFilter)) &&
         (!search || t.name.toLowerCase().includes(search.toLowerCase()))
     );
 
@@ -169,7 +182,7 @@ export default function WorkoutLibrary({
 
     const applyAction = () => run(async () => {
         if (!selected || !applyClient) return;
-        const { error } = await supabase().rpc('apply_workout_template', { p_template: selected.id, p_client: applyClient, p_name: programName });
+        const { error } = await supabase().rpc('apply_workout_template', { p_template: selected.id, p_client: applyClient, p_name: programName, p_level: applyLevel });
         if (error) throw error;
         const who = students.find(s => s.id === applyClient)?.full_name || t('this client');
         if (window.confirm(t('Program "{program}" created for {name}. Open it to review and adjust?', { program: programName || selected.name, name: who }))) {
@@ -297,7 +310,7 @@ export default function WorkoutLibrary({
                 <div className="card space-y-3">
                     <h3 className="text-lg font-bold">{t('Assign to a client')}</h3>
                     {students.length ? <>
-                        <div className="grid md:grid-cols-3 gap-3 items-end">
+                        <div className="grid md:grid-cols-4 gap-3 items-end">
                             <div>
                                 <label className={field}>{t('Client')}</label>
                                 <select value={applyClient} onChange={e => setApplyClient(e.target.value)}>
@@ -308,11 +321,21 @@ export default function WorkoutLibrary({
                                 <label className={field}>{t('Program name')}</label>
                                 <input value={programName} onChange={e => setProgramName(e.target.value)} />
                             </div>
+                            <div>
+                                <label className={field}>{t('Adjust to level')}</label>
+                                <select value={applyLevel} onChange={e => setApplyLevel(e.target.value)}>
+                                    {LEVELS.map(l => <option key={l} value={l}>{t(l)}</option>)}
+                                </select>
+                            </div>
                             <button className="btn" disabled={busy || !applyClient || !selected.template_days.length} onClick={applyAction}>
                                 {busy ? t('Please wait...') : t('Create program')}
                             </button>
                         </div>
-                        <p className="text-xs text-slate-500">{t('A copy is created for the client. You can adjust it without changing this template.')}</p>
+                        <p className="text-xs text-slate-500">{t('A copy is created for the client. You can adjust it without changing this template.')} {applyLevel === 'Beginner' ? t('Beginner: easier variations, fewer sets, more reps and rest.') : applyLevel === 'Advanced' ? t('Advanced: harder variations and extra sets on the main exercises.') : t('Intermediate: the template as written.')}</p>
+                        {clientDays !== null && selected.days_per_week !== null && clientDays !== selected.days_per_week && (
+                            <p className="text-xs text-amber-300">{t('This client trains {client} days a week and this template has {template}. You can still use it and set the days in the calendar.', { client: clientDays, template: selected.days_per_week })}</p>
+                        )}
+                        <p className="text-xs text-slate-500">{t('The client keeps their other programs. They can choose which one to train.')}</p>
                     </> : <p className="muted text-sm">{t('Invite a client first (Clients & Invites).')}</p>}
                 </div>
 
@@ -420,11 +443,19 @@ export default function WorkoutLibrary({
                 ))}
             </div>
 
-            <div className="grid md:grid-cols-2 gap-3">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input placeholder={t('Search templates...')} value={search} onChange={e => setSearch(e.target.value)} />
                 <select value={goal} onChange={e => setGoal(e.target.value)}>
                     <option value="">{t('All goals')}</option>
                     {GOALS.map(g => <option key={g} value={g}>{t(g)}</option>)}
+                </select>
+                <select value={levelFilter} onChange={e => setLevelFilter(e.target.value)}>
+                    <option value="">{t('All levels')}</option>
+                    {LEVELS.map(l => <option key={l} value={l}>{t(l)}</option>)}
+                </select>
+                <select value={daysFilter} onChange={e => setDaysFilter(e.target.value)}>
+                    <option value="">{t('Any days per week')}</option>
+                    {[2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{t('{count} days/week', { count: n })}</option>)}
                 </select>
             </div>
 

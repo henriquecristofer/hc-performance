@@ -782,6 +782,23 @@ const pt: Record<string, string> = {
     "No soft drinks or juice": "Sem refrigerante nem suco",
     "Eat slowly and stop before you feel full": "Comer devagar e parar antes de ficar cheio",
     "Sleep 7 hours or more": "Dormir 7 horas ou mais",
-    "No snacks after dinner": "Sem beliscar depois do jantar"
+    "No snacks after dinner": "Sem beliscar depois do jantar",
+    "Adjust to level": "Ajustar ao nível",
+    "Advanced: harder variations and extra sets on the main exercises.": "Avançado: variações mais difíceis e séries extras nos exercícios principais.",
+    "All levels": "Todos os níveis",
+    "Any days per week": "Qualquer nº de dias",
+    "Beginner: easier variations, fewer sets, more reps and rest.": "Iniciante: variações mais fáceis, menos séries, mais repetições e descanso.",
+    "Client level": "Nível do aluno",
+    "Energy {level}/5": "Energia {level}/5",
+    "Intermediate: the template as written.": "Intermediário: o modelo como está.",
+    "Programs from the Workout Library are adjusted to this level: beginners get easier exercise variations, fewer sets and more rest; advanced clients get harder variations and extra sets.": "Os treinos da Biblioteca são ajustados a este nível: iniciantes recebem exercícios mais fáceis, menos séries e mais descanso; avançados recebem exercícios mais difíceis e séries extras.",
+    "Saved": "Salvo",
+    "The client keeps their other programs. They can choose which one to train.": "O aluno continua com os outros programas. Ele escolhe qual quer treinar.",
+    "This client trains {client} days a week and this template has {template}. You can still use it and set the days in the calendar.": "Este aluno treina {client} dias por semana e este modelo tem {template}. Você pode usar mesmo assim e ajustar os dias no calendário.",
+    "Training days per week": "Dias de treino por semana",
+    "{name}: low energy before training today ({level}/5)": "{name}: energia baixa antes do treino hoje ({level}/5)",
+    "HIIT": "HIIT",
+    "Mobility": "Mobilidade",
+    "Energy during the week": "Energia durante a semana"
 };
 export default pt;

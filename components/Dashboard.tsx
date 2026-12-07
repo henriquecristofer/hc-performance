@@ -18,6 +18,7 @@ import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
 import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
+import ClientLevel from './ClientLevel';
 import Nutrition, { NutritionPrompt } from './Nutrition';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
@@ -282,7 +283,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </div>
         </section>;
 
-    const programsView = <section className="card space-y-4">
+    const programsView = <div className="space-y-4">
+        {isTrainer && clientId && <ClientLevel key={`level:${clientId}`} clientId={clientId} />}
+        <section className="card space-y-4">
         {isTrainer && clientId && <ProgramImport key={clientId} clientId={clientId} clientName={clientName} onSaved={() => void load()} />}
         {isTrainer && <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
             <div><label className="label">{t('New program for {name}', { name: clientName || t('this client') })}</label><input placeholder={t('Program name')} value={programName} onChange={e => setProgramName(e.target.value)} /></div>
@@ -290,7 +293,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         </div>}
         {!clientPrograms.length && <p className="muted">{t('No programs assigned.')}{isTrainer && ` ${t('Create one above or use the Workout Library.')}`}</p>}
         <WorkoutBuilder trainer={isTrainer} programs={programs} clientId={clientId} exercises={exercises} />
-    </section>;
+    </section></div>;
 
     const noteForm = (compact: boolean) => <div className="space-y-3">
         <textarea placeholder={isTrainer ? (compact ? t('Quick note during the session...') : t('Write feedback or coaching guidance...')) : t('Write a message or update for your coach...')}

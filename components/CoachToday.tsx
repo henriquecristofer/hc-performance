@@ -7,7 +7,7 @@ import { dateKey } from './TrainingCalendar';
 import { PACKAGE_SELECT, packageLeft, daysUntil, type PackageRow } from './SessionPackages';
 
 type Student = { id: string; full_name: string };
-type Planned = { clientId: string; programId: string; dayId: string; title: string; done: boolean };
+type Planned = { clientId: string; programId: string; dayId: string; title: string; done: boolean; energy: number | null };
 type Section = 'Session' | 'Check-ins' | 'Package';
 type Alert = { clientId: string; text: string; days: number; icon: string; section?: Section };
 
@@ -49,7 +49,7 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
             const [sched, sess, body, packs, checks] = await Promise.all([
                 db.from('scheduled_workouts').select('client_id,program_id,workout_day_id,workout_days(title)')
                     .in('client_id', ids).eq('scheduled_date', dateKey(now)),
-                db.from('workout_sessions').select('client_id,completed_at')
+                db.from('workout_sessions').select('client_id,completed_at,energy_before')
                     .in('client_id', ids).not('completed_at', 'is', null)
                     .gte('completed_at', new Date(now.getTime() - 90 * DAY).toISOString())
                     .order('completed_at', { ascending: false }).limit(2000),
@@ -64,13 +64,15 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
             if (err) { setMessage(err.message); setPlanned([]); return; }
 
             const lastSession = new Map<string, Date>();
-            for (const s of (sess.data || []) as { client_id: string; completed_at: string }[]) {
+            const energyToday = new Map<string, number>();
+            for (const s of (sess.data || []) as { client_id: string; completed_at: string; energy_before: number | null }[]) {
                 if (!lastSession.has(s.client_id)) lastSession.set(s.client_id, new Date(s.completed_at));
+                if (s.energy_before && new Date(s.completed_at).getTime() >= start.getTime() && !energyToday.has(s.client_id)) energyToday.set(s.client_id, s.energy_before);
             }
             const doneToday = (id: string) => (lastSession.get(id)?.getTime() ?? 0) >= start.getTime();
 
             const rows = ((sched.data || []) as unknown as { client_id: string; program_id: string; workout_day_id: string; workout_days: { title: string } | { title: string }[] | null }[])
-                .map(r => ({ clientId: r.client_id, programId: r.program_id, dayId: r.workout_day_id, title: one(r.workout_days)?.title || t('Workout'), done: doneToday(r.client_id) }))
+                .map(r => ({ clientId: r.client_id, programId: r.program_id, dayId: r.workout_day_id, title: one(r.workout_days)?.title || t('Workout'), done: doneToday(r.client_id), energy: energyToday.get(r.client_id) ?? null }))
                 .sort((a, b) => Number(a.done) - Number(b.done) || nameOf(a.clientId).localeCompare(nameOf(b.clientId)));
             setPlanned(rows);
 
@@ -92,6 +94,10 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                     const days = Math.floor((start.getTime() - new Date(d + 'T00:00:00').getTime()) / DAY);
                     if (days >= INBODY_DAYS) list.push({ clientId: id, days, icon: '⚖️', text: t('{name}: last InBody {count} days ago', { name: nameOf(id), count: days }) });
                 }
+            }
+            // Low energy reported before today's workout
+            for (const [id, level] of energyToday) {
+                if (level <= 2) list.push({ clientId: id, days: 1100, icon: '🔋', section: 'Session', text: t('{name}: low energy before training today ({level}/5)', { name: nameOf(id), level }) });
             }
             // Packages running out or expiring (shown first)
             for (const p of (packs.error ? [] : packs.data || []) as unknown as PackageRow[]) {
@@ -136,7 +142,7 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                             </span>
                         </button>
                         {p.done
-                            ? <span className="shrink-0 text-sm font-semibold text-green-300">✓ {t('Done')}</span>
+                            ? <span className="shrink-0 text-end text-sm font-semibold text-green-300">✓ {t('Done')}{p.energy !== null && <span className={`block text-xs font-normal ${p.energy <= 2 ? 'text-amber-300' : 'text-slate-400'}`}>⚡ {t('Energy {level}/5', { level: p.energy })}</span>}</span>
                             : <button className="btn shrink-0" onClick={() => onStart(p.clientId, p.programId, p.dayId)}>▶ {t('Start')}</button>}
                     </div>
                 ))}

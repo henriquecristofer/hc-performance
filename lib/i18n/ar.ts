@@ -782,6 +782,23 @@ const ar: Record<string, string> = {
     "No soft drinks or juice": "بدون مشروبات غازية أو عصير",
     "Eat slowly and stop before you feel full": "تناول الطعام ببطء وتوقف قبل الشبع",
     "Sleep 7 hours or more": "النوم 7 ساعات أو أكثر",
-    "No snacks after dinner": "بدون وجبات خفيفة بعد العشاء"
+    "No snacks after dinner": "بدون وجبات خفيفة بعد العشاء",
+    "Adjust to level": "التعديل حسب المستوى",
+    "Advanced: harder variations and extra sets on the main exercises.": "متقدم: تمارين أصعب ومجموعات إضافية في التمارين الرئيسية.",
+    "All levels": "كل المستويات",
+    "Any days per week": "أي عدد أيام",
+    "Beginner: easier variations, fewer sets, more reps and rest.": "مبتدئ: تمارين أسهل، مجموعات أقل، تكرارات وراحة أكثر.",
+    "Client level": "مستوى المتدرب",
+    "Energy {level}/5": "الطاقة {level}/5",
+    "Intermediate: the template as written.": "متوسط: القالب كما هو.",
+    "Programs from the Workout Library are adjusted to this level: beginners get easier exercise variations, fewer sets and more rest; advanced clients get harder variations and extra sets.": "تُعدَّل برامج المكتبة حسب هذا المستوى: المبتدئ يحصل على تمارين أسهل ومجموعات أقل وراحة أكثر، والمتقدم على تمارين أصعب ومجموعات إضافية.",
+    "Saved": "تم الحفظ",
+    "The client keeps their other programs. They can choose which one to train.": "يحتفظ المتدرب ببرامجه الأخرى ويختار أيها يتدرب عليه.",
+    "This client trains {client} days a week and this template has {template}. You can still use it and set the days in the calendar.": "يتدرب هذا المتدرب {client} أيام أسبوعيًا وهذا القالب فيه {template}. يمكنك استخدامه وضبط الأيام في التقويم.",
+    "Training days per week": "أيام التدريب في الأسبوع",
+    "{name}: low energy before training today ({level}/5)": "{name}: طاقة منخفضة قبل تمرين اليوم ({level}/5)",
+    "HIIT": "HIIT",
+    "Mobility": "المرونة والحركة",
+    "Energy during the week": "الطاقة خلال الأسبوع"
 };
 export default ar;
