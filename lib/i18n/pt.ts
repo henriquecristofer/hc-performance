@@ -799,6 +799,11 @@ const pt: Record<string, string> = {
     "{name}: low energy before training today ({level}/5)": "{name}: energia baixa antes do treino hoje ({level}/5)",
     "HIIT": "HIIT",
     "Mobility": "Mobilidade",
-    "Energy during the week": "Energia durante a semana"
+    "Energy during the week": "Energia durante a semana",
+    "\"{program}\" added to {name}'s programs. You can edit it below.": "\"{program}\" adicionado aos programas de {name}. Você pode editar logo abaixo.",
+    "Choose a ready-made workout": "Escolher treino pronto",
+    "Close": "Fechar",
+    "Ready-made workouts": "Treinos prontos",
+    "Use this workout": "Usar este treino"
 };
 export default pt;

@@ -19,6 +19,7 @@ import CoachToday from './CoachToday';
 import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
 import ClientLevel from './ClientLevel';
+import TemplatePicker from './TemplatePicker';
 import Nutrition, { NutritionPrompt } from './Nutrition';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
@@ -286,6 +287,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const programsView = <div className="space-y-4">
         {isTrainer && clientId && <ClientLevel key={`level:${clientId}`} clientId={clientId} />}
         <section className="card space-y-4">
+        {isTrainer && clientId && <TemplatePicker key={`pick:${clientId}`} clientId={clientId} clientName={clientName} onApplied={() => void load()} />}
         {isTrainer && clientId && <ProgramImport key={clientId} clientId={clientId} clientName={clientName} onSaved={() => void load()} />}
         {isTrainer && <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
             <div><label className="label">{t('New program for {name}', { name: clientName || t('this client') })}</label><input placeholder={t('Program name')} value={programName} onChange={e => setProgramName(e.target.value)} /></div>

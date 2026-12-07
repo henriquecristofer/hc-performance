@@ -799,6 +799,11 @@ const ar: Record<string, string> = {
     "{name}: low energy before training today ({level}/5)": "{name}: طاقة منخفضة قبل تمرين اليوم ({level}/5)",
     "HIIT": "HIIT",
     "Mobility": "المرونة والحركة",
-    "Energy during the week": "الطاقة خلال الأسبوع"
+    "Energy during the week": "الطاقة خلال الأسبوع",
+    "\"{program}\" added to {name}'s programs. You can edit it below.": "تمت إضافة \"{program}\" إلى برامج {name}. يمكنك تعديله بالأسفل.",
+    "Choose a ready-made workout": "اختر تمرينًا جاهزًا",
+    "Close": "إغلاق",
+    "Ready-made workouts": "تمارين جاهزة",
+    "Use this workout": "استخدم هذا التمرين"
 };
 export default ar;
