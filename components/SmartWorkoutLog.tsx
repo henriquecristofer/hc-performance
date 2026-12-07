@@ -1992,6 +1992,8 @@ onClick={() => void saveWorkout()}
 
                         <div className="space-y-4 mt-4">
 
+                            <ExerciseMedia exerciseId={item.exercise_id} inline canUpload={coachMode && !workoutFinished} />
+
                             <p className="text-sm text-slate-400">
                                 {item.sets} prescribed sets × {item.reps} reps
                                 {' · '}
@@ -2003,8 +2005,6 @@ onClick={() => void saveWorkout()}
                                     {item.instructions}
                                 </p>
                             )}
-
-                            <ExerciseMedia exerciseId={item.exercise_id} />
 
                             {coachMode && !workoutFinished && (
                                 editingItem === item.id
