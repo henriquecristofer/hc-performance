@@ -419,6 +419,9 @@ const pt: Record<string, string> = {
     "You're ready to finish your workout.": 'Você já pode finalizar o treino.',
     'Your coach can now assign your training program.': 'Seu coach já pode atribuir seu programa de treino.',
     'Your coach has not added an InBody assessment yet.': 'Seu coach ainda não adicionou uma avaliação InBody.',
-    'Your coach has not assigned a training program yet.': 'Seu coach ainda não atribuiu um programa de treino.'
+    'Your coach has not assigned a training program yet.': 'Seu coach ainda não atribuiu um programa de treino.',
+    "TODAY": "HOJE",
+    "Today's training": "Treino de hoje",
+    "See my plan": "Ver meu treino"
 };
 export default pt;

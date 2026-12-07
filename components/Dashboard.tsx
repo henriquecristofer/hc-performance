@@ -14,6 +14,7 @@ import InstallPrompt from './InstallPrompt';
 import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
+import DailyMotivation from './DailyMotivation';
 import BodyAssessments from './BodyAssessments';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
@@ -41,6 +42,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [privateNote, setPrivateNote] = useState(false);
     const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]);
     const [tab, setTab] = useState('Overview');
+    const [calendarFocus, setCalendarFocus] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [hasCoach, setHasCoach] = useState(true);
     // Workout chosen from the calendar ("Start workout"); opens it pre-selected.
@@ -126,7 +128,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     if (!profile) return <main className="p-8">{error || t('Redirecting...')}</main>;
 
     const isTrainer = expected === 'trainer';
-    const go = (id: string) => { setTab(id); setMenuOpen(false); window.scrollTo({ top: 0 }); };
+    const go = (id: string, focusDay = false) => { setTab(id); setCalendarFocus(focusDay); setMenuOpen(false); window.scrollTo({ top: 0 }); };
     const startWorkout = (programId: string, dayId: string) => {
         setStartTarget({ programId, dayId });
         if (tab === 'Client Hub') { setHubTab('Session'); window.scrollTo({ top: 0 }); return; }
@@ -231,7 +233,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     // ---- Views for the selected client (shared by the menu pages and the client hub) ----
     const calendarView = <TrainingCalendar
-        key={isTrainer ? clientId : profile.id}
+        key={`${isTrainer ? clientId : profile.id}:${calendarFocus}`}
+        focusDetail={calendarFocus}
         clientId={isTrainer ? clientId : profile.id}
         isTrainer={isTrainer}
         programs={clientPrograms}
@@ -364,12 +367,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                     ? <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />
                     : <div className="space-y-4">
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
-                        <TodayWorkout clientId={profile.id} onStart={startWorkout} onOpenCalendar={() => go('Calendar')} />
-                        <div className="grid md:grid-cols-3 gap-4">
-                            <button className="card text-start" onClick={() => go('Workout Log')}><h2 className="text-xl font-bold">{t('Start training')}</h2><p className="muted mt-3">{t('Open your workout and log every set.')}</p></button>
-                            <button className="card text-start" onClick={() => go('Analytics')}><h2 className="text-xl font-bold">{t('My Progress')}</h2><p className="muted mt-3">{t('Volume, records and workout history.')}</p></button>
-                            <button className="card text-start" onClick={() => go('Notes')}><h2 className="text-xl font-bold">{t('Coach Notes')}</h2><p className="muted mt-3">{t('Feedback and guidance from your coach.')}</p></button>
-                        </div>
+                        {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
                     </div>)}
 
                 {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}

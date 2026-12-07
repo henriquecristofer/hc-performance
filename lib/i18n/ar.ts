@@ -419,6 +419,9 @@ const ar: Record<string, string> = {
     "You're ready to finish your workout.": 'أنت جاهز لإنهاء تمرينك.',
     'Your coach can now assign your training program.': 'يمكن لمدربك الآن تعيين برنامج تدريبك.',
     'Your coach has not added an InBody assessment yet.': 'لم يُضف مدربك تقييم InBody بعد.',
-    'Your coach has not assigned a training program yet.': 'لم يعيّن مدربك برنامج تدريب بعد.'
+    'Your coach has not assigned a training program yet.': 'لم يعيّن مدربك برنامج تدريب بعد.',
+    "TODAY": "اليوم",
+    "Today's training": "تمرين اليوم",
+    "See my plan": "عرض خطتي"
 };
 export default ar;

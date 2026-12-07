@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 
@@ -66,12 +66,15 @@ export default function TrainingCalendar({
     clientId,
     isTrainer,
     programs,
-    onStart
+    onStart,
+    focusDetail = false
 }: {
     clientId: string;
     isTrainer: boolean;
     programs: Program[];
     onStart?: (programId: string, dayId: string) => void;
+    /** Scroll straight to the selected day's details (used when opened from the home card). */
+    focusDetail?: boolean;
 }) {
     const { t, locale } = useT();
     const WEEKDAYS = weekdayNames(locale);
@@ -84,6 +87,8 @@ export default function TrainingCalendar({
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const [refresh, setRefresh] = useState(0);
+    const detailRef = useRef<HTMLDivElement>(null);
+    const focused = useRef(false);
 
     // Coach: schedule a whole program
     const [showPlanner, setShowPlanner] = useState(false);
@@ -223,6 +228,12 @@ export default function TrainingCalendar({
     }, t('Planned workouts removed.'));
 
     const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+    useEffect(() => {
+        if (!focusDetail || loading || focused.current) return;
+        focused.current = true;
+        detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, [focusDetail, loading]);
+
     const selectedEntries = byDate.get(selected) || [];
     const selectedSessions = sessionsByDate.get(selected) || [];
     const monthLabel = month.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
@@ -332,7 +343,7 @@ export default function TrainingCalendar({
                 </div>
             </div>
 
-            <div className="card space-y-3">
+            <div ref={detailRef} className="card space-y-3 scroll-mt-4">
                 <h3 className="text-lg font-bold">{selectedLabel}</h3>
                 {!selectedEntries.length && !selectedSessions.length && <p className="muted text-sm">{t('No workout planned for this day.')}</p>}
                 {selectedEntries.map(e => {
@@ -349,6 +360,7 @@ export default function TrainingCalendar({
                                 )}
                                 {isTrainer && <button className="btn2 text-sm" disabled={busy} onClick={() => remove(e)}>{t('Remove')}</button>}
                             </div>
+                            <DayExercises dayId={e.workout_day_id} />
                         </div>
                     );
                 })}
@@ -375,6 +387,35 @@ export default function TrainingCalendar({
                 )}
             </div>
         </section>
+    );
+}
+
+/** Exercise list of a workout day (name, sets × reps). */
+function DayExercises({ dayId }: { dayId: string }) {
+    const { t } = useT();
+    const [rows, setRows] = useState<{ id: string; sets: number; reps: string; name: string }[] | null>(null);
+    useEffect(() => {
+        let active = true;
+        supabase().from('workout_exercises').select('id,sets,reps,position,exercises(name)').eq('workout_day_id', dayId).order('position')
+            .then(({ data }) => {
+                if (!active) return;
+                setRows(((data || []) as unknown as { id: string; sets: number; reps: string; exercises: { name: string } | { name: string }[] | null }[])
+                    .map(r => ({ id: r.id, sets: r.sets, reps: r.reps, name: one(r.exercises)?.name || t('Exercise') })));
+            });
+        return () => { active = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dayId]);
+    if (!rows) return <p className="w-full text-xs text-slate-500">{t('Loading exercises...')}</p>;
+    if (!rows.length) return null;
+    return (
+        <ol className="w-full space-y-1 border-t border-slate-700 pt-2">
+            {rows.map((r, i) => (
+                <li key={r.id} className="flex justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate"><span className="text-slate-500">{i + 1}.</span> {r.name}</span>
+                    <span dir="ltr" className="shrink-0 text-slate-400">{r.sets} × {r.reps}</span>
+                </li>
+            ))}
+        </ol>
     );
 }
 
