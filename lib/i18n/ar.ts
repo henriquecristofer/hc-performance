@@ -422,6 +422,17 @@ const ar: Record<string, string> = {
     'Your coach has not assigned a training program yet.': 'لم يعيّن مدربك برنامج تدريب بعد.',
     "TODAY": "اليوم",
     "Today's training": "تمرين اليوم",
-    "See my plan": "عرض خطتي"
+    "See my plan": "عرض خطتي",
+    "Client insights": "تحليل المتدربين",
+    "More": "المزيد",
+    "Clients": "المتدربون",
+    "Start": "ابدأ",
+    "TRAINING TODAY": "يتدربون اليوم",
+    "{done} of {total} done": "تم {done} من {total}",
+    "No workouts scheduled today.": "لا توجد تمارين مجدولة اليوم.",
+    "Train another client": "تدريب متدرب آخر",
+    "NEEDS ATTENTION": "يحتاج إلى انتباه",
+    "{name}: no workout for {count} days": "{name}: بدون تمرين منذ {count} أيام",
+    "{name}: last InBody {count} days ago": "{name}: آخر InBody منذ {count} يومًا"
 };
 export default ar;

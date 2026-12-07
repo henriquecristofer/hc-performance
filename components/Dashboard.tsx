@@ -15,6 +15,7 @@ import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
+import CoachToday from './CoachToday';
 import BodyAssessments from './BodyAssessments';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
@@ -129,10 +130,17 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const isTrainer = expected === 'trainer';
     const go = (id: string, focusDay = false) => { setTab(id); setCalendarFocus(focusDay); setMenuOpen(false); window.scrollTo({ top: 0 }); };
-    const startWorkout = (programId: string, dayId: string) => {
+    // Coach: always train inside the client's page (Session tab).
+    const startForClient = (id: string, programId: string, dayId: string) => {
+        setClientId(id);
         setStartTarget({ programId, dayId });
-        if (tab === 'Client Hub') { setHubTab('Session'); window.scrollTo({ top: 0 }); return; }
-        go(isTrainer ? 'Train Client' : 'Workout Log');
+        setHubTab('Session');
+        go('Client Hub');
+    };
+    const startWorkout = (programId: string, dayId: string) => {
+        if (isTrainer) { startForClient(clientId, programId, dayId); return; }
+        setStartTarget({ programId, dayId });
+        go('Workout Log');
     };
     const openClient = (id: string, section: HubTab = 'Session') => {
         if (id !== clientId) setStartTarget(null);
@@ -146,22 +154,16 @@ export default function Dashboard({ expected }: { expected: Role }) {
     type NavItem = { id: string; label: string; icon: string };
     const nav: { group: string; items: NavItem[] }[] = isTrainer
         ? [
-            { group: 'Today', items: [
-                { id: 'Overview', label: 'Overview', icon: 'overview' },
+            { group: 'Training', items: [
+                { id: 'Overview', label: 'Today', icon: 'overview' },
                 { id: 'My Clients', label: 'My Clients', icon: 'clients' },
-                { id: 'Train Client', label: 'Train Client', icon: 'train' },
                 { id: 'Calendar', label: 'Calendar', icon: 'calendar' }
-            ] },
-            { group: 'Client', items: [
-                { id: 'Programs', label: 'Programs', icon: 'programs' },
-                { id: 'Analytics', label: 'Analytics', icon: 'analytics' },
-                { id: 'InBody', label: 'InBody', icon: 'body' },
-                { id: 'Notes', label: 'Notes', icon: 'notes' }
             ] },
             { group: 'Manage', items: [
                 { id: 'Clients', label: 'Clients & Invites', icon: 'clients' },
                 { id: 'Workout Library', label: 'Workout Library', icon: 'library' },
-                { id: 'Exercise Library', label: 'Exercise Library', icon: 'exercises' }
+                { id: 'Exercise Library', label: 'Exercise Library', icon: 'exercises' },
+                { id: 'Insights', label: 'Client insights', icon: 'analytics' }
             ] }
         ]
         : [
@@ -186,6 +188,19 @@ export default function Dashboard({ expected }: { expected: Role }) {
         : nav.flatMap(g => g.items).find(i => i.id === tab);
     const hubLabel = (h: HubTab) => h === 'Session' ? `▶ ${t('Session')}` : h === 'InBody' ? 'InBody' : t(h);
     const navActive = tab === 'Client Hub' ? 'My Clients' : tab;
+    const bottomTabs: NavItem[] = isTrainer
+        ? [
+            { id: 'Overview', label: 'Today', icon: 'overview' },
+            { id: 'My Clients', label: 'Clients', icon: 'clients' },
+            { id: 'Calendar', label: 'Calendar', icon: 'calendar' }
+        ]
+        : [
+            { id: 'Overview', label: 'Home', icon: 'overview' },
+            { id: 'Workout Log', label: 'Workout', icon: 'log' },
+            { id: 'Calendar', label: 'Calendar', icon: 'calendar' },
+            { id: 'Analytics', label: 'Progress', icon: 'analytics' }
+        ];
+    const inBottomBar = bottomTabs.some(b => b.id === navActive);
 
     const clientPicker = isTrainer && (
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-3">
@@ -206,7 +221,6 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 <p className="text-xs text-slate-400">{isTrainer ? t('Coach') : t('Athlete')}</p>
             </div>
         </div>
-        {clientPicker}
         <nav className="space-y-5">
             {nav.map(g => <div key={g.group}>
                 <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t(g.group)}</p>
@@ -348,7 +362,17 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </aside>
         </div>}
 
-        <main className="flex-1 min-w-0">
+        <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-[#0b1119]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label={t('Menu')}>
+            {bottomTabs.map(b => <button key={b.id} onClick={() => go(b.id)} aria-current={navActive === b.id ? 'page' : undefined}
+                className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${navActive === b.id ? 'text-teal-300 font-semibold' : 'text-slate-400'}`}>
+                <NavIcon name={b.icon} className="h-6 w-6" />{t(b.label)}
+            </button>)}
+            <button onClick={() => setMenuOpen(true)} className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${!inBottomBar ? 'text-teal-300 font-semibold' : 'text-slate-400'}`}>
+                <NavIcon name="menu" className="h-6 w-6" />{t('More')}
+            </button>
+        </nav>
+
+        <main className="flex-1 min-w-0 pb-24 md:pb-0">
             <div className="mx-auto max-w-5xl p-4 md:p-8 space-y-5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
@@ -364,7 +388,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {needsClient && !clientId ? noClient : <>
 
                 {tab === 'Overview' && (isTrainer
-                    ? <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />
+                    ? (students.length
+                        ? <CoachToday students={students} onStart={startForClient} onOpen={id => openClient(id)} onAllClients={() => go('My Clients')} />
+                        : noClient)
                     : <div className="space-y-4">
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
@@ -372,11 +398,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
 
+                {isTrainer && tab === 'Insights' && <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />}
+
                 {isTrainer && tab === 'My Clients' && <ClientRoster students={students} onOpen={id => openClient(id)} onManage={() => go('Clients')} />}
 
                 {isTrainer && tab === 'Client Hub' && hubView}
 
-                {tab === 'Calendar' && calendarView}
+                {tab === 'Calendar' && <>{clientPicker}{calendarView}</>}
 
                 {isTrainer && tab === 'Train Client' && trainView}
 
@@ -384,7 +412,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                     students={students}
                     exercises={exercises}
                     initialClientId={clientId}
-                    onApplied={id => { setClientId(id); go('Programs'); void load(); }}
+                    onApplied={id => { void load(); openClient(id, 'Program'); }}
                 />}
 
                 {isTrainer && tab === 'Clients' && <ClientManager

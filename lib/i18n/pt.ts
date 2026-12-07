@@ -422,6 +422,17 @@ const pt: Record<string, string> = {
     'Your coach has not assigned a training program yet.': 'Seu coach ainda não atribuiu um programa de treino.',
     "TODAY": "HOJE",
     "Today's training": "Treino de hoje",
-    "See my plan": "Ver meu treino"
+    "See my plan": "Ver meu treino",
+    "Client insights": "Análise dos alunos",
+    "More": "Mais",
+    "Clients": "Alunos",
+    "Start": "Iniciar",
+    "TRAINING TODAY": "TREINAM HOJE",
+    "{done} of {total} done": "{done} de {total} feitos",
+    "No workouts scheduled today.": "Nenhum treino marcado para hoje.",
+    "Train another client": "Treinar outro aluno",
+    "NEEDS ATTENTION": "PRECISA DE ATENÇÃO",
+    "{name}: no workout for {count} days": "{name}: sem treinar há {count} dias",
+    "{name}: last InBody {count} days ago": "{name}: último InBody há {count} dias"
 };
 export default pt;
