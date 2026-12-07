@@ -14,8 +14,9 @@ import InstallPrompt from './InstallPrompt';
 import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
+import BodyAssessments from './BodyAssessments';
 
-const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'Notes'] as const;
+const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Notes'] as const;
 type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
@@ -150,6 +151,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             { group: 'Client', items: [
                 { id: 'Programs', label: 'Programs', icon: 'programs' },
                 { id: 'Analytics', label: 'Analytics', icon: 'analytics' },
+                { id: 'InBody', label: 'InBody', icon: 'body' },
                 { id: 'Notes', label: 'Notes', icon: 'notes' }
             ] },
             { group: 'Manage', items: [
@@ -166,13 +168,14 @@ export default function Dashboard({ expected }: { expected: Role }) {
             ] },
             { group: 'Progress', items: [
                 { id: 'Analytics', label: 'My Progress', icon: 'analytics' },
+                { id: 'InBody', label: 'Body (InBody)', icon: 'body' },
                 { id: 'My Workouts', label: 'My Program', icon: 'programs' },
                 { id: 'Notes', label: 'Coach Notes', icon: 'notes' }
             ] }
         ];
 
     // Pages that show one client's data use the client chosen in the menu.
-    const clientPages = ['Train Client', 'Calendar', 'Programs', 'Analytics', 'Notes', 'Client Hub'];
+    const clientPages = ['Train Client', 'Calendar', 'Programs', 'Analytics', 'InBody', 'Notes', 'Client Hub'];
     const needsClient = isTrainer && clientPages.includes(tab);
     const current = tab === 'Client Hub'
         ? { id: 'Client Hub', label: clientName || 'Client', icon: 'clients' }
@@ -276,6 +279,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const analyticsView = <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />;
 
+    const inbodyView = <BodyAssessments
+        key={isTrainer ? clientId : profile.id}
+        clientId={isTrainer ? clientId : profile.id}
+        canEdit={isTrainer}
+        clientName={clientName}
+    />;
+
     const hubView = <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
             <button className="btn2 text-sm" onClick={() => go('My Clients')}>← All clients</button>
@@ -302,6 +312,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         {hubTab === 'Calendar' && calendarView}
         {hubTab === 'Program' && programsView}
         {hubTab === 'Progress' && analyticsView}
+        {hubTab === 'InBody' && inbodyView}
         {hubTab === 'Notes' && notesView}
     </div>;
 
@@ -394,6 +405,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {tab === 'Notes' && notesView}
 
                 {tab === 'Analytics' && analyticsView}
+
+                {tab === 'InBody' && inbodyView}
                 </>}
             </div>
         </main>
