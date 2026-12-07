@@ -49,13 +49,18 @@ type WorkoutExercise = {
 
 export default function SmartWorkoutLog({
     clientId,
-    programs
+    programs,
+    coachMode = false,
+    clientName = ''
 }: {
     clientId: string;
     programs: {
         id: string;
         name: string;
     }[];
+    // Coach mode: the coach runs and logs the session for clientId from the coach account.
+    coachMode?: boolean;
+    clientName?: string;
 }) {
     const [programId, setProgramId] = useState(
         programs[0]?.id || ''
@@ -1031,16 +1036,22 @@ if (
         setSaveError('');
 
         try {
-            const { data, error } = await supabase().rpc(
-                'save_completed_workout',
-                {
-                   p_day_id: dayId,
-p_started_at: startedAt,
-p_sets: payload,
-p_energy_before: energyBefore,
-p_fatigue_after: fatigueAfter
-                }
-            );
+            const { data, error } = coachMode
+                ? await supabase().rpc('save_coached_workout', {
+                    p_client: clientId,
+                    p_day_id: dayId,
+                    p_started_at: startedAt,
+                    p_sets: payload,
+                    p_energy_before: energyBefore,
+                    p_fatigue_after: fatigueAfter
+                })
+                : await supabase().rpc('save_completed_workout', {
+                    p_day_id: dayId,
+                    p_started_at: startedAt,
+                    p_sets: payload,
+                    p_energy_before: energyBefore,
+                    p_fatigue_after: fatigueAfter
+                });
 
             if (error) throw new Error(error.message);
 
@@ -1096,6 +1107,11 @@ try {
                 <p className="text-sm text-slate-400">
                     Train smarter. Track every set.
                 </p>
+                {coachMode && (
+                    <p className="mt-2 inline-block rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+                        Coach-led session{clientName ? ` · ${clientName}` : ''}
+                    </p>
+                )}
                 {draftStatus && (
     <div className="mt-2 text-xs text-slate-400">
         {draftStatus}

@@ -112,7 +112,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const isTrainer = expected === 'trainer';
     const tabs = isTrainer
-        ? ['Overview', 'Clients', 'Programs', 'Workout Library', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
+        ? ['Overview', 'Train Client', 'Clients', 'Programs', 'Workout Library', 'Exercise Library', 'Notes', 'Nutrition', 'InBody', 'Analytics']
         : ['Overview', 'My Workouts', 'Workout Log', 'Notes', 'Nutrition', 'InBody', 'Analytics'];
     const clientPrograms = isTrainer ? programs.filter(p => p.client_id === clientId) : programs;
     const clientSelect = isTrainer && students.length > 0 && (
@@ -152,6 +152,29 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </div>)}
 
         {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
+
+        {isTrainer && tab === 'Train Client' && <div className="space-y-4">
+            <div className="card space-y-2">
+                {clientSelect || <p className="muted">No clients yet. Add one in the Clients tab.</p>}
+                <p className="text-xs text-slate-500">Run the session on this device and log loads for the client. Each client keeps their own in-progress workout, so you can switch between clients.</p>
+            </div>
+            {clientId && (clientPrograms.length
+                ? <SmartWorkoutLog
+                    key={clientId}
+                    clientId={clientId}
+                    programs={clientPrograms}
+                    coachMode
+                    clientName={students.find(s => s.id === clientId)?.full_name || ''}
+                />
+                : <section className="card space-y-3">
+                    <h2 className="text-xl font-bold">No program for this client</h2>
+                    <p className="muted">Assign a program first.</p>
+                    <div className="flex flex-wrap gap-2">
+                        <button className="btn" onClick={() => setTab('Workout Library')}>Open Workout Library</button>
+                        <button className="btn2" onClick={() => setTab('Programs')}>Build a program</button>
+                    </div>
+                </section>)}
+        </div>}
 
         {isTrainer && tab === 'Workout Library' && <WorkoutLibrary
             students={students}

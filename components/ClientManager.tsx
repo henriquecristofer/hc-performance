@@ -12,7 +12,7 @@ type Invite = {
     revoked: boolean;
 };
 
-type Link = { client_id: string; status: 'active' | 'inactive'; full_name: string };
+type Link = { client_id: string; status: 'active' | 'inactive'; full_name: string; is_managed: boolean };
 
 function errorMessage(error: unknown, fallback: string) {
     return (error as { message?: string } | null)?.message || fallback;
@@ -35,6 +35,7 @@ export default function ClientManager({
     const [message, setMessage] = useState('');
     const [newCode, setNewCode] = useState('');
     const [copied, setCopied] = useState(false);
+    const [inPersonName, setInPersonName] = useState('');
 
     async function load() {
         const db = supabase();
@@ -57,14 +58,15 @@ export default function ClientManager({
 
         const ids = (tc.data || []).map(x => x.client_id);
         const names: Record<string, string> = {};
+        const managed: Record<string, boolean> = {};
         if (ids.length) {
-            const { data: people, error } = await db.from('profiles').select('id,full_name').in('id', ids);
+            const { data: people, error } = await db.from('profiles').select('id,full_name,is_managed').in('id', ids);
             if (error) { setMessage(error.message); return; }
-            for (const p of people || []) names[p.id] = p.full_name;
+            for (const p of people || []) { names[p.id] = p.full_name; managed[p.id] = Boolean(p.is_managed); }
         }
         setLinks(
             (tc.data || [])
-                .map(x => ({ client_id: x.client_id, status: x.status as Link['status'], full_name: names[x.client_id] || 'Unnamed client' }))
+                .map(x => ({ client_id: x.client_id, status: x.status as Link['status'], full_name: names[x.client_id] || 'Unnamed client', is_managed: managed[x.client_id] || false }))
                 .sort((a, b) => a.status.localeCompare(b.status) || a.full_name.localeCompare(b.full_name))
         );
     }
@@ -85,6 +87,35 @@ export default function ClientManager({
         } finally {
             setBusy(false);
         }
+    }
+
+    async function addInPerson() {
+        if (!inPersonName.trim()) return;
+        setBusy(true);
+        setMessage('');
+        try {
+            const { error } = await supabase().rpc('create_managed_client', { p_name: inPersonName });
+            if (error) throw error;
+            setMessage(`${inPersonName.trim()} added. Assign a program (Workout Library or Programs), then open Train Client.`);
+            setInPersonName('');
+            await load();
+            onChanged();
+        } catch (error) {
+            setMessage(errorMessage(error, 'Unable to add client.'));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function rename(link: Link) {
+        const name = window.prompt('Client name', link.full_name);
+        if (!name || !name.trim() || name.trim() === link.full_name) return;
+        setBusy(true);
+        const { error } = await supabase().rpc('rename_managed_client', { p_client: link.client_id, p_name: name });
+        if (error) setMessage(error.message);
+        await load();
+        onChanged();
+        setBusy(false);
     }
 
     async function revokeInvite(invite: Invite) {
@@ -177,6 +208,15 @@ export default function ClientManager({
             </div>
 
             <div className="card space-y-3">
+                <h2 className="text-xl font-bold">Add an in-person client</h2>
+                <p className="muted text-sm">For clients who will not use the app. You run and log their workouts from your account in Train Client.</p>
+                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void addInPerson(); }}>
+                    <input placeholder="Client full name" value={inPersonName} maxLength={120} onChange={e => setInPersonName(e.target.value)} />
+                    <button className="btn whitespace-nowrap" disabled={busy || !inPersonName.trim()}>Add client</button>
+                </form>
+            </div>
+
+            <div className="card space-y-3">
                 <h2 className="text-xl font-bold">Clients</h2>
                 {!links.length && <p className="muted">No clients yet. Create an invite above to add your first client.</p>}
                 {links.map(l => (
@@ -185,11 +225,16 @@ export default function ClientManager({
                             {l.status === 'active'
                                 ? <button className="font-semibold hover:text-mint text-left" onClick={() => onOpenClient(l.client_id)}>{l.full_name}</button>
                                 : <p className="font-semibold text-slate-500">{l.full_name}</p>}
-                            <p className={`text-xs ${l.status === 'active' ? 'text-teal-400' : 'text-slate-500'}`}>{l.status === 'active' ? 'Active' : 'Inactive'}</p>
+                            <p className={`text-xs ${l.status === 'active' ? 'text-teal-400' : 'text-slate-500'}`}>
+                                {l.status === 'active' ? 'Active' : 'Inactive'} · {l.is_managed ? 'In-person (no account)' : 'App account'}
+                            </p>
                         </div>
-                        {l.status === 'active'
-                            ? <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'inactive')}>Deactivate</button>
-                            : <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'active')}>Reactivate</button>}
+                        <div className="flex gap-2">
+                            {l.is_managed && <button className="btn2 text-sm" disabled={busy} onClick={() => void rename(l)}>Rename</button>}
+                            {l.status === 'active'
+                                ? <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'inactive')}>Deactivate</button>
+                                : <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'active')}>Reactivate</button>}
+                        </div>
                     </div>
                 ))}
             </div>
