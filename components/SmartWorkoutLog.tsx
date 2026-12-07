@@ -303,6 +303,11 @@ const pendingDraftRef = useRef<WorkoutDraft | null>(null);
         const id = setTimeout(() => setPrToast(null), 4500);
         return () => clearTimeout(id);
     }, [prToast]);
+    function exerciseDone(id: string) {
+        const rows = setsByExercise[id] || [];
+        return rows.length > 0 && rows.every(r => r.completed && validSet(r));
+    }
+
     function toggleFocus() {
         setFocusMode(on => { try { localStorage.setItem(FOCUS_KEY, on ? '0' : '1'); } catch { /* private mode */ } return !on; });
     }
@@ -2032,21 +2037,29 @@ onClick={() => void saveWorkout()}
                             className={`rounded-full border px-3 py-1.5 text-sm ${focusMode ? 'border-teal-400 bg-teal-400/15 text-teal-200' : 'border-slate-600 text-slate-300'}`}>
                             {focusMode ? '◉' : '○'} {t('One exercise at a time')}
                         </button>
-                        {focusMode && <span className="text-sm text-slate-400">{t('Exercise {n} of {total}', { n: Math.min(focusIndex, Math.max(0, workoutExercises.length - 1)) + 1, total: workoutExercises.length })}</span>}
+                        {focusMode && <span className="text-sm text-slate-400">{t('{done} of {total} exercises done', { done: workoutExercises.filter(x => exerciseDone(x.id)).length, total: workoutExercises.length })}</span>}
                     </div>
                     {focusMode && (
-                        <div className="flex gap-1.5 overflow-x-auto pb-1">
-                            {workoutExercises.map((x, i) => {
-                                const rows = setsByExercise[x.id] || [];
-                                const done = rows.length > 0 && rows.every(r => r.completed && validSet(r));
-                                const active = i === Math.min(focusIndex, Math.max(0, workoutExercises.length - 1));
-                                return (
-                                    <button key={x.id} type="button" onClick={() => goToExercise(i)} title={exerciseNames[x.exercise_id]}
-                                        className={`h-9 min-w-9 shrink-0 rounded-full px-2 text-sm font-semibold ${active ? 'bg-teal-400 text-slate-950' : done ? 'bg-green-500/20 text-green-300' : 'bg-slate-800 text-slate-300'}`}>
-                                        {done && !active ? '✓' : i + 1}
-                                    </button>
-                                );
-                            })}
+                        <div className="space-y-1.5">
+                            <p className="text-xs text-slate-400">{t('Tap any exercise to open it. You can do them in any order.')}</p>
+                            <div className="grid gap-1.5 sm:grid-cols-2">
+                                {workoutExercises.map((x, i) => {
+                                    const rows = setsByExercise[x.id] || [];
+                                    const doneSets = rows.filter(r => r.completed && validSet(r)).length;
+                                    const done = exerciseDone(x.id);
+                                    const active = i === Math.min(focusIndex, Math.max(0, workoutExercises.length - 1));
+                                    return (
+                                        <button key={x.id} type="button" onClick={() => goToExercise(i)} aria-current={active ? 'true' : undefined}
+                                            className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start text-sm ${active ? 'border-teal-400 bg-teal-400/15 text-teal-100' : done ? 'border-green-500/30 bg-green-500/10 text-green-200' : 'border-slate-700 bg-slate-800/60 text-slate-200'}`}>
+                                            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-teal-400 text-slate-950' : done ? 'bg-green-500/30 text-green-200' : 'bg-slate-700 text-slate-300'}`}>
+                                                {done ? '✓' : i + 1}
+                                            </span>
+                                            <span className="min-w-0 flex-1 truncate font-semibold">{exerciseNames[x.exercise_id] || t('Exercise')}</span>
+                                            <span className="shrink-0 text-xs text-slate-400">{doneSets}/{rows.length}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
                     )}
                 </div>
@@ -2374,18 +2387,21 @@ onClick={() => void saveWorkout()}
 
                             {focusMode && workoutExercises.length > 1 && (
                                 <div className="flex gap-2">
-                                    {exerciseIndex > 0 && (
-                                        <button type="button" className="btn2" onClick={() => goToExercise(exerciseIndex - 1)}>
-                                            <span className="inline-block rtl:rotate-180">‹</span> {t('Previous')}
-                                        </button>
-                                    )}
-                                    {exerciseIndex < workoutExercises.length - 1 && (
-                                        <button type="button"
-                                            className={`flex-1 ${currentCompleted.length === exerciseSets.length && exerciseSets.length > 0 ? 'btn' : 'btn2'}`}
-                                            onClick={() => goToExercise(exerciseIndex + 1)}>
-                                            {t('Next exercise')}: {exerciseNames[workoutExercises[exerciseIndex + 1].exercise_id] || t('Exercise')} <span className="inline-block rtl:rotate-180">›</span>
-                                        </button>
-                                    )}
+                                    <button type="button" className="btn2" onClick={() => requestAnimationFrame(() => focusTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))}>
+                                        ☰ {t('All exercises')}
+                                    </button>
+                                    {(() => {
+                                        const order = [...workoutExercises.slice(exerciseIndex + 1), ...workoutExercises.slice(0, exerciseIndex)];
+                                        const next = order.find(x => !exerciseDone(x.id));
+                                        if (!next) return null;
+                                        return (
+                                            <button type="button"
+                                                className={`flex-1 ${currentCompleted.length === exerciseSets.length && exerciseSets.length > 0 ? 'btn' : 'btn2'}`}
+                                                onClick={() => goToExercise(workoutExercises.findIndex(x => x.id === next.id))}>
+                                                {t('Next exercise')}: {exerciseNames[next.exercise_id] || t('Exercise')} <span className="inline-block rtl:rotate-180">›</span>
+                                            </button>
+                                        );
+                                    })()}
                                 </div>
                             )}
 

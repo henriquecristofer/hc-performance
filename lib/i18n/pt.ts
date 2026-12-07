@@ -739,6 +739,9 @@ const pt: Record<string, string> = {
     "No clients yet. Send the app link above to add your first client.": "Nenhum aluno ainda. Envie o link do app acima para adicionar o primeiro.",
     "Send the app link to your clients or add an in-person client to get started.": "Envie o link do app para seus alunos ou adicione um aluno presencial para começar.",
     "Send this link. When the client creates an account, they appear in your client list automatically. No code needed.": "Envie este link. Quando o aluno criar a conta, ele aparece na sua lista automaticamente. Sem código.",
-    "Your account is not connected to a coach yet. Send a message to your coach.": "Sua conta ainda não está ligada a um coach. Mande uma mensagem para o seu coach."
+    "Your account is not connected to a coach yet. Send a message to your coach.": "Sua conta ainda não está ligada a um coach. Mande uma mensagem para o seu coach.",
+    "{done} of {total} exercises done": "{done} de {total} exercícios feitos",
+    "Tap any exercise to open it. You can do them in any order.": "Toque em qualquer exercício para abrir. Pode fazer na ordem que quiser.",
+    "All exercises": "Todos os exercícios"
 };
 export default pt;

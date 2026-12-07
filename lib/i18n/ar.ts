@@ -739,6 +739,9 @@ const ar: Record<string, string> = {
     "No clients yet. Send the app link above to add your first client.": "لا يوجد متدربون بعد. أرسل رابط التطبيق بالأعلى لإضافة أول متدرب.",
     "Send the app link to your clients or add an in-person client to get started.": "أرسل رابط التطبيق لمتدربيك أو أضف متدربًا حضوريًا للبدء.",
     "Send this link. When the client creates an account, they appear in your client list automatically. No code needed.": "أرسل هذا الرابط. عندما ينشئ المتدرب حسابًا يظهر في قائمتك تلقائيًا. بدون رمز.",
-    "Your account is not connected to a coach yet. Send a message to your coach.": "حسابك غير مرتبط بمدرب بعد. أرسل رسالة إلى مدربك."
+    "Your account is not connected to a coach yet. Send a message to your coach.": "حسابك غير مرتبط بمدرب بعد. أرسل رسالة إلى مدربك.",
+    "{done} of {total} exercises done": "{done} من {total} تمارين منجزة",
+    "Tap any exercise to open it. You can do them in any order.": "اضغط على أي تمرين لفتحه. يمكنك أداؤها بأي ترتيب.",
+    "All exercises": "كل التمارين"
 };
 export default ar;
