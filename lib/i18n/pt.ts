@@ -833,6 +833,8 @@ const pt: Record<string, string> = {
     "Client missed": "Aluno faltou",
     "Cancelled": "Cancelada",
     "Class": "Aula",
-    "Energy today": "Energia de hoje"
+    "Energy today": "Energia de hoje",
+    "Delete the program \"{name}\"? Its workouts and calendar days will be removed. Workouts already done stay in the history.": "Apagar o programa \"{name}\"? Os treinos e os dias no calendário serão removidos. Os treinos já feitos continuam no histórico.",
+    "Programs of {name}": "Programas de {name}"
 };
 export default pt;

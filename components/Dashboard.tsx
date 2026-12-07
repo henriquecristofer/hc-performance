@@ -107,6 +107,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { void load(); }, []);
 
+    async function deleteProgram(id: string, name: string) {
+        if (!window.confirm(t('Delete the program "{name}"? Its workouts and calendar days will be removed. Workouts already done stay in the history.', { name }))) return;
+        const { error: de } = await supabase().rpc('delete_program', { p_program: id });
+        if (de) { setError(de.message); return; }
+        await refreshPrograms();
+    }
+
     // Keep the program list fresh (e.g. a program added from another device or the SQL editor).
     async function refreshPrograms() {
         const { data, error: pe } = await supabase().from('programs').select('id,name,client_id').order('created_at', { ascending: false });
@@ -307,6 +314,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>{t('Create program')}</button>
         </div>}
         {!clientPrograms.length && <p className="muted">{t('No programs assigned.')}{isTrainer && ` ${t('Create one above or use the Workout Library.')}`}</p>}
+        {isTrainer && clientPrograms.length > 0 && <div className="space-y-2 rounded-xl border border-slate-700 p-3">
+            <p className="text-sm font-semibold">{t('Programs of {name}', { name: clientName || t('this client') })}</p>
+            {clientPrograms.map(p => <div key={p.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2">
+                <span className="min-w-0 truncate">{p.name}</span>
+                <button className="shrink-0 rounded-lg border border-red-500/50 px-3 py-1 text-sm text-red-400" onClick={() => void deleteProgram(p.id, p.name)}>🗑 {t('Delete')}</button>
+            </div>)}
+        </div>}
         <WorkoutBuilder trainer={isTrainer} programs={programs} clientId={clientId} exercises={exercises} />
     </section></div>;
 

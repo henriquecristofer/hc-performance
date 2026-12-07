@@ -833,6 +833,8 @@ const ar: Record<string, string> = {
     "Client missed": "تغيب العميل",
     "Cancelled": "ملغاة",
     "Class": "حصة",
-    "Energy today": "الطاقة اليوم"
+    "Energy today": "الطاقة اليوم",
+    "Delete the program \"{name}\"? Its workouts and calendar days will be removed. Workouts already done stay in the history.": "حذف البرنامج \"{name}\"؟ ستتم إزالة تمارينه وأيامه في التقويم. التمارين المنجزة تبقى في السجل.",
+    "Programs of {name}": "برامج {name}"
 };
 export default ar;
