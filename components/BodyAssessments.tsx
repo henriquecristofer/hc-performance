@@ -2,37 +2,37 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { dateKey } from './TrainingCalendar';
+import InbodyInsights from './InbodyInsights';
+import { authHeaders } from '@/lib/apiAuth';
+import { INBODY_FIELDS as FIELDS, FIELD_LIST, type InbodyField as Field, type MetricKey, type Sex, type InbodyReading } from '@/lib/inbody';
 
-type Better = 'up' | 'down' | null;
-type Field = { key: MetricKey; label: string; unit: string; step: string; better: Better; group: 'main' | 'more' | 'segment' };
+type Assessment = { id: string; measured_on: string; notes: string | null; report_path: string | null; sex: Sex | null } & Record<MetricKey, number | null>;
 
-const FIELDS = [
-    { key: 'weight_kg', label: 'Weight', unit: 'kg', step: '0.1', better: null, group: 'main' },
-    { key: 'skeletal_muscle_kg', label: 'Skeletal muscle mass', unit: 'kg', step: '0.1', better: 'up', group: 'main' },
-    { key: 'body_fat_kg', label: 'Body fat mass', unit: 'kg', step: '0.1', better: 'down', group: 'main' },
-    { key: 'body_fat_pct', label: 'Body fat', unit: '%', step: '0.1', better: 'down', group: 'main' },
-    { key: 'visceral_fat_level', label: 'Visceral fat level', unit: '', step: '1', better: 'down', group: 'main' },
-    { key: 'inbody_score', label: 'InBody score', unit: 'pts', step: '1', better: 'up', group: 'main' },
-    { key: 'bmi', label: 'BMI', unit: '', step: '0.1', better: null, group: 'more' },
-    { key: 'fat_free_mass_kg', label: 'Fat-free mass', unit: 'kg', step: '0.1', better: 'up', group: 'more' },
-    { key: 'total_body_water_l', label: 'Total body water', unit: 'L', step: '0.1', better: null, group: 'more' },
-    { key: 'protein_kg', label: 'Protein', unit: 'kg', step: '0.1', better: 'up', group: 'more' },
-    { key: 'minerals_kg', label: 'Minerals', unit: 'kg', step: '0.01', better: null, group: 'more' },
-    { key: 'bmr_kcal', label: 'Basal metabolic rate', unit: 'kcal', step: '1', better: null, group: 'more' },
-    { key: 'waist_hip_ratio', label: 'Waist-hip ratio', unit: '', step: '0.01', better: 'down', group: 'more' },
-    { key: 'lean_right_arm_kg', label: 'Right arm', unit: 'kg', step: '0.01', better: 'up', group: 'segment' },
-    { key: 'lean_left_arm_kg', label: 'Left arm', unit: 'kg', step: '0.01', better: 'up', group: 'segment' },
-    { key: 'lean_trunk_kg', label: 'Trunk', unit: 'kg', step: '0.1', better: 'up', group: 'segment' },
-    { key: 'lean_right_leg_kg', label: 'Right leg', unit: 'kg', step: '0.01', better: 'up', group: 'segment' },
-    { key: 'lean_left_leg_kg', label: 'Left leg', unit: 'kg', step: '0.01', better: 'up', group: 'segment' }
-] as const satisfies readonly { key: string; label: string; unit: string; step: string; better: Better; group: string }[];
-
-type MetricKey = typeof FIELDS[number]['key'];
-type Assessment = { id: string; measured_on: string; notes: string | null; report_path: string | null } & Record<MetricKey, number | null>;
-
-const FIELD_LIST: readonly Field[] = FIELDS;
 const fieldOf = (key: MetricKey) => FIELD_LIST.find(f => f.key === key)!;
-const columns = ['id', 'measured_on', 'notes', 'report_path', ...FIELDS.map(f => f.key)].join(',');
+const columns = ['id', 'measured_on', 'notes', 'report_path', 'sex', ...FIELDS.map(f => f.key)].join(',');
+
+/** Shrinks a photo so the upload to the AI stays small (max 2000 px, JPEG). */
+async function toBase64ForAi(file: File): Promise<{ mediaType: string; data: string }> {
+    const readAsBase64 = (blob: Blob) => new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+        reader.onerror = () => reject(new Error('Unable to read the file.'));
+        reader.readAsDataURL(blob);
+    });
+    if (file.type === 'application/pdf') {
+        if (file.size > 3 * 1024 * 1024) throw new Error('PDF is larger than 3 MB. Use a photo instead.');
+        return { mediaType: file.type, data: await readAsBase64(file) };
+    }
+    const bitmap = await createImageBitmap(file).catch(() => { throw new Error('This image format is not supported. Use JPG or PNG.'); });
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('Unable to prepare the photo.');
+    return { mediaType: 'image/jpeg', data: await readAsBase64(blob) };
+}
 const CHART_METRICS: MetricKey[] = ['weight_kg', 'skeletal_muscle_kg', 'body_fat_pct', 'body_fat_kg', 'visceral_fat_level', 'inbody_score'];
 
 function fmt(value: number | null | undefined, key: MetricKey) {
@@ -103,9 +103,9 @@ function TrendChart({ points, metric }: { points: { date: string; value: number 
     </div>;
 }
 
-type FormState = { id: string | null; measured_on: string; notes: string } & Record<MetricKey, string>;
+type FormState = { id: string | null; measured_on: string; notes: string; sex: Sex | '' } & Record<MetricKey, string>;
 const emptyForm = (): FormState => ({
-    id: null, measured_on: dateKey(new Date()), notes: '',
+    id: null, measured_on: dateKey(new Date()), notes: '', sex: '',
     ...Object.fromEntries(FIELDS.map(f => [f.key, ''])) as Record<MetricKey, string>
 });
 
@@ -119,12 +119,14 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
     const [saving, setSaving] = useState(false);
     const [metric, setMetric] = useState<MetricKey>('weight_kg');
     const [baselineId, setBaselineId] = useState('');
+    const [reading, setReading] = useState(false);
+    const [readNotes, setReadNotes] = useState<string[]>([]);
 
     async function load() {
         setLoading(true);
         const { data, error: e } = await supabase().from('body_assessments').select(columns)
             .eq('client_id', clientId).order('measured_on', { ascending: false }).order('created_at', { ascending: false });
-        if (e) setError(e.message.includes('body_assessments') ? 'InBody is not set up yet: run migration 007 in Supabase.' : e.message);
+        if (e) setError(e.message.includes('body_assessments') ? 'InBody is not fully set up yet: run migrations 007 and 008 in Supabase.' : e.message);
         else setRows((data || []) as unknown as Assessment[]);
         setLoading(false);
     }
@@ -138,10 +140,17 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
         .map(r => ({ date: r.measured_on, value: Number(r[metric]) })), [rows, metric]);
 
     function openForm(row?: Assessment) {
-        setMessage(''); setError(''); setFile(null);
-        if (!row) { setForm(emptyForm()); return; }
+        setMessage(''); setError(''); setFile(null); setReadNotes([]);
+        if (!row) {
+            // Height and sex rarely change: start from the last test.
+            const base = emptyForm();
+            if (latest?.height_cm) base.height_cm = String(latest.height_cm);
+            if (latest?.sex) base.sex = latest.sex;
+            setForm(base);
+            return;
+        }
         setForm({
-            id: row.id, measured_on: row.measured_on, notes: row.notes || '',
+            id: row.id, measured_on: row.measured_on, notes: row.notes || '', sex: row.sex || '',
             ...Object.fromEntries(FIELDS.map(f => [f.key, row[f.key] === null ? '' : String(row[f.key])])) as Record<MetricKey, string>
         });
     }
@@ -176,6 +185,7 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             const payload = {
                 ...values,
                 measured_on: form.measured_on,
+                sex: form.sex || null,
                 notes: form.notes.trim() || null,
                 ...(reportPath ? { report_path: reportPath } : {})
             };
@@ -195,6 +205,35 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             setError((e as { message?: string } | null)?.message || 'Unable to save assessment');
         } finally {
             setSaving(false);
+        }
+    }
+
+    /** Sends the sheet photo to the AI and fills the form with what it read. */
+    async function readSheet(picked: File) {
+        setReading(true); setError(''); setReadNotes([]);
+        setFile(picked); // the same photo is attached to the assessment
+        try {
+            const payload = await toBase64ForAi(picked);
+            const res = await fetch('/api/inbody/read', {
+                method: 'POST', headers: await authHeaders(),
+                body: JSON.stringify({ clientId, ...payload })
+            });
+            const result = await res.json().catch(() => ({ error: 'The AI did not answer. Try again.' })) as InbodyReading & { error?: string };
+            if (!res.ok || result.error) throw new Error(result.error || 'Unable to read the sheet.');
+            const filled = Object.keys(result.values).length;
+            setForm(old => {
+                if (!old) return old;
+                const next = { ...old };
+                for (const [key, value] of Object.entries(result.values)) next[key as MetricKey] = String(value);
+                if (result.measured_on && result.measured_on <= dateKey(new Date())) next.measured_on = result.measured_on;
+                if (result.sex) next.sex = result.sex;
+                return next;
+            });
+            setReadNotes([`${filled} values filled from the photo. Check them before saving.`, ...result.warnings]);
+        } catch (e) {
+            setError((e as { message?: string } | null)?.message || 'Unable to read the sheet.');
+        } finally {
+            setReading(false);
         }
     }
 
@@ -228,13 +267,27 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             <h2 className="text-xl font-bold">{form.id ? 'Edit assessment' : `New InBody assessment${clientName ? ` · ${clientName}` : ''}`}</h2>
             <button className="text-sm text-slate-400 underline" onClick={() => setForm(null)}>Cancel</button>
         </div>
-        <p className="muted text-sm">Copy the values from the InBody sheet. Leave blank anything the machine did not measure.</p>
+        {canEdit && <div className="rounded-xl border border-teal-500/30 bg-teal-400/5 p-4 space-y-2">
+            <label className={`btn inline-flex cursor-pointer items-center gap-2 ${reading ? 'pointer-events-none opacity-60' : ''}`}>
+                {reading ? 'Reading the sheet...' : '📷 Read sheet from photo (AI)'}
+                <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={reading}
+                    onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readSheet(f); }} />
+            </label>
+            <p className="text-xs text-slate-400">Take a straight, well-lit photo of the whole sheet. The AI fills in the values below; always check them before saving.</p>
+            {readNotes.length > 0 && <ul className="list-disc pl-5 text-sm text-amber-200 space-y-0.5">{readNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+        </div>}
+        <p className="muted text-sm">Or type the values from the InBody sheet. Leave blank anything the machine did not measure.</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div><label className="label">Test date</label><input type="date" value={form.measured_on} max={dateKey(new Date())} onChange={e => setForm(old => old && { ...old, measured_on: e.target.value })} /></div>
+            <div><label className="label">Sex</label>
+                <select value={form.sex} onChange={e => setForm(old => old && { ...old, sex: e.target.value as Sex | '' })}>
+                    <option value="">Not set</option><option value="female">Female</option><option value="male">Male</option>
+                </select>
+            </div>
             {FIELD_LIST.filter(f => f.group === 'main').map(input)}
         </div>
         <details>
-            <summary className="cursor-pointer text-sm font-semibold text-teal-300">More values (BMI, water, protein, BMR...)</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-teal-300">More values (height, age, BMI, water, protein, BMR...)</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FIELD_LIST.filter(f => f.group === 'more').map(input)}</div>
         </details>
         <details>
@@ -245,9 +298,10 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
         <div>
             <label className="label">Photo or PDF of the sheet (optional)</label>
             <input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} />
+            {file && <p className="mt-1 text-xs text-teal-300">Attached: {file.name}</p>}
             {form.id && rows.find(r => r.id === form.id)?.report_path && !file && <p className="mt-1 text-xs text-slate-400">A file is already attached. Choosing a new one replaces it.</p>}
         </div>
-        <button className="btn w-full sm:w-auto" onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save assessment'}</button>
+        <button className="btn w-full sm:w-auto" onClick={save} disabled={saving || reading}>{saving ? 'Saving...' : 'Save assessment'}</button>
     </section>;
 
     if (loading) return <p className="muted">Loading assessments...</p>;
@@ -258,6 +312,8 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
 
         {canEdit && !form && <button className="btn" onClick={() => openForm()}>+ Add InBody assessment</button>}
         {editor}
+
+        {canEdit && latest && !form && <InbodyInsights clientId={clientId} latestAssessmentId={latest.id} />}
 
         {!rows.length && !form && <section className="card">
             <h2 className="text-xl font-bold">No assessments yet</h2>
