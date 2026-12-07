@@ -39,7 +39,7 @@ export default function InbodyInsights({ clientId, latestAssessmentId }: { clien
         try {
             const res = await fetch('/api/inbody/analyze', { method: 'POST', headers: await authHeaders(), body: JSON.stringify({ clientId, lang }) });
             const result = await res.json().catch(() => ({ error: t('The AI did not answer. Try again.') })) as Saved & { error?: string };
-            if (!res.ok || result.error) throw new Error(result.error || t('Unable to generate the analysis.'));
+            if (!res.ok || result.error) throw new Error(result.error ? t(result.error) : t('Unable to generate the analysis.'));
             setInsight(result); setOpen(true);
         } catch (e) {
             setError((e as { message?: string } | null)?.message || t('Unable to generate the analysis.'));

@@ -447,6 +447,27 @@ const ar: Record<string, string> = {
     "New": "جديد",
     "Notes (optional)": "ملاحظات (اختياري)",
     "Save program": "حفظ البرنامج",
-    "Start over": "البدء من جديد"
+    "Start over": "البدء من جديد",
+    "AI credits ran out. Add credits in the Anthropic Console.": "نفد رصيد الذكاء الاصطناعي. أضف رصيدًا في Anthropic Console.",
+    "AI is not configured yet: add ANTHROPIC_API_KEY in Vercel.": "الذكاء الاصطناعي غير مُعدّ بعد: أضف ANTHROPIC_API_KEY في Vercel ثم أعد النشر.",
+    "Add an InBody assessment first.": "أضف تقييم InBody أولًا.",
+    "Invalid client.": "متدرب غير صالح.",
+    "No InBody values were found. Is this the right sheet?": "لم يتم العثور على قيم InBody. هل هذه الورقة الصحيحة؟",
+    "No workout days were found. Check the text or try a clearer photo.": "لم يتم العثور على أيام تمرين. راجع النص أو جرّب صورة أوضح.",
+    "Paste the plan or attach a photo/PDF.": "الصق الخطة أو أرفق صورة/PDF.",
+    "Supabase is not configured on the server.": "Supabase غير مُعدّ على الخادم.",
+    "The AI account has no access. Check billing in the Anthropic Console.": "حساب الذكاء الاصطناعي بلا صلاحية. راجع الفوترة في Anthropic Console.",
+    "The AI could not analyse this client.": "تعذّر على الذكاء الاصطناعي تحليل هذا المتدرب.",
+    "The AI could not process this file. Try a clearer photo.": "تعذّر معالجة الملف. جرّب صورة أوضح.",
+    "The AI could not read this file.": "تعذّر قراءة هذا الملف.",
+    "The AI could not read this plan.": "تعذّر قراءة هذه الخطة.",
+    "The AI could not read this sheet. Try a clearer, straight photo.": "تعذّر قراءة الورقة. جرّب صورة مستقيمة وأوضح.",
+    "The AI key is invalid. Check ANTHROPIC_API_KEY in Vercel.": "مفتاح الذكاء الاصطناعي غير صالح. راجع ANTHROPIC_API_KEY في Vercel.",
+    "The AI returned an incomplete analysis. Try again.": "أعاد الذكاء الاصطناعي تحليلًا ناقصًا. حاول مرة أخرى.",
+    "The AI service is unavailable. Try again shortly.": "خدمة الذكاء الاصطناعي غير متاحة. حاول بعد قليل.",
+    "The file is too large. Use a photo or a PDF under 3 MB.": "الملف كبير جدًا. استخدم صورة أو PDF أقل من 3 ميغابايت.",
+    "Too many AI requests right now. Try again in a minute.": "طلبات كثيرة الآن. حاول بعد دقيقة.",
+    "Use a JPG, PNG or PDF file.": "استخدم ملف JPG أو PNG أو PDF.",
+    "Something went wrong. Try again.": "حدث خطأ ما. حاول مرة أخرى."
 };
 export default ar;

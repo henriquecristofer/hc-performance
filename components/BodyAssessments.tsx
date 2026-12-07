@@ -206,7 +206,7 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                 body: JSON.stringify({ clientId, lang, ...payload })
             });
             const result = await res.json().catch(() => ({ error: t('The AI did not answer. Try again.') })) as InbodyReading & { error?: string };
-            if (!res.ok || result.error) throw new Error(result.error || t('Unable to read the sheet.'));
+            if (!res.ok || result.error) throw new Error(result.error ? t(result.error) : t('Unable to read the sheet.'));
             const filled = Object.keys(result.values).length;
             setForm(old => {
                 if (!old) return old;

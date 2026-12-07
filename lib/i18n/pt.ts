@@ -447,6 +447,27 @@ const pt: Record<string, string> = {
     "New": "Novo",
     "Notes (optional)": "Observações (opcional)",
     "Save program": "Salvar programa",
-    "Start over": "Recomeçar"
+    "Start over": "Recomeçar",
+    "AI credits ran out. Add credits in the Anthropic Console.": "Os créditos da IA acabaram. Adicione créditos no Anthropic Console.",
+    "AI is not configured yet: add ANTHROPIC_API_KEY in Vercel.": "A IA ainda não está configurada: adicione ANTHROPIC_API_KEY no Vercel e faça Redeploy.",
+    "Add an InBody assessment first.": "Adicione uma avaliação InBody primeiro.",
+    "Invalid client.": "Aluno inválido.",
+    "No InBody values were found. Is this the right sheet?": "Nenhum valor de InBody encontrado. É a folha certa?",
+    "No workout days were found. Check the text or try a clearer photo.": "Nenhum dia de treino encontrado. Confira o texto ou tente uma foto mais nítida.",
+    "Paste the plan or attach a photo/PDF.": "Cole o treino ou anexe uma foto/PDF.",
+    "Supabase is not configured on the server.": "O Supabase não está configurado no servidor.",
+    "The AI account has no access. Check billing in the Anthropic Console.": "A conta da IA está sem acesso. Confira o pagamento no Anthropic Console.",
+    "The AI could not analyse this client.": "A IA não conseguiu analisar este aluno.",
+    "The AI could not process this file. Try a clearer photo.": "A IA não conseguiu processar o arquivo. Tente uma foto mais nítida.",
+    "The AI could not read this file.": "A IA não conseguiu ler este arquivo.",
+    "The AI could not read this plan.": "A IA não conseguiu ler este treino.",
+    "The AI could not read this sheet. Try a clearer, straight photo.": "A IA não conseguiu ler a folha. Tente uma foto reta e mais nítida.",
+    "The AI key is invalid. Check ANTHROPIC_API_KEY in Vercel.": "A chave da IA é inválida. Confira ANTHROPIC_API_KEY no Vercel.",
+    "The AI returned an incomplete analysis. Try again.": "A IA devolveu uma análise incompleta. Tente de novo.",
+    "The AI service is unavailable. Try again shortly.": "O serviço de IA está indisponível. Tente daqui a pouco.",
+    "The file is too large. Use a photo or a PDF under 3 MB.": "O arquivo é muito grande. Use uma foto ou PDF com menos de 3 MB.",
+    "Too many AI requests right now. Try again in a minute.": "Muitos pedidos à IA agora. Tente em um minuto.",
+    "Use a JPG, PNG or PDF file.": "Use um arquivo JPG, PNG ou PDF.",
+    "Something went wrong. Try again.": "Algo deu errado. Tente de novo."
 };
 export default pt;

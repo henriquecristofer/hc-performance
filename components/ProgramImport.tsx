@@ -35,7 +35,7 @@ export default function ProgramImport({ clientId, clientName, onSaved }: {
                 body: JSON.stringify({ clientId, lang, text, ...payload })
             });
             const result = await res.json().catch(() => ({ error: t('The AI did not answer. Try again.') })) as ImportedPlan & { error?: string };
-            if (!res.ok || result.error) throw new Error(result.error || t('Unable to read the plan.'));
+            if (!res.ok || result.error) throw new Error(result.error ? t(result.error) : t('Unable to read the plan.'));
             setPlan(result);
         } catch (e) {
             setMessage((e as { message?: string } | null)?.message || t('Unable to read the plan.'));
