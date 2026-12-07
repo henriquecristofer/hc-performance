@@ -964,6 +964,13 @@ const pendingExercises = workoutExercises.filter(item => {
 
 const currentExercise = pendingExercises[0] ?? null;
 
+// eslint-disable-next-line react-hooks/rules-of-hooks
+useEffect(() => {
+    if (!workoutStarted || !currentExercise) return;
+    setFocusIndex(Math.max(0, workoutExercises.findIndex(x => x.id === currentExercise.id)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [workoutStarted, dayId]);
+
 const nextExercise = pendingExercises[1] ?? null;
 
 const currentExerciseSets = currentExercise
@@ -1525,6 +1532,7 @@ onClick={() => void saveWorkout()}
             </div>
           {workoutStarted &&
     !workoutFinished &&
+    !(focusMode && workoutExercises.length > 1) &&
     workoutExercises.length > 0 &&
     sets.length > 0 && (
     <div className="my-4 space-y-3">
@@ -1961,6 +1969,12 @@ onClick={() => void saveWorkout()}
                 </div>
             )}
 
+            {workoutStarted ? (
+                <p className="rounded-xl bg-slate-800 px-4 py-2.5 text-sm text-slate-300">
+                    📋 <span className="font-semibold text-slate-100">{programs.find(p => p.id === programId)?.name || t('Program')}</span>
+                    {' · '}{days.find(d => d.id === dayId)?.title || t('Workout')}
+                </p>
+            ) : (
             <div className="bg-slate-800 rounded-xl p-4 space-y-3">
 
                 <label className="label">
@@ -2003,6 +2017,7 @@ onClick={() => void saveWorkout()}
                 </select>
 
             </div>
+            )}
 
             {loadingExercises && (
                 <p className="text-sm text-slate-400">
