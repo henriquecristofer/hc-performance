@@ -107,6 +107,19 @@ export default function Dashboard({ expected }: { expected: Role }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { void load(); }, []);
 
+    // Keep the program list fresh (e.g. a program added from another device or the SQL editor).
+    async function refreshPrograms() {
+        const { data, error: pe } = await supabase().from('programs').select('id,name,client_id').order('created_at', { ascending: false });
+        if (!pe && data) setPrograms(data);
+    }
+    useEffect(() => {
+        const onVisible = () => { if (document.visibilityState === 'visible') void refreshPrograms(); };
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onVisible);
+        return () => { document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', onVisible); };
+    }, []);
+    useEffect(() => { if (clientId) void refreshPrograms(); }, [clientId, hubTab]);
+
     async function loadNotes() {
         if (!clientId) return;
         const { data, error } = await supabase().from('coaching_notes').select('id,content,visibility,author_id,created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(30);
