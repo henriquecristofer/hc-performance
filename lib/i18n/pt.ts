@@ -468,6 +468,11 @@ const pt: Record<string, string> = {
     "The file is too large. Use a photo or a PDF under 3 MB.": "O arquivo é muito grande. Use uma foto ou PDF com menos de 3 MB.",
     "Too many AI requests right now. Try again in a minute.": "Muitos pedidos à IA agora. Tente em um minuto.",
     "Use a JPG, PNG or PDF file.": "Use um arquivo JPG, PNG ou PDF.",
-    "Something went wrong. Try again.": "Algo deu errado. Tente de novo."
+    "Something went wrong. Try again.": "Algo deu errado. Tente de novo.",
+    "One exercise at a time": "Um exercício por vez",
+    "Exercise {n} of {total}": "Exercício {n} de {total}",
+    "Previous record: {kg} kg": "Recorde anterior: {kg} kg",
+    "Next exercise": "Próximo",
+    "sets remaining": "séries restantes"
 };
 export default pt;

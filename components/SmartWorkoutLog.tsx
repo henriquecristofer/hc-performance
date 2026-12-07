@@ -49,6 +49,37 @@ type WorkoutExercise = {
     instructions: string | null;
 };
 
+/** Number field with big − / + buttons (fast logging with sweaty hands). */
+function Stepper({ label, value, step, integer = false, onChange }: {
+    label: string;
+    value: string;
+    step: number;
+    integer?: boolean;
+    onChange: (value: string) => void;
+}) {
+    const bump = (dir: 1 | -1) => {
+        const n = Number(value.replace(',', '.'));
+        const base = value.trim() !== '' && Number.isFinite(n) ? n : 0;
+        let next = Math.max(integer ? 1 : 0, base + dir * step);
+        if (integer) next = Math.round(next);
+        onChange(String(Number(next.toFixed(2))));
+    };
+    return (
+        <div className="min-w-0">
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{label}</p>
+            <div dir="ltr" className="flex items-stretch overflow-hidden rounded-lg border border-slate-600 bg-slate-800">
+                <button type="button" className="w-10 shrink-0 text-xl text-slate-200 active:bg-slate-700" aria-label={`${label} −`} onClick={() => bump(-1)}>−</button>
+                <input className="min-w-0 flex-1 !rounded-none !border-0 !bg-transparent !px-1 !py-2.5 text-center text-lg font-semibold"
+                    inputMode={integer ? 'numeric' : 'decimal'} value={value} aria-label={label}
+                    onChange={e => onChange(e.target.value.replace(',', '.'))} />
+                <button type="button" className="w-10 shrink-0 text-xl text-slate-200 active:bg-slate-700" aria-label={`${label} +`} onClick={() => bump(1)}>+</button>
+            </div>
+        </div>
+    );
+}
+
+const FOCUS_KEY = 'hc-focus-mode';
+
 export default function SmartWorkoutLog({
     clientId,
     programs,
@@ -260,6 +291,25 @@ const pendingDraftRef = useRef<WorkoutDraft | null>(null);
         : 0;
 
     const locked = savingWorkout || workoutFinished;
+
+    // One exercise at a time (remembered on this device) and record celebration
+    const [focusMode, setFocusMode] = useState(() => typeof window === 'undefined' || localStorage.getItem(FOCUS_KEY) !== '0');
+    const [focusIndex, setFocusIndex] = useState(0);
+    const focusTop = useRef<HTMLDivElement>(null);
+    const [prToast, setPrToast] = useState<{ name: string; weight: number; previous: number } | null>(null);
+    useEffect(() => { setFocusIndex(0); }, [dayId]);
+    useEffect(() => {
+        if (!prToast) return;
+        const id = setTimeout(() => setPrToast(null), 4500);
+        return () => clearTimeout(id);
+    }, [prToast]);
+    function toggleFocus() {
+        setFocusMode(on => { try { localStorage.setItem(FOCUS_KEY, on ? '0' : '1'); } catch { /* private mode */ } return !on; });
+    }
+    function goToExercise(i: number) {
+        setFocusIndex(i);
+        requestAnimationFrame(() => focusTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
     useEffect(() => {
     if (!clientId) return;
 
@@ -1215,6 +1265,15 @@ try {
 
     return (
         <section className="card space-y-5">
+            {prToast && (
+                <div role="status" onClick={() => setPrToast(null)}
+                    className="fixed inset-x-4 top-20 z-50 mx-auto max-w-sm rounded-2xl border border-teal-400 bg-gradient-to-br from-teal-500/40 via-black to-black p-6 text-center shadow-2xl">
+                    <div className="text-6xl animate-bounce">🏆</div>
+                    <p className="mt-2 text-2xl font-extrabold text-teal-200">{t('New Personal Record!')}</p>
+                    <p className="mt-1 text-lg font-semibold">{prToast.name}: <span dir="ltr">{prToast.weight} kg</span></p>
+                    <p className="text-sm text-slate-300">{t('Previous record: {kg} kg', { kg: prToast.previous })}</p>
+                </div>
+            )}
 
             <div>
                 <p className="text-xs font-bold text-teal-400">
@@ -1488,7 +1547,7 @@ onClick={() => void saveWorkout()}
 
                     <div className="mt-3 flex items-center justify-between">
                         <span className="text-sm text-slate-400">
-                            {currentExerciseCompleted} of {currentExerciseTotal} sets completed
+                            {t('{done} of {total} sets completed', { done: currentExerciseCompleted, total: currentExerciseTotal })}
                         </span>
 
                         <span className="font-bold text-teal-400">
@@ -1524,7 +1583,7 @@ onClick={() => void saveWorkout()}
                                 <p className="mt-1 text-xs text-slate-400">
                                     {(setsByExercise[nextExercise.id] || []).filter(
                                         set => !set.completed || !validSet(set)
-                                    ).length} sets remaining
+                                    ).length} {t('sets remaining')}
                                 </p>
                             </div>
 
@@ -1951,7 +2010,35 @@ onClick={() => void saveWorkout()}
                 </p>
             )}
 
+            {workoutExercises.length > 1 && (
+                <div ref={focusTop} className="scroll-mt-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                        <button type="button" onClick={toggleFocus} aria-pressed={focusMode}
+                            className={`rounded-full border px-3 py-1.5 text-sm ${focusMode ? 'border-teal-400 bg-teal-400/15 text-teal-200' : 'border-slate-600 text-slate-300'}`}>
+                            {focusMode ? '◉' : '○'} {t('One exercise at a time')}
+                        </button>
+                        {focusMode && <span className="text-sm text-slate-400">{t('Exercise {n} of {total}', { n: Math.min(focusIndex, Math.max(0, workoutExercises.length - 1)) + 1, total: workoutExercises.length })}</span>}
+                    </div>
+                    {focusMode && (
+                        <div className="flex gap-1.5 overflow-x-auto pb-1">
+                            {workoutExercises.map((x, i) => {
+                                const rows = setsByExercise[x.id] || [];
+                                const done = rows.length > 0 && rows.every(r => r.completed && validSet(r));
+                                const active = i === Math.min(focusIndex, Math.max(0, workoutExercises.length - 1));
+                                return (
+                                    <button key={x.id} type="button" onClick={() => goToExercise(i)} title={exerciseNames[x.exercise_id]}
+                                        className={`h-9 min-w-9 shrink-0 rounded-full px-2 text-sm font-semibold ${active ? 'bg-teal-400 text-slate-950' : done ? 'bg-green-500/20 text-green-300' : 'bg-slate-800 text-slate-300'}`}>
+                                        {done && !active ? '✓' : i + 1}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+            )}
+
             {workoutExercises.map((item, exerciseIndex) => {
+                if (focusMode && workoutExercises.length > 1 && exerciseIndex !== Math.min(focusIndex, Math.max(0, workoutExercises.length - 1))) return null;
 
                 const exerciseSets = setsByExercise[item.id] || [];
 
@@ -1982,8 +2069,8 @@ onClick={() => void saveWorkout()}
 
                 return (
                     <details
-                        key={item.id}
-                        open={exerciseIndex === 0}
+                        key={`${item.id}:${focusMode ? 'focus' : 'list'}`}
+                        open={focusMode || exerciseIndex === 0}
                         className="bg-slate-800 rounded-xl p-4"
                     >
 
@@ -2145,15 +2232,6 @@ onClick={() => void saveWorkout()}
 
                             <fieldset disabled={locked} className="space-y-3">
 
-                                <div className="grid grid-cols-[24px_1fr_1fr_1fr_40px] gap-2 text-xs text-slate-400">
-
-                                    <span>{t('Set')}</span>
-                                    <span>{t('Previous')}</span>
-                                    <span>{t('Reps')}</span>
-                                    <span>kg</span>
-                                    <span>{t('Done')}</span>
-
-                                </div>
 
                                 {exerciseSets.map((set, index) => {
 
@@ -2164,77 +2242,63 @@ onClick={() => void saveWorkout()}
                                     return (
                                         <div
                                             key={index}
-                                            className="grid grid-cols-[24px_1fr_1fr_1fr_40px] gap-2 items-center"
+                                            className={`rounded-xl p-2.5 ${set.completed ? 'border border-teal-500/50 bg-teal-500/10' : 'bg-slate-900'}`}
                                         >
-
-                                            <span>{index + 1}</span>
-
-                                            <span className="text-xs text-slate-400">
-                                                {previousSet
-                                                    ? `${previousSet.weight_kg} × ${previousSet.reps}`
-                                                    : '—'}
-                                            </span>
-
-                                            <input
-                                                type="text"
-                                                inputMode="numeric"
-                                                className="w-full min-w-0"
-                                                value={set.reps}
-                                                onChange={e =>
-                                                    updateSet(item.id, index, {
-                                                        reps: e.target.value,
-                                                        completed: false
-                                                    })
-                                                }
-                                            />
-
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="any"
-                                                placeholder="kg"
-                                                className="w-full min-w-0"
-                                                value={set.weight}
-                                                onChange={e =>
-                                                    updateSet(item.id, index, {
-                                                        weight: e.target.value,
-                                                        completed: false
-                                                    })
-                                                }
-                                            />
-
-                                            <button
-                                                type="button"
-                                                disabled={!workoutStarted}
-                                                className={
-                                                    set.completed
-                                                        ? 'rounded-full bg-teal-500 text-white h-10 w-10'
-                                                        : 'rounded-full border border-slate-500 h-10 w-10'
-                                                }
-                                                onClick={() => {
-                                                    if (!set.completed && !validSet(set)) {
-                                                        alert(t('Enter valid weight and reps first.'));
-                                                        return;
+                                            <div className="mb-1.5 flex items-center justify-between text-xs">
+                                                <span className="font-semibold text-slate-200">{t('Set {n}', { n: index + 1 })}</span>
+                                                <span className="text-slate-400">{t('Previous')}: <span dir="ltr">{previousSet ? `${previousSet.weight_kg} kg × ${previousSet.reps}` : '—'}</span></span>
+                                            </div>
+                                            <div className="grid grid-cols-[1fr_1fr_52px] items-end gap-2">
+                                                <Stepper label={t('Reps')} value={set.reps} step={1} integer
+                                                    onChange={v => updateSet(item.id, index, { reps: v, completed: false })} />
+                                                <Stepper label="kg" value={set.weight} step={2.5}
+                                                    onChange={v => updateSet(item.id, index, { weight: v, completed: false })} />
+                                                <button
+                                                    type="button"
+                                                    disabled={!workoutStarted}
+                                                    aria-label={t('Done')}
+                                                    className={
+                                                        set.completed
+                                                            ? 'h-[46px] w-[52px] rounded-xl bg-teal-400 text-xl font-bold text-slate-950'
+                                                            : 'h-[46px] w-[52px] rounded-xl border-2 border-slate-500 text-xl text-slate-300'
                                                     }
+                                                    onClick={() => {
+                                                        if (!set.completed && !validSet(set)) {
+                                                            alert(t('Enter valid weight and reps first.'));
+                                                            return;
+                                                        }
 
-                                                    updateSet(item.id, index, {
-                                                        completed: !set.completed
-                                                    });
+                                                        updateSet(item.id, index, {
+                                                            completed: !set.completed
+                                                        });
 
-                                                    if (!set.completed) {
-                                                        startRest(
-                                                            item.rest_seconds,
-                                                            exerciseNames[item.exercise_id] || t('Exercise'),
-                                                            index + 1 < exerciseSets.length
-                                                                ? t('Next: Set {n} of {total}', { n: index + 2, total: exerciseSets.length })
-                                                                : t('Exercise recovery')
-                                                        );
-                                                    }
-                                                }}
-                                            >
-                                                ✓
-                                            </button>
+                                                        if (!set.completed) {
+                                                            // Carry this set's numbers to the next empty set
+                                                            const nextSet = exerciseSets[index + 1];
+                                                            if (nextSet && !nextSet.completed && nextSet.weight.trim() === '') {
+                                                                updateSet(item.id, index + 1, { weight: set.weight, reps: nextSet.reps.trim() ? nextSet.reps : set.reps });
+                                                            }
 
+                                                            // Celebrate a new all-time best for this exercise
+                                                            const weight = Number(set.weight);
+                                                            if (!historyLoading && !historyError && record !== null && weight > record && (currentBest === null || weight > currentBest)) {
+                                                                setPrToast({ name: exerciseNames[item.exercise_id] || t('Exercise'), weight, previous: record });
+                                                                try { navigator.vibrate?.([80, 40, 160]); } catch { /* not supported */ }
+                                                            }
+
+                                                            startRest(
+                                                                item.rest_seconds,
+                                                                exerciseNames[item.exercise_id] || t('Exercise'),
+                                                                index + 1 < exerciseSets.length
+                                                                    ? t('Next: Set {n} of {total}', { n: index + 2, total: exerciseSets.length })
+                                                                    : t('Exercise recovery')
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    ✓
+                                                </button>
+                                            </div>
                                         </div>
                                     );
                                 })}
@@ -2292,6 +2356,23 @@ onClick={() => void saveWorkout()}
                             <p className="text-sm text-slate-400">
                                 {t('{done} of {total} sets completed', { done: currentCompleted.length, total: exerciseSets.length })}
                             </p>
+
+                            {focusMode && workoutExercises.length > 1 && (
+                                <div className="flex gap-2">
+                                    {exerciseIndex > 0 && (
+                                        <button type="button" className="btn2" onClick={() => goToExercise(exerciseIndex - 1)}>
+                                            <span className="inline-block rtl:rotate-180">‹</span> {t('Previous')}
+                                        </button>
+                                    )}
+                                    {exerciseIndex < workoutExercises.length - 1 && (
+                                        <button type="button"
+                                            className={`flex-1 ${currentCompleted.length === exerciseSets.length && exerciseSets.length > 0 ? 'btn' : 'btn2'}`}
+                                            onClick={() => goToExercise(exerciseIndex + 1)}>
+                                            {t('Next exercise')}: {exerciseNames[workoutExercises[exerciseIndex + 1].exercise_id] || t('Exercise')} <span className="inline-block rtl:rotate-180">›</span>
+                                        </button>
+                                    )}
+                                </div>
+                            )}
 
                         </div>
 

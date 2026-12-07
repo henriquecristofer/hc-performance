@@ -468,6 +468,11 @@ const ar: Record<string, string> = {
     "The file is too large. Use a photo or a PDF under 3 MB.": "الملف كبير جدًا. استخدم صورة أو PDF أقل من 3 ميغابايت.",
     "Too many AI requests right now. Try again in a minute.": "طلبات كثيرة الآن. حاول بعد دقيقة.",
     "Use a JPG, PNG or PDF file.": "استخدم ملف JPG أو PNG أو PDF.",
-    "Something went wrong. Try again.": "حدث خطأ ما. حاول مرة أخرى."
+    "Something went wrong. Try again.": "حدث خطأ ما. حاول مرة أخرى.",
+    "One exercise at a time": "تمرين واحد في كل مرة",
+    "Exercise {n} of {total}": "التمرين {n} من {total}",
+    "Previous record: {kg} kg": "الرقم السابق: {kg} كغ",
+    "Next exercise": "التالي",
+    "sets remaining": "مجموعات متبقية"
 };
 export default ar;
