@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { INSTAGRAM_HANDLE } from '@/lib/brand';
+import { useT } from '@/lib/i18n';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null };
 type Day = { id: string; title: string; position: number; rows: Row[] };
 type Doc = {
     kind: 'Program' | 'Template';
     name: string;
-    subtitle: string[];
+    subtitle: { text: string; vars?: Record<string, number> }[];
     description: string | null;
     clientName: string | null;
     days: Day[];
@@ -23,6 +24,7 @@ function sortDays(days: Day[]) {
 }
 
 export default function PrintPage() {
+    const { t, locale } = useT();
     const [doc, setDoc] = useState<Doc | null>(null);
     const [names, setNames] = useState<Record<string, string>>({});
     const [error, setError] = useState('');
@@ -35,7 +37,7 @@ export default function PrintPage() {
                 const programId = params.get('program');
                 const db = supabase();
                 const { data: { user } } = await db.auth.getUser();
-                if (!user) { setError('Please sign in to export this workout.'); return; }
+                if (!user) { setError('Sign in again.'); return; }
 
                 let result: Doc;
                 if (templateId) {
@@ -50,7 +52,11 @@ export default function PrintPage() {
                     result = {
                         kind: 'Template',
                         name: t.name,
-                        subtitle: [t.goal, t.level, t.days_per_week ? `${t.days_per_week} days/week` : '', t.duration_weeks ? `${t.duration_weeks} weeks` : ''].filter(Boolean),
+                        subtitle: [
+                            { text: t.goal }, { text: t.level },
+                            ...(t.days_per_week ? [{ text: '{count} days/week', vars: { count: t.days_per_week } }] : []),
+                            ...(t.duration_weeks ? [{ text: '{count} weeks', vars: { count: t.duration_weeks } }] : [])
+                        ],
                         description: t.description,
                         clientName: null,
                         days: sortDays((t.template_days || []).map(d => ({ id: d.id, title: d.title, position: d.position, rows: d.template_exercises || [] })))
@@ -69,13 +75,13 @@ export default function PrintPage() {
                     result = {
                         kind: 'Program',
                         name: p.name,
-                        subtitle: [`${days.length} training day${days.length === 1 ? '' : 's'}`],
+                        subtitle: [{ text: '{count} training days', vars: { count: days.length } }],
                         description: null,
                         clientName: person?.full_name || null,
                         days
                     };
                 } else {
-                    setError('Nothing to export.');
+                    setError('Something went wrong. Try again.');
                     return;
                 }
 
@@ -88,7 +94,7 @@ export default function PrintPage() {
                 }
                 setDoc(result);
             } catch (e) {
-                setError((e as { message?: string } | null)?.message || 'Unable to load this workout.');
+                setError((e as { message?: string } | null)?.message || 'Something went wrong. Try again.');
             }
         }
         void load();
@@ -98,16 +104,16 @@ export default function PrintPage() {
         if (doc) document.title = `${doc.name} - HC Performance`;
     }, [doc]);
 
-    if (error) return <main className="p-8">{error}</main>;
-    if (!doc) return <main className="p-8">Preparing document...</main>;
+    if (error) return <main className="p-8">{t(error)}</main>;
+    if (!doc) return <main className="p-8">{t('Loading...')}</main>;
 
-    const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const today = new Date().toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
 
     return (
         <div className="print-page">
             <div className="no-print print-toolbar">
-                <button className="btn" onClick={() => window.print()}>Print / Save as PDF</button>
-                <span>In the print window, choose &quot;Save as PDF&quot; as the destination.</span>
+                <button className="btn" onClick={() => window.print()}>{t('Print / Save as PDF')}</button>
+                <span>{t('In the print window, choose "Save as PDF" as the destination.')}</span>
             </div>
 
             <article className="print-sheet">
@@ -115,10 +121,10 @@ export default function PrintPage() {
                     <div>
                         <img className="print-logo" src="/brand/wordmark.png" alt="HC Performance" />
                         <h1>{doc.name}</h1>
-                        <p className="print-meta">{doc.subtitle.join(' · ')}</p>
+                        <p className="print-meta">{doc.subtitle.map(s => t(s.text, s.vars)).join(' · ')}</p>
                     </div>
                     <div className="print-right">
-                        {doc.clientName && <p><strong>Athlete:</strong> {doc.clientName}</p>}
+                        {doc.clientName && <p><strong>{t('Athlete')}:</strong> {doc.clientName}</p>}
                         <p>{today}</p>
                     </div>
                 </header>
@@ -132,25 +138,25 @@ export default function PrintPage() {
                             <thead>
                                 <tr>
                                     <th style={{ width: '5%' }}>#</th>
-                                    <th style={{ width: '35%' }}>Exercise</th>
-                                    <th style={{ width: '9%' }}>Sets</th>
-                                    <th style={{ width: '14%' }}>Reps / time</th>
-                                    <th style={{ width: '10%' }}>Rest</th>
-                                    <th>Notes</th>
+                                    <th style={{ width: '35%' }}>{t('Exercise')}</th>
+                                    <th style={{ width: '9%' }}>{t('Sets')}</th>
+                                    <th style={{ width: '14%' }}>{t('Reps / time')}</th>
+                                    <th style={{ width: '10%' }}>{t('Rest')}</th>
+                                    <th>{t('Notes')}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {day.rows.map((r, i) => (
                                     <tr key={r.id}>
                                         <td>{i + 1}</td>
-                                        <td><strong>{names[r.exercise_id] || 'Exercise'}</strong></td>
+                                        <td><strong>{names[r.exercise_id] || t('Exercise')}</strong></td>
                                         <td>{r.sets}</td>
-                                        <td>{r.reps}</td>
+                                        <td dir="ltr">{r.reps}</td>
                                         <td>{r.rest_seconds ? `${r.rest_seconds}s` : '—'}</td>
                                         <td>{r.instructions || ''}</td>
                                     </tr>
                                 ))}
-                                {!day.rows.length && <tr><td colSpan={6}>No exercises.</td></tr>}
+                                {!day.rows.length && <tr><td colSpan={6}>{t('No exercises added to this day yet.')}</td></tr>}
                             </tbody>
                         </table>
                     </section>
@@ -158,7 +164,7 @@ export default function PrintPage() {
 
                 <footer className="print-footer">
                     <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
-                    HC Performance · Personal &amp; online coaching · Train with good technique and stop if you feel pain.
+                    HC Performance · {t('Train with good technique and stop if you feel pain.')}
                 </footer>
             </article>
         </div>

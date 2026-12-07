@@ -19,9 +19,11 @@ import CoachToday from './CoachToday';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
 import ProgramImport from './ProgramImport';
+import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
+import SessionPackages from './SessionPackages';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
-const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Notes'] as const;
+const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Package', 'Notes'] as const;
 type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
@@ -178,6 +180,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 { id: 'Analytics', label: 'My Progress', icon: 'analytics' },
                 { id: 'InBody', label: 'Body (InBody)', icon: 'body' },
                 { id: 'My Workouts', label: 'My Program', icon: 'programs' },
+                { id: 'Check-in', label: 'Weekly check-in', icon: 'camera' },
                 { id: 'Notes', label: 'Coach Notes', icon: 'notes' }
             ] }
         ];
@@ -299,7 +302,10 @@ export default function Dashboard({ expected }: { expected: Role }) {
     </>;
     const notesView = <section className="card space-y-4">{noteForm(false)}{noteList()}</section>;
 
-    const analyticsView = <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />;
+    const analyticsView = <div className="space-y-4">
+        <a className="btn2 inline-flex items-center gap-2" href={`/report${isTrainer ? `?client=${clientId}` : ''}`} target="_blank" rel="noopener">📄 {t('Monthly report')}</a>
+        <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />
+    </div>;
 
     const inbodyView = <BodyAssessments
         key={isTrainer ? clientId : profile.id}
@@ -335,6 +341,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
         {hubTab === 'Program' && programsView}
         {hubTab === 'Progress' && analyticsView}
         {hubTab === 'InBody' && inbodyView}
+        {hubTab === 'Check-ins' && <WeeklyCheckin key={clientId} clientId={clientId} isCoach />}
+        {hubTab === 'Package' && <SessionPackages key={clientId} clientId={clientId} clientName={clientName} />}
         {hubTab === 'Notes' && notesView}
     </div>;
 
@@ -390,7 +398,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {tab === 'Overview' && (isTrainer
                     ? (students.length
-                        ? <CoachToday students={students} onStart={startForClient} onOpen={id => openClient(id)} onAllClients={() => go('My Clients')} />
+                        ? <CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
                         : noClient)
                     : <div className="space-y-4">
                         <div className="relative h-28 md:h-44 overflow-hidden rounded-2xl border border-teal-500/30">
@@ -399,6 +407,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         </div>
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
+                        {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
                         <div className="text-center"><InstagramLink /></div>
                     </div>)}
 
@@ -443,6 +452,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {tab === 'Analytics' && analyticsView}
 
                 {tab === 'InBody' && inbodyView}
+
+                {tab === 'Check-in' && !isTrainer && <WeeklyCheckin clientId={profile.id} isCoach={false} />}
                 </>}
             </div>
         </main>

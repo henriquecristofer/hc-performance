@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 
 type Exercise = {
   id: string;
@@ -20,6 +21,7 @@ type ExerciseMedia = {
 };
 
 export default function ExerciseLibrary() {
+  const { t } = useT();
   const [exercises, setExercises] = useState<Exercise[]>([]);
 const [media, setMedia] = useState<ExerciseMedia[]>([]);
 const [selectedExerciseId, setSelectedExerciseId] = useState('');
@@ -49,7 +51,7 @@ async function deleteExercise(exercise: Exercise) {
   if (saving) return;
 
   const confirmed = window.confirm(
-    `Are you sure you want to delete ${exercise.name}?`
+    t('Are you sure you want to delete {name}?', { name: exercise.name })
   );
 
   if (!confirmed) return;
@@ -67,7 +69,7 @@ async function deleteExercise(exercise: Exercise) {
     if (error) {
       if (error.code === '23503') {
         setMessage(
-          'Cannot delete: this exercise is linked to training records.'
+          t('Cannot delete: this exercise is linked to training records.')
         );
       } else {
         setMessage(error.message);
@@ -76,27 +78,27 @@ async function deleteExercise(exercise: Exercise) {
     }
 
     if (!data?.length) {
-      setMessage('You cannot delete this exercise.');
+      setMessage(t('You cannot delete this exercise.'));
       return;
     }
 
-    setMessage('Exercise deleted successfully.');
+    setMessage(t('Exercise deleted successfully.'));
     await loadExercises();
 
   } catch {
-    setMessage('Unable to delete exercise.');
+    setMessage(t('Unable to delete exercise.'));
   } finally {
     setSaving(false);
   }
 }
 async function uploadMedia() {
   if (!selectedExerciseId || !mediaFile) {
-    setMediaMessage('Select an exercise and a file.');
+    setMediaMessage(t('Select an exercise and a file.'));
     return;
   }
 
   if (mediaFile.size > 50 * 1024 * 1024) {
-    setMediaMessage('File exceeds the 50 MB limit.');
+    setMediaMessage(t('File is larger than 50 MB. Record a shorter clip (5-15 seconds is ideal).'));
     return;
   }
 
@@ -109,7 +111,7 @@ async function uploadMedia() {
   ];
 
   if (!allowedTypes.includes(mediaFile.type)) {
-    setMediaMessage('Unsupported file format.');
+    setMediaMessage(t('Use an MP4/MOV video or a JPG/PNG image.'));
     return;
   }
 
@@ -123,7 +125,7 @@ async function uploadMedia() {
       await client.auth.getUser();
 
     if (authError || !user) {
-      throw new Error('You must be logged in.');
+      throw new Error(t('Sign in again.'));
     }
 
     const exerciseId = selectedExerciseId;
@@ -175,7 +177,7 @@ async function uploadMedia() {
 
   } catch (error) {
     setMediaMessage(
-      (error as { message?: string } | null)?.message || 'Upload failed.'
+      (error as { message?: string } | null)?.message || t('Upload failed.')
     );
   } finally {
     setUploading(false);
@@ -183,7 +185,7 @@ async function uploadMedia() {
 }
 async function addExternalMedia() {
   if (!selectedExerciseId || !externalUrl.trim()) {
-    setMediaMessage('Select an exercise and enter a URL.');
+    setMediaMessage(t('Select an exercise and enter a URL.'));
     return;
   }
 
@@ -196,7 +198,7 @@ async function addExternalMedia() {
       throw new Error('Invalid URL');
     }
   } catch {
-    setMediaMessage('Enter a valid HTTPS URL.');
+    setMediaMessage(t('Enter a valid HTTPS URL.'));
     return;
   }
 
@@ -223,7 +225,7 @@ async function addExternalMedia() {
     await loadMedia(selectedExerciseId);
 
   } catch {
-    setMediaMessage('Unable to add video link.');
+    setMediaMessage(t('Unable to add video link.'));
   } finally {
     setUploading(false);
   }
@@ -263,7 +265,8 @@ async function loadMedia(exerciseId: string) {
   }
 
   useEffect(() => {
-    loadExercises();
+    void loadExercises();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function addExercise() {
@@ -277,7 +280,7 @@ async function loadMedia(exerciseId: string) {
       const { data: { user } } = await db.auth.getUser();
 
       if (!user) {
-        setMessage('Please sign in again.');
+        setMessage(t('Sign in again.'));
         return;
       }
 
@@ -311,8 +314,8 @@ setInstructions('');
 
 setMessage(
   editingId
-    ? 'Exercise updated successfully.'
-    : 'Exercise added successfully.'
+    ? t('Exercise updated successfully.')
+    : t('Exercise added successfully.')
 );
 
 setEditingId(null);
@@ -339,23 +342,23 @@ await loadExercises();
   return (
     <section className="card space-y-4">
       <h2 className="text-2xl font-bold">
-        Exercise Library
+        {t('Exercise Library')}
       </h2>
 
       <p className="muted">
-        {exercises.length} exercises available
+        {t('{count} exercises available', { count: exercises.length })}
       </p>
 
       <div className="grid md:grid-cols-3 gap-3">
         <input
-          placeholder="Search exercises..."
+          placeholder={t('Search exercises...')}
           value={search}
           onChange={e => setSearch(e.target.value)}
         />
 
         <select value={muscle}
           onChange={e => setMuscle(e.target.value)}>
-          <option value="">All muscle groups</option>
+          <option value="">{t('All muscle groups')}</option>
           {groups.map(g => (
             <option key={g} value={g || ''}>{g}</option>
           ))}
@@ -363,7 +366,7 @@ await loadExercises();
 
         <select value={equipmentFilter}
           onChange={e => setEquipmentFilter(e.target.value)}>
-          <option value="">All equipment</option>
+          <option value="">{t('All equipment')}</option>
           {equipments.map(g => (
             <option key={g} value={g || ''}>{g}</option>
           ))}
@@ -372,29 +375,29 @@ await loadExercises();
 
       <div className="card space-y-3">
         <h3 className="text-xl font-bold">
-          {editingId ? 'Edit Exercise' : 'Add New Exercise'}
+          {editingId ? t('Edit exercise') : t('Add new exercise')}
         </h3>
 
         <input
-          placeholder="Exercise name"
+          placeholder={t('Exercise name')}
           value={name}
           onChange={e => setName(e.target.value)}
         />
 
         <input
-          placeholder="Muscle group"
+          placeholder={t('Muscle group')}
           value={group}
           onChange={e => setGroup(e.target.value)}
         />
 
         <input
-          placeholder="Equipment"
+          placeholder={t('Equipment')}
           value={equipment}
           onChange={e => setEquipment(e.target.value)}
         />
 
         <textarea
-          placeholder="Execution instructions"
+          placeholder={t('Execution instructions')}
           value={instructions}
           onChange={e => setInstructions(e.target.value)}
         />
@@ -405,10 +408,10 @@ await loadExercises();
   disabled={saving || !name.trim()}
 >
   {saving
-    ? 'Saving...'
+    ? t('Saving...')
     : editingId
-    ? 'Save Changes'
-    : 'Add Exercise'}
+    ? t('Save changes')
+    : t('Add exercise')}
 </button>
 
 {editingId && (
@@ -425,7 +428,7 @@ await loadExercises();
       setMessage('');
     }}
   >
-    Cancel
+    {t('Cancel')}
   </button>
 )}
 
@@ -433,20 +436,20 @@ await loadExercises();
       </div>
 
       <p className="muted">
-        Showing {filtered.length} exercises
+        {t('Showing {count} exercises', { count: filtered.length })}
       </p>
 <div className="bg-slate-900 border border-yellow-600/40 rounded-xl p-5 space-y-4">
 
   <h2 className="text-xl font-bold text-yellow-500">
-    Exercise Media
+    {t('Exercise videos and images')}
   </h2>
 
   <p className="text-sm text-slate-400">
-    Add demonstration videos and images to your exercises.
+    {t('Add demonstration videos and images to your exercises.')}
   </p>
 
   <label className="block text-sm">
-    Select Exercise
+    {t('Select exercise')}
   </label>
 
   <select
@@ -459,7 +462,7 @@ await loadExercises();
       void loadMedia(e.target.value);
     }}
   >
-    <option value="">Select an exercise</option>
+    <option value="">{t('Select exercise')}</option>
 
     {exercises.map((exercise) => (
       <option key={exercise.id} value={exercise.id}>
@@ -471,7 +474,7 @@ await loadExercises();
   <div className="border border-dashed border-slate-600 rounded-xl p-4 space-y-3">
 
     <h3 className="font-semibold">
-      Upload Video or Image
+      {t('Upload video or image')}
     </h3>
 
     <input
@@ -486,7 +489,7 @@ await loadExercises();
     />
 
     <p className="text-xs text-slate-400">
-      Maximum file size: 50 MB
+      {t('Maximum file size: 50 MB')}
     </p>
 
     {mediaFile && (
@@ -499,7 +502,7 @@ await loadExercises();
       disabled={uploading || !selectedExerciseId || !mediaFile}
       onClick={uploadMedia}
     >
-      {uploading ? 'Processing...' : 'Upload Media'}
+      {uploading ? t('Uploading...') : t('Upload')}
     </button>
 
   </div>
@@ -507,7 +510,7 @@ await loadExercises();
   <div className="space-y-3">
 
     <h3 className="font-semibold">
-      External Video Link
+      {t('External video link')}
     </h3>
 
     <input
@@ -525,7 +528,7 @@ await loadExercises();
       disabled={uploading || !selectedExerciseId || !externalUrl.trim()}
       onClick={addExternalMedia}
     >
-      Add Video Link
+      {t('Add video link')}
     </button>
 
   </div>
@@ -538,7 +541,7 @@ await loadExercises();
 
  <div className="space-y-4">
   <p className="text-sm text-slate-400">
-    Attached media: {media.length}
+    {t('Attached media: {count}', { count: media.length })}
   </p>
 
   {media.map((item) => {
@@ -571,14 +574,14 @@ await loadExercises();
         className="rounded-xl border border-slate-700 p-3 space-y-3"
       >
         <p className="text-sm font-semibold text-yellow-400">
-          Exercise Demonstration
+          {t('Exercise demonstration')}
         </p>
 
         {/^[a-zA-Z0-9_-]{11}$/.test(youtubeId) && (
           <iframe
             className="w-full aspect-video rounded-lg"
             src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
-            title="Exercise demonstration"
+            title={t('Exercise demonstration')}
             allow="encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
           />
@@ -592,7 +595,7 @@ await loadExercises();
             rel="noopener noreferrer"
             className="text-sm text-teal-400"
           >
-            Open Video
+            {t('Open video')}
           </a>
         )}
         {item.external_url && (
@@ -600,7 +603,7 @@ await loadExercises();
     type="button"
     className="rounded-lg border border-red-500 px-3 py-2 text-sm text-red-400"
     onClick={async () => {
-      if (!window.confirm('Delete this video?')) return;
+      if (!window.confirm(t('Delete this video?'))) return;
 
       const { error } = await supabase()
         .from('exercise_media')
@@ -615,7 +618,7 @@ await loadExercises();
       await loadMedia(selectedExerciseId);
     }}
   >
-    Delete Media
+    {t('Delete')}
   </button>
 )}
       </div>
@@ -629,7 +632,7 @@ await loadExercises();
             className="bg-slate-800 rounded-xl p-4 space-y-2">
             <h3 className="font-bold">{e.name}</h3>
             <p className="text-sm muted">
-              {e.muscle_group} | {e.equipment}
+              {[e.muscle_group, e.equipment].filter(Boolean).join(' | ')}
             </p>
             <p className="text-sm">{e.instructions}</p>
             <button
@@ -641,7 +644,7 @@ await loadExercises();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }}
 >
-  Edit
+  {t('Edit')}
 </button>
 <button
   type="button"
@@ -649,7 +652,7 @@ await loadExercises();
   disabled={saving}
   onClick={() => deleteExercise(e)}
 >
-  Delete
+  {t('Delete')}
 </button>
           </div>
         ))}

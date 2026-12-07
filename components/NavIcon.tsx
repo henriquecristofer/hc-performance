@@ -13,7 +13,8 @@ const PATHS: Record<string, string[]> = {
     log: ['M12 8v4l3 2', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
     signout: ['M10 4H5v16h5', 'M15 8l4 4-4 4', 'M19 12H9'],
     menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'],
-    close: ['M6 6l12 12', 'M18 6L6 18']
+    close: ['M6 6l12 12', 'M18 6L6 18'],
+    camera: ['M4 8h3l2-3h6l2 3h3v12H4z', 'M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z']
 };
 
 export default function NavIcon({ name, className = 'h-5 w-5' }: { name: keyof typeof PATHS | string; className?: string }) {

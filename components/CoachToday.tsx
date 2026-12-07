@@ -4,10 +4,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { dateKey } from './TrainingCalendar';
+import { PACKAGE_SELECT, packageLeft, daysUntil, type PackageRow } from './SessionPackages';
 
 type Student = { id: string; full_name: string };
 type Planned = { clientId: string; programId: string; dayId: string; title: string; done: boolean };
-type Alert = { clientId: string; text: string; days: number };
+type Section = 'Session' | 'Check-ins' | 'Package';
+type Alert = { clientId: string; text: string; days: number; icon: string; section?: Section };
 
 const DAY = 86400000;
 const INACTIVE_DAYS = 7;
@@ -26,7 +28,7 @@ function one<T>(value: T | T[] | null | undefined): T | null {
 export default function CoachToday({ students, onStart, onOpen, onAllClients }: {
     students: Student[];
     onStart: (clientId: string, programId: string, dayId: string) => void;
-    onOpen: (clientId: string) => void;
+    onOpen: (clientId: string, section?: Section) => void;
     onAllClients: () => void;
 }) {
     const { t } = useT();
@@ -44,7 +46,7 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
             const db = supabase();
             const now = new Date();
             const start = new Date(); start.setHours(0, 0, 0, 0);
-            const [sched, sess, body] = await Promise.all([
+            const [sched, sess, body, packs, checks] = await Promise.all([
                 db.from('scheduled_workouts').select('client_id,program_id,workout_day_id,workout_days(title)')
                     .in('client_id', ids).eq('scheduled_date', dateKey(now)),
                 db.from('workout_sessions').select('client_id,completed_at')
@@ -52,7 +54,10 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                     .gte('completed_at', new Date(now.getTime() - 90 * DAY).toISOString())
                     .order('completed_at', { ascending: false }).limit(2000),
                 db.from('body_assessments').select('client_id,measured_on').in('client_id', ids)
-                    .order('measured_on', { ascending: false }).limit(1000)
+                    .order('measured_on', { ascending: false }).limit(1000),
+                db.from('session_packages').select(PACKAGE_SELECT).in('client_id', ids).eq('status', 'active'),
+                db.from('weekly_checkins').select('client_id,created_at').in('client_id', ids)
+                    .gte('created_at', new Date(now.getTime() - 3 * DAY).toISOString()).order('created_at', { ascending: false })
             ]);
             if (!active) return;
             const err = sched.error || sess.error;
@@ -75,7 +80,7 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                 const last = lastSession.get(id);
                 const days = last ? Math.floor((start.getTime() - new Date(last).setHours(0, 0, 0, 0)) / DAY) : null;
                 if (days !== null && days >= INACTIVE_DAYS && !plannedIds.has(id)) {
-                    list.push({ clientId: id, days, text: t('{name}: no workout for {count} days', { name: nameOf(id), count: days }) });
+                    list.push({ clientId: id, days, icon: '⚠️', text: t('{name}: no workout for {count} days', { name: nameOf(id), count: days }) });
                 }
             }
             if (!body.error) {
@@ -85,10 +90,24 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                 }
                 for (const [id, d] of lastTest) {
                     const days = Math.floor((start.getTime() - new Date(d + 'T00:00:00').getTime()) / DAY);
-                    if (days >= INBODY_DAYS) list.push({ clientId: id, days, text: t('{name}: last InBody {count} days ago', { name: nameOf(id), count: days }) });
+                    if (days >= INBODY_DAYS) list.push({ clientId: id, days, icon: '⚖️', text: t('{name}: last InBody {count} days ago', { name: nameOf(id), count: days }) });
                 }
             }
-            setAlerts(list.sort((a, b) => b.days - a.days).slice(0, 4));
+            // Packages running out or expiring (shown first)
+            for (const p of (packs.error ? [] : packs.data || []) as unknown as PackageRow[]) {
+                const left = packageLeft(p);
+                const expires = p.expires_on ? daysUntil(p.expires_on) : null;
+                if (left <= 2) list.push({ clientId: p.client_id, days: 1000 - left, icon: '💳', section: 'Package', text: left === 0 ? t('{name}: package finished, renew', { name: nameOf(p.client_id) }) : t('{name}: {count} sessions left in the package', { name: nameOf(p.client_id), count: left }) });
+                else if (expires !== null && expires <= 7) list.push({ clientId: p.client_id, days: 900, icon: '💳', section: 'Package', text: expires < 0 ? t('{name}: package expired', { name: nameOf(p.client_id) }) : t('{name}: package expires in {count} days', { name: nameOf(p.client_id), count: expires }) });
+            }
+            // New check-ins from the last 3 days
+            const seen = new Set<string>();
+            for (const c of (checks.error ? [] : checks.data || []) as { client_id: string }[]) {
+                if (seen.has(c.client_id)) continue;
+                seen.add(c.client_id);
+                list.push({ clientId: c.client_id, days: 800, icon: '📸', section: 'Check-ins', text: t('{name} sent a weekly check-in', { name: nameOf(c.client_id) }) });
+            }
+            setAlerts(list.sort((a, b) => b.days - a.days).slice(0, 6));
         }
         void load();
         return () => { active = false; };
@@ -128,9 +147,9 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                 <section className="card space-y-2">
                     <p className="text-xs font-semibold tracking-widest text-amber-300">{t('NEEDS ATTENTION')}</p>
                     {alerts.map(a => (
-                        <button key={a.clientId + a.text} type="button" onClick={() => onOpen(a.clientId)}
+                        <button key={a.clientId + a.text} type="button" onClick={() => onOpen(a.clientId, a.section)}
                             className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-start text-sm hover:bg-slate-800">
-                            <span>⚠️ {a.text}</span>
+                            <span>{a.icon} {a.text}</span>
                             <span className="inline-block text-slate-500 rtl:rotate-180">›</span>
                         </button>
                     ))}

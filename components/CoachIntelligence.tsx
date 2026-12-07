@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useT, type TFunction } from '@/lib/i18n';
 
 type Student = { id: string; full_name: string };
 
@@ -32,14 +33,14 @@ function localKey(date: Date) {
     return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
-function daysAgoLabel(days: number | null) {
-    if (days === null) return 'Never';
-    if (days === 0) return 'Today';
-    if (days === 1) return 'Yesterday';
-    return `${days} days ago`;
+function daysAgoLabel(days: number | null, t: TFunction) {
+    if (days === null) return t('Never');
+    if (days === 0) return t('Today');
+    if (days === 1) return t('Yesterday');
+    return t('{count} days ago', { count: days });
 }
 
-function summarize(clientSessions: SessionRow[], period: Period, now: number, schedule: string[] = []) {
+function summarize(clientSessions: SessionRow[], period: Period, now: number, schedule: string[], t: TFunction) {
     const start = now - period * DAY;
     const prevStart = now - 2 * period * DAY;
     const inPeriod = clientSessions.filter(s => Date.parse(s.completed_at) >= start);
@@ -85,13 +86,13 @@ function summarize(clientSessions: SessionRow[], period: Period, now: number, sc
     const adherence = planned.length ? Math.round(plannedDone / planned.length * 100) : null;
 
     const flags: string[] = [];
-    if (adherence !== null && planned.length >= 3 && adherence < 60) flags.push(`Adherence ${adherence}% (${plannedDone}/${planned.length} planned)`);
-    if (daysSinceLast === null) flags.push('No completed workouts yet');
-    else if (daysSinceLast >= 7) flags.push(`No workout in ${daysSinceLast} days`);
-    if (fatigue !== null && fatigue >= 4) flags.push('High reported fatigue');
-    if (energy !== null && energy <= 2) flags.push('Low reported energy');
+    if (adherence !== null && planned.length >= 3 && adherence < 60) flags.push(t('Adherence {pct}% ({done}/{total} planned)', { pct: adherence, done: plannedDone, total: planned.length }));
+    if (daysSinceLast === null) flags.push(t('No completed workouts yet'));
+    else if (daysSinceLast >= 7) flags.push(t('No workout in {count} days', { count: daysSinceLast }));
+    if (fatigue !== null && fatigue >= 4) flags.push(t('High reported fatigue'));
+    if (energy !== null && energy <= 2) flags.push(t('Low reported energy'));
     if (inPeriod.length >= 2 && inPrevious.length >= 2 && previousVolume > 0 && volume < previousVolume * 0.6) {
-        flags.push('Volume down >40% vs previous period');
+        flags.push(t('Volume down >40% vs previous period'));
     }
 
     return {
@@ -117,6 +118,7 @@ export default function CoachIntelligence({
     students: Student[];
     onOpenClient: (clientId: string) => void;
 }) {
+    const { t, locale } = useT();
     const [sessions, setSessions] = useState<SessionRow[]>([]);
     const [schedule, setSchedule] = useState<{ client_id: string; scheduled_date: string }[]>([]);
     const [period, setPeriod] = useState<Period>(30);
@@ -170,7 +172,7 @@ export default function CoachIntelligence({
                     .limit(5000);
                 if (active) setSchedule(planned || []);
             } catch (error) {
-                if (active) setMessage((error as { message?: string } | null)?.message || 'Unable to load client activity.');
+                if (active) setMessage((error as { message?: string } | null)?.message || t('Unable to load client activity.'));
             } finally {
                 if (active) setLoading(false);
             }
@@ -178,6 +180,7 @@ export default function CoachIntelligence({
 
         void load();
         return () => { active = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ids, refresh]);
 
     const now = Date.now();
@@ -185,7 +188,7 @@ export default function CoachIntelligence({
     const rows = students
         .map(student => ({
             student,
-            stats: summarize(sessions.filter(s => s.client_id === student.id), period, now, scheduleOf(student.id))
+            stats: summarize(sessions.filter(s => s.client_id === student.id), period, now, scheduleOf(student.id), t)
         }))
         .filter(row => !filter || row.student.full_name.toLowerCase().includes(filter.toLowerCase()))
         .sort((a, b) =>
@@ -193,7 +196,7 @@ export default function CoachIntelligence({
             (a.stats.daysSinceLast ?? Infinity) - (b.stats.daysSinceLast ?? Infinity)
         );
 
-    const all = students.map(s => summarize(sessions.filter(x => x.client_id === s.id), period, now, scheduleOf(s.id)));
+    const all = students.map(s => summarize(sessions.filter(x => x.client_id === s.id), period, now, scheduleOf(s.id), t));
     const activeClients = all.filter(s => s.sessions > 0).length;
     const totalSessions = all.reduce((t, s) => t + s.sessions, 0);
     const needAttention = all.filter(s => s.flags.length > 0).length;
@@ -204,23 +207,23 @@ export default function CoachIntelligence({
             <div className="flex flex-wrap justify-between items-start gap-3">
                 <div>
                     <p className="text-xs text-teal-400 font-semibold tracking-widest">HC PERFORMANCE</p>
-                    <h2 className="text-2xl font-bold">Coach Intelligence</h2>
-                    <p className="text-sm text-slate-400">Client activity, check-ins and progress at a glance.</p>
+                    <h2 className="text-2xl font-bold">{t('Client insights')}</h2>
+                    <p className="text-sm text-slate-400">{t('Client activity, check-ins and progress at a glance.')}</p>
                 </div>
-                <button type="button" className="btn2" disabled={loading} onClick={() => setRefresh(n => n + 1)}>Refresh</button>
+                <button type="button" className="btn2" disabled={loading} onClick={() => setRefresh(n => n + 1)}>{t('Refresh')}</button>
             </div>
 
             <div className="grid grid-cols-3 gap-2">
                 {([7, 30, 90] as Period[]).map(p => (
                     <button key={p} type="button" onClick={() => setPeriod(p)}
                         className={`rounded-lg p-2 text-sm font-semibold ${period === p ? 'bg-teal-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>
-                        {p} days
+                        {t('{count} days', { count: p })}
                     </button>
                 ))}
             </div>
 
-            {!students.length && <p className="muted">No clients linked yet. Link clients using the SQL workflow in the README.</p>}
-            {loading && students.length > 0 && <p className="text-slate-400">Loading client activity...</p>}
+            {!students.length && <p className="muted">{t('No clients yet. Create an invite above to add your first client.')}</p>}
+            {loading && students.length > 0 && <p className="text-slate-400">{t('Loading client activity...')}</p>}
             {message && <p className="text-yellow-400">{message}</p>}
 
             {!loading && !message && students.length > 0 && <>
@@ -232,21 +235,21 @@ export default function CoachIntelligence({
                         ['New records', String(totalRecords)]
                     ].map(([label, value]) => (
                         <div key={label} className="bg-slate-800 rounded-xl p-4">
-                            <p className="text-xs text-slate-400">{label}</p>
+                            <p className="text-xs text-slate-400">{t(label)}</p>
                             <p className={`text-2xl font-bold mt-1 ${label === 'Need attention' && needAttention > 0 ? 'text-amber-400' : 'text-teal-400'}`}>{value}</p>
                         </div>
                     ))}
                 </div>
 
-                {students.length > 5 && <input placeholder="Search clients..." value={filter} onChange={e => setFilter(e.target.value)} />}
+                {students.length > 5 && <input placeholder={t('Search client...')} value={filter} onChange={e => setFilter(e.target.value)} />}
 
                 <div className="space-y-3">
                     {rows.map(({ student, stats }) => (
                         <button key={student.id} type="button" onClick={() => onOpenClient(student.id)}
                             className={`w-full text-start rounded-xl p-4 border transition-colors hover:border-teal-400 ${stats.flags.length ? 'border-amber-500/50 bg-slate-800' : 'border-slate-700 bg-slate-800'}`}>
                             <div className="flex flex-wrap justify-between gap-2">
-                                <p className="font-bold text-lg">{student.full_name || 'Unnamed client'}</p>
-                                <p className="text-sm text-slate-400">Last workout: <span className="text-slate-200">{daysAgoLabel(stats.daysSinceLast)}</span></p>
+                                <p className="font-bold text-lg">{student.full_name || t('Unnamed client')}</p>
+                                <p className="text-sm text-slate-400">{t('Last workout')}: <span className="text-slate-200">{daysAgoLabel(stats.daysSinceLast, t)}</span></p>
                             </div>
 
                             <div className="grid grid-cols-3 md:grid-cols-7 gap-2 mt-3 text-center">
@@ -255,12 +258,12 @@ export default function CoachIntelligence({
                                     ['Per week', stats.perWeek.toFixed(1)],
                                     ['Energy', stats.energy === null ? '—' : `${stats.energy.toFixed(1)}/5`],
                                     ['Fatigue', stats.fatigue === null ? '—' : `${stats.fatigue.toFixed(1)}/5`],
-                                    ['Volume', `${Math.round(stats.volume).toLocaleString()} kg`],
+                                    ['Volume', `${Math.round(stats.volume).toLocaleString(locale)} kg`],
                                     ['Records', String(stats.records)],
                                     ['Adherence', stats.adherence === null ? '—' : `${stats.adherence}%`]
                                 ].map(([label, value]) => (
                                     <div key={label} className="bg-slate-900 rounded-lg p-2">
-                                        <p className="text-[11px] text-slate-400">{label}</p>
+                                        <p className="text-[11px] text-slate-400">{t(label)}</p>
                                         <p className="font-bold text-sm">{value}</p>
                                     </div>
                                 ))}
@@ -268,8 +271,8 @@ export default function CoachIntelligence({
 
                             {stats.volumeChange !== null && (
                                 <p className={`text-xs mt-2 ${stats.volumeChange >= 0 ? 'text-teal-400' : 'text-amber-400'}`}>
-                                    Volume {stats.volumeChange >= 0 ? '+' : ''}{stats.volumeChange.toFixed(0)}% vs previous {period} days
-                                    <span className="text-slate-500"> · volume depends on the exercises and sets performed</span>
+                                    {t('Volume {change}% vs previous {count} days', { change: `${stats.volumeChange >= 0 ? '+' : ''}${stats.volumeChange.toFixed(0)}`, count: period })}
+                                    <span className="text-slate-500"> · {t('volume depends on the exercises and sets performed')}</span>
                                 </p>
                             )}
 
@@ -285,7 +288,7 @@ export default function CoachIntelligence({
                 </div>
 
                 <p className="text-xs text-slate-500">
-                    Attention indicators are simple reminders based on logged data, not a diagnosis. Check in with the client before changing their program.
+                    {t('Attention indicators are simple reminders based on logged data, not a diagnosis. Check in with the client before changing their program.')}
                 </p>
             </>}
         </section>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 
 type Invite = {
     id: string;
@@ -29,6 +30,7 @@ export default function ClientManager({
     onChanged: () => void;
     onOpenClient: (clientId: string) => void;
 }) {
+    const { t, locale } = useT();
     const [invites, setInvites] = useState<Invite[]>([]);
     const [links, setLinks] = useState<Link[]>([]);
     const [busy, setBusy] = useState(false);
@@ -66,11 +68,12 @@ export default function ClientManager({
         }
         setLinks(
             (tc.data || [])
-                .map(x => ({ client_id: x.client_id, status: x.status as Link['status'], full_name: names[x.client_id] || 'Unnamed client', is_managed: managed[x.client_id] || false }))
+                .map(x => ({ client_id: x.client_id, status: x.status as Link['status'], full_name: names[x.client_id] || t('Unnamed client'), is_managed: managed[x.client_id] || false }))
                 .sort((a, b) => a.status.localeCompare(b.status) || a.full_name.localeCompare(b.full_name))
         );
     }
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { void load(); }, []);
 
     async function createInvite() {
@@ -83,7 +86,7 @@ export default function ClientManager({
             setNewCode(String(data));
             await load();
         } catch (error) {
-            setMessage(errorMessage(error, 'Unable to create invite.'));
+            setMessage(errorMessage(error, t('Unable to create invite.')));
         } finally {
             setBusy(false);
         }
@@ -96,19 +99,19 @@ export default function ClientManager({
         try {
             const { error } = await supabase().rpc('create_managed_client', { p_name: inPersonName });
             if (error) throw error;
-            setMessage(`${inPersonName.trim()} added. Assign a program (Workout Library or Programs), then open Train Client.`);
+            setMessage(t('{name} added. Open the client in My Clients to give them a program and start training.', { name: inPersonName.trim() }));
             setInPersonName('');
             await load();
             onChanged();
         } catch (error) {
-            setMessage(errorMessage(error, 'Unable to add client.'));
+            setMessage(errorMessage(error, t('Unable to add client.')));
         } finally {
             setBusy(false);
         }
     }
 
     async function rename(link: Link) {
-        const name = window.prompt('Client name', link.full_name);
+        const name = window.prompt(t('Client name'), link.full_name);
         if (!name || !name.trim() || name.trim() === link.full_name) return;
         setBusy(true);
         const { error } = await supabase().rpc('rename_managed_client', { p_client: link.client_id, p_name: name });
@@ -119,7 +122,7 @@ export default function ClientManager({
     }
 
     async function revokeInvite(invite: Invite) {
-        if (!window.confirm(`Cancel invite ${invite.code}?`)) return;
+        if (!window.confirm(t('Cancel invite {code}?', { code: invite.code }))) return;
         setBusy(true);
         const { error } = await supabase().from('client_invites').update({ revoked: true }).eq('id', invite.id);
         if (error) setMessage(error.message);
@@ -130,7 +133,7 @@ export default function ClientManager({
 
     async function setStatus(link: Link, status: Link['status']) {
         if (status === 'inactive' && !window.confirm(
-            `Deactivate ${link.full_name}? Their data is kept, but you will no longer see it until you reactivate them.`
+            t('Deactivate {name}? Their data is kept, but you will no longer see it until you reactivate them.', { name: link.full_name })
         )) return;
         setBusy(true);
         setMessage('');
@@ -146,7 +149,7 @@ export default function ClientManager({
             await navigator.clipboard.writeText(text);
             setCopied(true);
         } catch {
-            setMessage('Copy failed. Select the link and copy it manually.');
+            setMessage(t('Copy failed. Select the link and copy it manually.'));
         }
     }
 
@@ -154,7 +157,7 @@ export default function ClientManager({
     const openInvites = invites.filter(i => !i.used_at && !i.revoked && Date.parse(i.expires_at) > now);
     const link = newCode ? inviteLink(newCode) : '';
     const whatsappText = encodeURIComponent(
-        `Hi! Here is your invite to HC Performance, where you will find your training program and log your workouts: ${link}`
+        t('Hi! Here is your invite to HC Performance, where you will find your training program and log your workouts: {link}', { link })
     );
 
     return (
@@ -162,26 +165,26 @@ export default function ClientManager({
             <div className="card space-y-4">
                 <div className="flex flex-wrap justify-between items-start gap-3">
                     <div>
-                        <h2 className="text-xl font-bold">Invite a client</h2>
-                        <p className="muted text-sm mt-1">Each invite link works once and expires in 14 days.</p>
+                        <h2 className="text-xl font-bold">{t('Invite a client')}</h2>
+                        <p className="muted text-sm mt-1">{t('Each invite link works once and expires in 14 days.')}</p>
                     </div>
                     <button className="btn" disabled={busy} onClick={createInvite}>
-                        {busy ? 'Please wait...' : '+ New invite'}
+                        {busy ? t('Please wait...') : `+ ${t('New invite')}`}
                     </button>
                 </div>
 
                 {newCode && (
                     <div className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-4 space-y-3">
-                        <p className="text-sm text-teal-300 font-semibold">Invite created. Send this link to your client:</p>
-                        <input readOnly value={link} onFocus={e => e.target.select()} />
+                        <p className="text-sm text-teal-300 font-semibold">{t('Invite created. Send this link to your client:')}</p>
+                        <input readOnly dir="ltr" value={link} onFocus={e => e.target.select()} />
                         <div className="flex flex-wrap gap-2">
-                            <button className="btn" onClick={() => void copy(link)}>{copied ? '✓ Copied' : 'Copy link'}</button>
+                            <button className="btn" onClick={() => void copy(link)}>{copied ? `✓ ${t('Copied')}` : t('Copy link')}</button>
                             <a className="btn2 inline-block" href={`https://wa.me/?text=${whatsappText}`} target="_blank" rel="noopener noreferrer">
-                                Send via WhatsApp
+                                {t('Send via WhatsApp')}
                             </a>
                         </div>
                         <p className="text-xs text-slate-400">
-                            Invite code: <span className="font-mono text-slate-200">{newCode}</span> — the client can also type it in their dashboard.
+                            {t('Invite code')}: <span className="font-mono text-slate-200">{newCode}</span> — {t('the client can also type it in their dashboard.')}
                         </p>
                     </div>
                 )}
@@ -190,16 +193,16 @@ export default function ClientManager({
 
                 {openInvites.length > 0 && (
                     <div className="space-y-2">
-                        <p className="text-sm font-semibold">Pending invites</p>
+                        <p className="text-sm font-semibold">{t('Pending invites')}</p>
                         {openInvites.map(invite => (
                             <div key={invite.id} className="bg-slate-800 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
                                 <div>
                                     <p className="font-mono">{invite.code}</p>
-                                    <p className="text-xs text-slate-400">Expires {new Date(invite.expires_at).toLocaleDateString()}</p>
+                                    <p className="text-xs text-slate-400">{t('Expires {date}', { date: new Date(invite.expires_at).toLocaleDateString(locale) })}</p>
                                 </div>
                                 <div className="flex gap-2">
-                                    <button className="btn2 text-sm" onClick={() => void copy(inviteLink(invite.code))}>Copy link</button>
-                                    <button className="rounded-lg border border-red-500/50 px-3 py-2 text-sm text-red-400" disabled={busy} onClick={() => void revokeInvite(invite)}>Cancel</button>
+                                    <button className="btn2 text-sm" onClick={() => void copy(inviteLink(invite.code))}>{t('Copy link')}</button>
+                                    <button className="rounded-lg border border-red-500/50 px-3 py-2 text-sm text-red-400" disabled={busy} onClick={() => void revokeInvite(invite)}>{t('Cancel')}</button>
                                 </div>
                             </div>
                         ))}
@@ -208,17 +211,17 @@ export default function ClientManager({
             </div>
 
             <div className="card space-y-3">
-                <h2 className="text-xl font-bold">Add an in-person client</h2>
-                <p className="muted text-sm">For clients who will not use the app. You run and log their workouts from your account in Train Client.</p>
+                <h2 className="text-xl font-bold">{t('Add an in-person client')}</h2>
+                <p className="muted text-sm">{t('For clients who will not use the app. You run and log their workouts from your account.')}</p>
                 <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void addInPerson(); }}>
-                    <input placeholder="Client full name" value={inPersonName} maxLength={120} onChange={e => setInPersonName(e.target.value)} />
-                    <button className="btn whitespace-nowrap" disabled={busy || !inPersonName.trim()}>Add client</button>
+                    <input placeholder={t('Client full name')} value={inPersonName} maxLength={120} onChange={e => setInPersonName(e.target.value)} />
+                    <button className="btn whitespace-nowrap" disabled={busy || !inPersonName.trim()}>{t('Add client')}</button>
                 </form>
             </div>
 
             <div className="card space-y-3">
-                <h2 className="text-xl font-bold">Clients</h2>
-                {!links.length && <p className="muted">No clients yet. Create an invite above to add your first client.</p>}
+                <h2 className="text-xl font-bold">{t('Clients')}</h2>
+                {!links.length && <p className="muted">{t('No clients yet. Create an invite above to add your first client.')}</p>}
                 {links.map(l => (
                     <div key={l.client_id} className="flex flex-wrap justify-between items-center gap-2 py-3 border-b border-slate-700 last:border-0">
                         <div>
@@ -226,14 +229,14 @@ export default function ClientManager({
                                 ? <button className="font-semibold hover:text-mint text-start" onClick={() => onOpenClient(l.client_id)}>{l.full_name}</button>
                                 : <p className="font-semibold text-slate-500">{l.full_name}</p>}
                             <p className={`text-xs ${l.status === 'active' ? 'text-teal-400' : 'text-slate-500'}`}>
-                                {l.status === 'active' ? 'Active' : 'Inactive'} · {l.is_managed ? 'In-person (no account)' : 'App account'}
+                                {l.status === 'active' ? t('Active') : t('Inactive')} · {l.is_managed ? t('In-person (no account)') : t('App account')}
                             </p>
                         </div>
                         <div className="flex gap-2">
-                            {l.is_managed && <button className="btn2 text-sm" disabled={busy} onClick={() => void rename(l)}>Rename</button>}
+                            {l.is_managed && <button className="btn2 text-sm" disabled={busy} onClick={() => void rename(l)}>{t('Rename')}</button>}
                             {l.status === 'active'
-                                ? <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'inactive')}>Deactivate</button>
-                                : <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'active')}>Reactivate</button>}
+                                ? <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'inactive')}>{t('Deactivate')}</button>
+                                : <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'active')}>{t('Reactivate')}</button>}
                         </div>
                     </div>
                 ))}

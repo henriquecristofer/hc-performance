@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 
 export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HYROX', 'Running', 'Endurance', 'General Fitness', 'Travel'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
@@ -63,6 +64,7 @@ export default function WorkoutLibrary({
     initialClientId: string;
     onApplied: (clientId: string) => void;
 }) {
+    const { t } = useT();
     const [userId, setUserId] = useState('');
     const [templates, setTemplates] = useState<Template[]>([]);
     const [loading, setLoading] = useState(true);
@@ -110,7 +112,7 @@ export default function WorkoutLibrary({
             }
             if (selectAfter !== undefined) setSelectedId(selectAfter);
         } catch (error) {
-            setMessage(errorMessage(error, 'Unable to load the workout library.'));
+            setMessage(errorMessage(error, t('Unable to load the workout library.')));
         } finally {
             setLoading(false);
         }
@@ -120,7 +122,7 @@ export default function WorkoutLibrary({
     useEffect(() => { void load(); }, []);
     useEffect(() => { if (!applyClient && students[0]) setApplyClient(students[0].id); }, [students, applyClient]);
 
-    const exerciseName = (id: string) => exercises.find(e => e.id === id)?.name || extraNames[id] || 'Exercise';
+    const exerciseName = (id: string) => exercises.find(e => e.id === id)?.name || extraNames[id] || t('Exercise');
     const selected = templates.find(t => t.id === selectedId) || null;
     const isOwn = (t: Template) => t.trainer_id !== null && t.trainer_id === userId;
 
@@ -137,7 +139,7 @@ export default function WorkoutLibrary({
             await action();
             if (success) setMessage(success);
         } catch (error) {
-            setMessage(errorMessage(error, 'Something went wrong.'));
+            setMessage(errorMessage(error, t('Something went wrong. Try again.')));
         } finally {
             setBusy(false);
         }
@@ -169,11 +171,11 @@ export default function WorkoutLibrary({
         if (!selected || !applyClient) return;
         const { error } = await supabase().rpc('apply_workout_template', { p_template: selected.id, p_client: applyClient, p_name: programName });
         if (error) throw error;
-        const who = students.find(s => s.id === applyClient)?.full_name || 'the client';
-        if (window.confirm(`Program "${programName || selected.name}" created for ${who}. Open it in Programs to review and adjust?`)) {
+        const who = students.find(s => s.id === applyClient)?.full_name || t('this client');
+        if (window.confirm(t('Program "{program}" created for {name}. Open it to review and adjust?', { program: programName || selected.name, name: who }))) {
             onApplied(applyClient);
         }
-    }, 'Program created.');
+    }, t('Program created.'));
 
     const duplicateAction = () => run(async () => {
         if (!selected) return;
@@ -182,7 +184,7 @@ export default function WorkoutLibrary({
         setSource('mine');
         await load(String(data));
         setEditing(false);
-    }, 'Copy created in My templates. You can now edit it.');
+    }, t('Copy created in My templates. You can now edit it.'));
 
     const createBlank = () => run(async () => {
         const { data, error } = await supabase().from('workout_templates')
@@ -200,7 +202,7 @@ export default function WorkoutLibrary({
         const days = form.days ? Math.min(7, Math.max(1, Number(form.days))) : null;
         const weeks = form.weeks ? Math.min(52, Math.max(1, Number(form.weeks))) : null;
         const { error } = await supabase().from('workout_templates').update({
-            name: form.name.trim() || 'Untitled template',
+            name: form.name.trim() || t('Untitled template'),
             goal: form.goal,
             level: form.level,
             days_per_week: days,
@@ -209,10 +211,10 @@ export default function WorkoutLibrary({
         }).eq('id', selected.id);
         if (error) throw error;
         await load();
-    }, 'Template saved.');
+    }, t('Template saved.'));
 
     const deleteTemplate = () => run(async () => {
-        if (!selected || !window.confirm(`Delete template "${selected.name}"? Programs already created from it are not affected.`)) return;
+        if (!selected || !window.confirm(t('Delete template "{name}"? Programs already created from it are not affected.', { name: selected.name }))) return;
         const { error } = await supabase().from('workout_templates').delete().eq('id', selected.id);
         if (error) throw error;
         await load('');
@@ -230,7 +232,7 @@ export default function WorkoutLibrary({
     });
 
     const removeDay = (day: TemplateDay) => run(async () => {
-        if (!window.confirm(`Remove "${day.title}" and its exercises?`)) return;
+        if (!window.confirm(t('Remove "{name}" and its exercises?', { name: day.title }))) return;
         const { error } = await supabase().from('template_days').delete().eq('id', day.id);
         if (error) throw error;
         await load();
@@ -269,70 +271,70 @@ export default function WorkoutLibrary({
         const own = isOwn(selected);
         return (
             <section className="space-y-4">
-                <button className="btn2" onClick={() => { setSelectedId(''); setEditing(false); setMessage(''); }}>← Back to library</button>
+                <button className="btn2" onClick={() => { setSelectedId(''); setEditing(false); setMessage(''); }}><span className="inline-block rtl:rotate-180">←</span> {t('Back to library')}</button>
 
                 <div className="card space-y-3">
-                    <p className="text-xs text-teal-400 font-semibold tracking-widest">{selected.trainer_id === null ? 'HC PERFORMANCE TEMPLATE' : 'MY TEMPLATE'}</p>
+                    <p className="text-xs text-teal-400 font-semibold tracking-widest">{selected.trainer_id === null ? t('HC PERFORMANCE TEMPLATE') : t('MY TEMPLATE')}</p>
                     <h2 className="text-2xl font-bold">{selected.name}</h2>
                     <div className="flex flex-wrap gap-2 text-xs">
-                        <span className="rounded-full bg-teal-500/15 text-teal-300 px-3 py-1">{selected.goal}</span>
-                        <span className="rounded-full bg-slate-700 px-3 py-1">{selected.level}</span>
-                        {selected.days_per_week && <span className="rounded-full bg-slate-700 px-3 py-1">{selected.days_per_week} days/week</span>}
-                        {selected.duration_weeks && <span className="rounded-full bg-slate-700 px-3 py-1">{selected.duration_weeks} weeks</span>}
+                        <span className="rounded-full bg-teal-500/15 text-teal-300 px-3 py-1">{t(selected.goal)}</span>
+                        <span className="rounded-full bg-slate-700 px-3 py-1">{t(selected.level)}</span>
+                        {selected.days_per_week && <span className="rounded-full bg-slate-700 px-3 py-1">{t('{count} days/week', { count: selected.days_per_week })}</span>}
+                        {selected.duration_weeks && <span className="rounded-full bg-slate-700 px-3 py-1">{t('{count} weeks', { count: selected.duration_weeks })}</span>}
                     </div>
                     {selected.description && <p className="muted text-sm whitespace-pre-wrap">{selected.description}</p>}
 
                     <div className="flex flex-wrap gap-2 pt-2">
-                        <a className="btn2 inline-block" href={`/print?template=${selected.id}`} target="_blank" rel="noopener noreferrer">Export PDF</a>
-                        {selected.trainer_id === null && <button className="btn2" disabled={busy} onClick={duplicateAction}>Duplicate & customize</button>}
-                        {own && !editing && <button className="btn2" onClick={() => startEdit(selected)}>Edit template</button>}
-                        {own && <button className="rounded-lg border border-red-500/50 px-4 py-2 text-red-400" disabled={busy} onClick={deleteTemplate}>Delete</button>}
+                        <a className="btn2 inline-block" href={`/print?template=${selected.id}`} target="_blank" rel="noopener noreferrer">{t('Export PDF')}</a>
+                        {selected.trainer_id === null && <button className="btn2" disabled={busy} onClick={duplicateAction}>{t('Duplicate & customize')}</button>}
+                        {own && !editing && <button className="btn2" onClick={() => startEdit(selected)}>{t('Edit template')}</button>}
+                        {own && <button className="rounded-lg border border-red-500/50 px-4 py-2 text-red-400" disabled={busy} onClick={deleteTemplate}>{t('Delete')}</button>}
                     </div>
                     {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
                 </div>
 
                 {/* Apply to client */}
                 <div className="card space-y-3">
-                    <h3 className="text-lg font-bold">Assign to a client</h3>
+                    <h3 className="text-lg font-bold">{t('Assign to a client')}</h3>
                     {students.length ? <>
                         <div className="grid md:grid-cols-3 gap-3 items-end">
                             <div>
-                                <label className={field}>Client</label>
+                                <label className={field}>{t('Client')}</label>
                                 <select value={applyClient} onChange={e => setApplyClient(e.target.value)}>
-                                    {students.map(s => <option key={s.id} value={s.id}>{s.full_name || 'Unnamed client'}</option>)}
+                                    {students.map(s => <option key={s.id} value={s.id}>{s.full_name || t('Unnamed client')}</option>)}
                                 </select>
                             </div>
                             <div>
-                                <label className={field}>Program name</label>
+                                <label className={field}>{t('Program name')}</label>
                                 <input value={programName} onChange={e => setProgramName(e.target.value)} />
                             </div>
                             <button className="btn" disabled={busy || !applyClient || !selected.template_days.length} onClick={applyAction}>
-                                {busy ? 'Please wait...' : 'Create program'}
+                                {busy ? t('Please wait...') : t('Create program')}
                             </button>
                         </div>
-                        <p className="text-xs text-slate-500">A copy is created for the client. You can adjust it in Programs without changing this template.</p>
-                    </> : <p className="muted text-sm">Invite a client first (Clients tab).</p>}
+                        <p className="text-xs text-slate-500">{t('A copy is created for the client. You can adjust it without changing this template.')}</p>
+                    </> : <p className="muted text-sm">{t('Invite a client first (Clients & Invites).')}</p>}
                 </div>
 
                 {/* Edit details */}
                 {own && editing && (
                     <div className="card space-y-3 border-teal-500/40">
-                        <h3 className="text-lg font-bold">Template details</h3>
+                        <h3 className="text-lg font-bold">{t('Template details')}</h3>
                         <div className="grid md:grid-cols-2 gap-3">
-                            <div><label className={field}>Name</label><input value={form.name} maxLength={120} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
-                            <div><label className={field}>Goal</label>
-                                <select value={form.goal} onChange={e => setForm({ ...form, goal: e.target.value })}>{GOALS.map(g => <option key={g}>{g}</option>)}</select></div>
-                            <div><label className={field}>Level</label>
-                                <select value={form.level} onChange={e => setForm({ ...form, level: e.target.value })}>{LEVELS.map(l => <option key={l}>{l}</option>)}</select></div>
+                            <div><label className={field}>{t('Name')}</label><input value={form.name} maxLength={120} onChange={e => setForm({ ...form, name: e.target.value })} /></div>
+                            <div><label className={field}>{t('Goal')}</label>
+                                <select value={form.goal} onChange={e => setForm({ ...form, goal: e.target.value })}>{GOALS.map(g => <option key={g} value={g}>{t(g)}</option>)}</select></div>
+                            <div><label className={field}>{t('Level')}</label>
+                                <select value={form.level} onChange={e => setForm({ ...form, level: e.target.value })}>{LEVELS.map(l => <option key={l} value={l}>{t(l)}</option>)}</select></div>
                             <div className="grid grid-cols-2 gap-2">
-                                <div><label className={field}>Days / week</label><input type="number" min="1" max="7" value={form.days} onChange={e => setForm({ ...form, days: e.target.value })} /></div>
-                                <div><label className={field}>Weeks</label><input type="number" min="1" max="52" value={form.weeks} onChange={e => setForm({ ...form, weeks: e.target.value })} /></div>
+                                <div><label className={field}>{t('Days / week')}</label><input type="number" min="1" max="7" value={form.days} onChange={e => setForm({ ...form, days: e.target.value })} /></div>
+                                <div><label className={field}>{t('Weeks')}</label><input type="number" min="1" max="52" value={form.weeks} onChange={e => setForm({ ...form, weeks: e.target.value })} /></div>
                             </div>
                         </div>
-                        <div><label className={field}>Description</label><textarea maxLength={2000} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
+                        <div><label className={field}>{t('Description')}</label><textarea maxLength={2000} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
                         <div className="flex gap-2">
-                            <button className="btn" disabled={busy} onClick={saveDetails}>Save details</button>
-                            <button className="btn2" onClick={() => setEditing(false)}>Done editing</button>
+                            <button className="btn" disabled={busy} onClick={saveDetails}>{t('Save details')}</button>
+                            <button className="btn2" onClick={() => setEditing(false)}>{t('Done editing')}</button>
                         </div>
                     </div>
                 )}
@@ -342,51 +344,51 @@ export default function WorkoutLibrary({
                     <div key={day.id} className="card space-y-3">
                         <div className="flex justify-between items-center gap-2">
                             <h3 className="text-lg font-bold">{day.title}</h3>
-                            {own && editing && <button className="text-sm text-red-400 underline" disabled={busy} onClick={() => removeDay(day)}>Remove day</button>}
+                            {own && editing && <button className="text-sm text-red-400 underline" disabled={busy} onClick={() => removeDay(day)}>{t('Remove day')}</button>}
                         </div>
                         {day.template_exercises.length ? day.template_exercises.map((x, i) => (
                             <div key={x.id} className="bg-slate-800 rounded-xl p-3 flex justify-between gap-3 items-start">
                                 <div>
                                     <p className="font-semibold">{i + 1}. {exerciseName(x.exercise_id)}</p>
-                                    <p className="text-sm muted">{x.sets} × {x.reps}{x.rest_seconds ? ` · ${x.rest_seconds}s rest` : ''}</p>
+                                    <p className="text-sm muted"><span dir="ltr">{x.sets} × {x.reps}</span>{x.rest_seconds ? ` · ${t('{seconds}s rest', { seconds: x.rest_seconds })}` : ''}</p>
                                     {x.instructions && <p className="text-sm mt-1 text-slate-300">{x.instructions}</p>}
                                 </div>
-                                {own && editing && <button className="btn2 text-sm" disabled={busy} onClick={() => removeItem(x)}>Remove</button>}
+                                {own && editing && <button className="btn2 text-sm" disabled={busy} onClick={() => removeItem(x)}>{t('Remove')}</button>}
                             </div>
-                        )) : <p className="muted text-sm">No exercises yet.</p>}
+                        )) : <p className="muted text-sm">{t('No exercises added to this day yet.')}</p>}
                     </div>
                 ))}
 
                 {own && editing && (
                     <div className="card space-y-4">
                         <div>
-                            <h3 className="font-bold mb-2">Add a day</h3>
+                            <h3 className="font-bold mb-2">{t('Add a day')}</h3>
                             <div className="flex gap-2">
-                                <input placeholder="e.g. Lower Body" value={newDay} onChange={e => setNewDay(e.target.value)} />
-                                <button className="btn whitespace-nowrap" disabled={busy || !newDay.trim()} onClick={addDay}>Add day</button>
+                                <input placeholder={t('e.g. Lower Body')} value={newDay} onChange={e => setNewDay(e.target.value)} />
+                                <button className="btn whitespace-nowrap" disabled={busy || !newDay.trim()} onClick={addDay}>{t('Add day')}</button>
                             </div>
                         </div>
                         {selected.template_days.length > 0 && (
                             <div className="space-y-3 border-t border-slate-700 pt-4">
-                                <h3 className="font-bold">Add an exercise</h3>
+                                <h3 className="font-bold">{t('Add exercise')}</h3>
                                 <div className="grid md:grid-cols-2 gap-3">
-                                    <div><label className={field}>Day</label>
+                                    <div><label className={field}>{t('Day')}</label>
                                         <select value={addTo} onChange={e => setAddTo(e.target.value)}>
                                             {selected.template_days.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
                                         </select></div>
-                                    <div><label className={field}>Exercise</label>
+                                    <div><label className={field}>{t('Exercise')}</label>
                                         <select value={item.exercise} onChange={e => setItem({ ...item, exercise: e.target.value })}>
-                                            <option value="">Choose exercise</option>
+                                            <option value="">{t('Choose exercise')}</option>
                                             {exercises.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
                                         </select></div>
                                 </div>
                                 <div className="grid grid-cols-3 gap-2">
-                                    <div><label className={field}>Sets</label><input type="number" min="1" max="20" value={item.sets} onChange={e => setItem({ ...item, sets: Number(e.target.value) })} /></div>
-                                    <div><label className={field}>Reps / time</label><input value={item.reps} onChange={e => setItem({ ...item, reps: e.target.value })} placeholder="8-12, 30 s, 1 km" /></div>
-                                    <div><label className={field}>Rest (sec)</label><input type="number" min="0" value={item.rest} onChange={e => setItem({ ...item, rest: Number(e.target.value) })} /></div>
+                                    <div><label className={field}>{t('Sets')}</label><input type="number" min="1" max="20" value={item.sets} onChange={e => setItem({ ...item, sets: Number(e.target.value) })} /></div>
+                                    <div><label className={field}>{t('Reps / time')}</label><input value={item.reps} onChange={e => setItem({ ...item, reps: e.target.value })} placeholder="8-12, 30 s, 1 km" /></div>
+                                    <div><label className={field}>{t('Rest (s)')}</label><input type="number" min="0" value={item.rest} onChange={e => setItem({ ...item, rest: Number(e.target.value) })} /></div>
                                 </div>
-                                <div><label className={field}>Instructions (optional)</label><textarea value={item.instructions} onChange={e => setItem({ ...item, instructions: e.target.value })} /></div>
-                                <button className="btn" disabled={busy || !item.exercise || !addTo} onClick={addItem}>Add exercise</button>
+                                <div><label className={field}>{t('Instructions (optional)')}</label><textarea value={item.instructions} onChange={e => setItem({ ...item, instructions: e.target.value })} /></div>
+                                <button className="btn" disabled={busy || !item.exercise || !addTo} onClick={addItem}>{t('Add exercise')}</button>
                             </div>
                         )}
                     </div>
@@ -403,51 +405,51 @@ export default function WorkoutLibrary({
             <div className="flex flex-wrap justify-between items-start gap-3">
                 <div>
                     <p className="text-xs text-teal-400 font-semibold tracking-widest">HC PERFORMANCE</p>
-                    <h2 className="text-2xl font-bold">Workout Library</h2>
-                    <p className="text-sm text-slate-400">Ready-made programs to assign in one click.</p>
+                    <h2 className="text-2xl font-bold">{t('Workout Library')}</h2>
+                    <p className="text-sm text-slate-400">{t('Ready-made programs to assign in one click.')}</p>
                 </div>
-                <button className="btn" disabled={busy || !userId} onClick={createBlank}>+ New template</button>
+                <button className="btn" disabled={busy || !userId} onClick={createBlank}>+ {t('New template')}</button>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
                 {([['hc', 'HC templates'], ['mine', 'My templates']] as const).map(([value, label]) => (
                     <button key={value} type="button" onClick={() => setSource(value)}
                         className={`rounded-lg p-2 text-sm font-semibold ${source === value ? 'bg-teal-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>
-                        {label}
+                        {t(label)}
                     </button>
                 ))}
             </div>
 
             <div className="grid md:grid-cols-2 gap-3">
-                <input placeholder="Search templates..." value={search} onChange={e => setSearch(e.target.value)} />
+                <input placeholder={t('Search templates...')} value={search} onChange={e => setSearch(e.target.value)} />
                 <select value={goal} onChange={e => setGoal(e.target.value)}>
-                    <option value="">All goals</option>
-                    {GOALS.map(g => <option key={g}>{g}</option>)}
+                    <option value="">{t('All goals')}</option>
+                    {GOALS.map(g => <option key={g} value={g}>{t(g)}</option>)}
                 </select>
             </div>
 
-            {loading && <p className="text-slate-400">Loading templates...</p>}
+            {loading && <p className="text-slate-400">{t('Loading templates...')}</p>}
             {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
 
             {!loading && !visible.length && (
                 <p className="muted">
                     {source === 'mine'
-                        ? 'No templates yet. Duplicate an HC template, create a new one, or save a client program as a template (Programs tab).'
-                        : 'No templates found.'}
+                        ? t('No templates yet. Duplicate an HC template, create a new one, or save a client program as a template.')
+                        : t('No templates found.')}
                 </p>
             )}
 
             <div className="grid md:grid-cols-2 gap-3">
-                {visible.map(t => (
-                    <button key={t.id} type="button" onClick={() => open(t)}
+                {visible.map(tpl => (
+                    <button key={tpl.id} type="button" onClick={() => open(tpl)}
                         className="text-start bg-slate-800 rounded-xl p-4 border border-slate-700 hover:border-teal-400 transition-colors space-y-2">
-                        <p className="font-bold text-lg">{t.name}</p>
+                        <p className="font-bold text-lg">{tpl.name}</p>
                         <div className="flex flex-wrap gap-2 text-xs">
-                            <span className="rounded-full bg-teal-500/15 text-teal-300 px-2 py-1">{t.goal}</span>
-                            <span className="rounded-full bg-slate-700 px-2 py-1">{t.level}</span>
-                            {t.days_per_week && <span className="rounded-full bg-slate-700 px-2 py-1">{t.days_per_week}x/week</span>}
+                            <span className="rounded-full bg-teal-500/15 text-teal-300 px-2 py-1">{t(tpl.goal)}</span>
+                            <span className="rounded-full bg-slate-700 px-2 py-1">{t(tpl.level)}</span>
+                            {tpl.days_per_week && <span className="rounded-full bg-slate-700 px-2 py-1">{t('{count}x/week', { count: tpl.days_per_week })}</span>}
                         </div>
-                        <p className="text-sm text-slate-400">{t.template_days.map(d => d.title).join(' · ') || 'No days yet'}</p>
+                        <p className="text-sm text-slate-400">{tpl.template_days.map(d => d.title).join(' · ') || t('No days yet')}</p>
                     </button>
                 ))}
             </div>
