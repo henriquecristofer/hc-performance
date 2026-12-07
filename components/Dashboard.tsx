@@ -10,6 +10,7 @@ import CoachIntelligence from './CoachIntelligence';
 import ClientManager from './ClientManager';
 import JoinCoach from './JoinCoach';
 import WorkoutLibrary from './WorkoutLibrary';
+import InstallPrompt from './InstallPrompt';
 
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
@@ -133,6 +134,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
             </div>
             <button className="btn2" onClick={signOut}>Sign out</button>
         </header>
+
+        <InstallPrompt />
 
         <nav className="flex gap-2 mb-6 overflow-x-auto pb-2 -mx-1 px-1">
             {tabs.map(t => <button key={t} onClick={() => setTab(t)} className={`${tab === t ? 'btn' : 'btn2'} whitespace-nowrap`}>{t}</button>)}
