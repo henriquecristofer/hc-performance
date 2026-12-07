@@ -433,6 +433,20 @@ const pt: Record<string, string> = {
     "Train another client": "Treinar outro aluno",
     "NEEDS ATTENTION": "PRECISA DE ATENÇÃO",
     "{name}: no workout for {count} days": "{name}: sem treinar há {count} dias",
-    "{name}: last InBody {count} days ago": "{name}: último InBody há {count} dias"
+    "{name}: last InBody {count} days ago": "{name}: último InBody há {count} dias",
+    "Import plan with AI": "Importar treino com IA",
+    "Paste the workout or send a photo/PDF. The AI builds the program; you check it and save.": "Cole o treino ou envie foto/PDF. A IA monta o programa; você confere e salva.",
+    "Paste the workout here: days, exercises, sets × reps, rest...": "Cole o treino aqui: dias, exercícios, séries × repetições, descanso...",
+    "Or a photo / PDF of the plan": "Ou uma foto / PDF do treino",
+    "Read plan": "Ler treino",
+    "Reading the plan... (up to 1 min)": "Lendo o treino... (até 1 min)",
+    "Unable to read the plan.": "Não foi possível ler o treino.",
+    "Unable to save the program.": "Não foi possível salvar o programa.",
+    "{days} days · {count} exercises · {fresh} new in your library": "{days} dias · {count} exercícios · {fresh} novos na sua biblioteca",
+    "Library": "Biblioteca",
+    "New": "Novo",
+    "Notes (optional)": "Observações (opcional)",
+    "Save program": "Salvar programa",
+    "Start over": "Recomeçar"
 };
 export default pt;

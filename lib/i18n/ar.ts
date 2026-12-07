@@ -433,6 +433,20 @@ const ar: Record<string, string> = {
     "Train another client": "تدريب متدرب آخر",
     "NEEDS ATTENTION": "يحتاج إلى انتباه",
     "{name}: no workout for {count} days": "{name}: بدون تمرين منذ {count} أيام",
-    "{name}: last InBody {count} days ago": "{name}: آخر InBody منذ {count} يومًا"
+    "{name}: last InBody {count} days ago": "{name}: آخر InBody منذ {count} يومًا",
+    "Import plan with AI": "استيراد خطة بالذكاء الاصطناعي",
+    "Paste the workout or send a photo/PDF. The AI builds the program; you check it and save.": "الصق التمرين أو أرسل صورة/PDF. يبني الذكاء الاصطناعي البرنامج، وأنت تراجعه وتحفظه.",
+    "Paste the workout here: days, exercises, sets × reps, rest...": "الصق التمرين هنا: الأيام، التمارين، المجموعات × التكرارات، الراحة...",
+    "Or a photo / PDF of the plan": "أو صورة / PDF للخطة",
+    "Read plan": "قراءة الخطة",
+    "Reading the plan... (up to 1 min)": "جارٍ قراءة الخطة... (حتى دقيقة)",
+    "Unable to read the plan.": "تعذّر قراءة الخطة.",
+    "Unable to save the program.": "تعذّر حفظ البرنامج.",
+    "{days} days · {count} exercises · {fresh} new in your library": "{days} أيام · {count} تمارين · {fresh} جديدة في مكتبتك",
+    "Library": "المكتبة",
+    "New": "جديد",
+    "Notes (optional)": "ملاحظات (اختياري)",
+    "Save program": "حفظ البرنامج",
+    "Start over": "البدء من جديد"
 };
 export default ar;

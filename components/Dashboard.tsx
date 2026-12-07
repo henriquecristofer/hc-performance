@@ -18,6 +18,7 @@ import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
+import ProgramImport from './ProgramImport';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
 const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Notes'] as const;
@@ -274,6 +275,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         </section>;
 
     const programsView = <section className="card space-y-4">
+        {isTrainer && clientId && <ProgramImport key={clientId} clientId={clientId} clientName={clientName} onSaved={() => void load()} />}
         {isTrainer && <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
             <div><label className="label">{t('New program for {name}', { name: clientName || t('this client') })}</label><input placeholder={t('Program name')} value={programName} onChange={e => setProgramName(e.target.value)} /></div>
             <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>{t('Create program')}</button>
