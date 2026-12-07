@@ -804,6 +804,14 @@ const ar: Record<string, string> = {
     "Choose a ready-made workout": "اختر تمرينًا جاهزًا",
     "Close": "إغلاق",
     "Ready-made workouts": "تمارين جاهزة",
-    "Use this workout": "استخدم هذا التمرين"
+    "Use this workout": "استخدم هذا التمرين",
+    "Already started: finish this exercise or swap before the first set.": "بدأت بالفعل: أكمل هذا التمرين أو بدّله قبل المجموعة الأولى.",
+    "Back to original": "العودة إلى الأصلي",
+    "Instead of {name}": "بدلًا من {name}",
+    "Machine busy? Pick another exercise for today.": "الجهاز مشغول؟ اختر تمرينًا آخر لليوم.",
+    "No similar exercises found. Try the search.": "لم يتم العثور على تمارين مشابهة. جرّب البحث.",
+    "Only for today. The program stays the same.": "لليوم فقط. يبقى البرنامج كما هو.",
+    "Similar": "مشابه",
+    "Swap exercise": "تبديل التمرين"
 };
 export default ar;

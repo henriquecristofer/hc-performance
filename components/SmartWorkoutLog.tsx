@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import ExerciseMedia from './ExerciseMedia';
 import InstagramLink from './InstagramLink';
@@ -24,6 +24,7 @@ type WorkoutDraft = {
     restNextSet: string;
     energyBefore?: number | null;
 fatigueAfter?: number | null;
+    swaps?: Record<string, string>;
     savedAt: string;
 };
 type HistoryRow = {
@@ -114,8 +115,20 @@ export default function SmartWorkoutLog({
 
     const [dayId, setDayId] = useState('');
 
-    const [workoutExercises, setWorkoutExercises] =
+    const [baseExercises, setWorkoutExercises] =
         useState<WorkoutExercise[]>([]);
+
+    // Exercises swapped for today only (program exercise row id -> exercise id).
+    const [swaps, setSwaps] = useState<Record<string, string>>({});
+    const [swapOpen, setSwapOpen] = useState('');
+    const [swapSearch, setSwapSearch] = useState('');
+    const [exerciseGroups, setExerciseGroups] = useState<Record<string, string>>({});
+    const [variations, setVariations] = useState<Record<string, string[]>>({});
+    const workoutExercises = useMemo(
+        () => baseExercises.map(x => swaps[x.id] ? { ...x, exercise_id: swaps[x.id] } : x),
+        [baseExercises, swaps]
+    );
+    const originalExercise = (itemId: string) => baseExercises.find(x => x.id === itemId)?.exercise_id || '';
 
     const [exerciseNames, setExerciseNames] =
         useState<Record<string, string>>({});
@@ -297,7 +310,7 @@ const pendingDraftRef = useRef<WorkoutDraft | null>(null);
     const [focusIndex, setFocusIndex] = useState(0);
     const focusTop = useRef<HTMLDivElement>(null);
     const [prToast, setPrToast] = useState<{ name: string; weight: number; previous: number } | null>(null);
-    useEffect(() => { setFocusIndex(0); }, [dayId]);
+    useEffect(() => { setFocusIndex(0); setSwaps({}); setSwapOpen(''); }, [dayId]);
     useEffect(() => {
         if (!prToast) return;
         const id = setTimeout(() => setPrToast(null), 4500);
@@ -561,19 +574,30 @@ if (
         let active = true;
 
         async function loadNames() {
-            const { data, error } = await supabase()
-                .from('exercises')
-                .select('id, name');
+            const [{ data, error }, vars] = await Promise.all([
+                supabase().from('exercises').select('id, name, muscle_group'),
+                supabase().from('exercise_variations').select('from_exercise, to_exercise')
+            ]);
 
             if (!active || error) return;
 
             const names: Record<string, string> = {};
+            const groups: Record<string, string> = {};
 
             for (const exercise of data || []) {
                 names[exercise.id] = exercise.name;
+                groups[exercise.id] = exercise.muscle_group || '';
+            }
+
+            const links: Record<string, string[]> = {};
+            for (const v of (vars.data || []) as { from_exercise: string; to_exercise: string }[]) {
+                (links[v.from_exercise] ||= []).push(v.to_exercise);
+                (links[v.to_exercise] ||= []).push(v.from_exercise);
             }
 
             setExerciseNames(names);
+            setExerciseGroups(groups);
+            setVariations(links);
         }
 
         void loadNames();
@@ -726,6 +750,7 @@ if (
         }
 
         setSetsByExercise(initial);
+        setSwaps(draft.swaps || {});
         setStartedAt(draft.startedAt);
         setEnergyBefore(draft.energyBefore ?? null);
 setFatigueAfter(draft.fatigueAfter ?? null);
@@ -825,6 +850,7 @@ useEffect(() => {
         restNextSet,
         energyBefore,
 fatigueAfter,
+        swaps,
         savedAt: new Date().toISOString()
     };
 
@@ -855,7 +881,8 @@ fatigueAfter,
     restExercise,
     restNextSet,
     loadingExercises,
-    savingWorkout
+    savingWorkout,
+    swaps
 ]);
     function getPreviousSets(exerciseId: string) {
         const rows = history.filter(
@@ -2110,6 +2137,54 @@ onClick={() => void saveWorkout()}
                         </summary>
 
                         <div className="space-y-4 mt-4">
+
+                            {(() => {
+                                const original = originalExercise(item.id);
+                                const swapped = !!swaps[item.id];
+                                const started = exerciseSets.some(set => set.completed);
+                                if (workoutFinished) return swapped
+                                    ? <p className="text-xs text-amber-300">🔄 {t('Instead of {name}', { name: exerciseNames[original] || t('Exercise') })}</p>
+                                    : null;
+                                const group = exerciseGroups[original];
+                                const suggested = Array.from(new Set([
+                                    ...(variations[original] || []),
+                                    ...Object.keys(exerciseGroups).filter(id => group && exerciseGroups[id] === group)
+                                ])).filter(id => id !== original && id !== item.exercise_id && exerciseNames[id]);
+                                const search = swapSearch.trim().toLowerCase();
+                                const options = (search
+                                    ? Object.keys(exerciseNames).filter(id => id !== item.exercise_id && exerciseNames[id].toLowerCase().includes(search))
+                                    : suggested
+                                ).sort((a, b) => Number((variations[original] || []).includes(b)) - Number((variations[original] || []).includes(a)) || exerciseNames[a].localeCompare(exerciseNames[b])).slice(0, 8);
+                                return <div className="space-y-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {swapped && <span className="text-xs text-amber-300">🔄 {t('Instead of {name}', { name: exerciseNames[original] || t('Exercise') })}</span>}
+                                        <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-200 hover:border-teal-400 disabled:opacity-40"
+                                            disabled={started}
+                                            title={started ? t('Already started: finish this exercise or swap before the first set.') : undefined}
+                                            onClick={() => { setSwapSearch(''); setSwapOpen(swapOpen === item.id ? '' : item.id); }}>
+                                            🔄 {t('Swap exercise')}
+                                        </button>
+                                        {swapped && !started && <button type="button" className="text-xs text-slate-400 underline"
+                                            onClick={() => { setSwaps(old => { const next = { ...old }; delete next[item.id]; return next; }); setSwapOpen(''); }}>
+                                            {t('Back to original')}
+                                        </button>}
+                                    </div>
+                                    {swapOpen === item.id && !started && <div className="space-y-2 rounded-xl border border-teal-500/40 bg-slate-900 p-3">
+                                        <p className="text-sm font-semibold">{t('Machine busy? Pick another exercise for today.')}</p>
+                                        <input placeholder={t('Search exercises...')} value={swapSearch} onChange={e => setSwapSearch(e.target.value)} />
+                                        {!options.length && <p className="muted text-sm">{t('No similar exercises found. Try the search.')}</p>}
+                                        <div className="grid gap-1.5 sm:grid-cols-2">
+                                            {options.map(id => <button key={id} type="button"
+                                                className="rounded-lg bg-slate-800 px-3 py-2 text-start text-sm hover:bg-slate-700"
+                                                onClick={() => { setSwaps(old => ({ ...old, [item.id]: id })); setSwapOpen(''); }}>
+                                                {exerciseNames[id]}
+                                                {(variations[original] || []).includes(id) && <span className="ms-2 text-xs text-teal-300">★ {t('Similar')}</span>}
+                                            </button>)}
+                                        </div>
+                                        <p className="text-xs text-slate-500">{t('Only for today. The program stays the same.')}</p>
+                                    </div>}
+                                </div>;
+                            })()}
 
                             <ExerciseMedia exerciseId={item.exercise_id} inline canUpload={coachMode && !workoutFinished} />
 

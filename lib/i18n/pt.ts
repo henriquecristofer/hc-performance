@@ -804,6 +804,14 @@ const pt: Record<string, string> = {
     "Choose a ready-made workout": "Escolher treino pronto",
     "Close": "Fechar",
     "Ready-made workouts": "Treinos prontos",
-    "Use this workout": "Usar este treino"
+    "Use this workout": "Usar este treino",
+    "Already started: finish this exercise or swap before the first set.": "Já começou: termine este exercício ou troque antes da primeira série.",
+    "Back to original": "Voltar ao original",
+    "Instead of {name}": "No lugar de {name}",
+    "Machine busy? Pick another exercise for today.": "Aparelho ocupado? Escolha outro exercício para hoje.",
+    "No similar exercises found. Try the search.": "Nenhum exercício parecido encontrado. Use a busca.",
+    "Only for today. The program stays the same.": "Só para hoje. O programa continua o mesmo.",
+    "Similar": "Parecido",
+    "Swap exercise": "Trocar exercício"
 };
 export default pt;
