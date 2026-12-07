@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { dateKey } from './TrainingCalendar';
 import InbodyInsights from './InbodyInsights';
 import { authHeaders } from '@/lib/apiAuth';
+import { useT } from '@/lib/i18n';
 import { INBODY_FIELDS as FIELDS, FIELD_LIST, type InbodyField as Field, type MetricKey, type Sex, type InbodyReading } from '@/lib/inbody';
 
 type Assessment = { id: string; measured_on: string; notes: string | null; report_path: string | null; sex: Sex | null } & Record<MetricKey, number | null>;
@@ -41,25 +42,29 @@ function fmt(value: number | null | undefined, key: MetricKey) {
     const decimals = f.step === '1' ? 0 : f.step === '0.01' ? 2 : 1;
     return `${Number(value).toFixed(decimals)}${f.unit ? ` ${f.unit}` : ''}`;
 }
+// Set by BodyAssessments on every render, so dates follow the chosen language.
+let dateLocale = 'en-US';
 function fmtDate(key: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) {
     const [y, m, d] = key.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString('en-US', opts);
+    return new Date(y, m - 1, d).toLocaleDateString(dateLocale, opts);
 }
 
 /** Change between two values, with an arrow and whether it is an improvement. */
 function Delta({ from, to, metric }: { from: number | null; to: number | null; metric: MetricKey }) {
+    const { t } = useT();
     if (from === null || to === null) return <span className="text-slate-500">—</span>;
     const diff = Number(to) - Number(from);
     const f = fieldOf(metric);
     const decimals = f.step === '1' ? 0 : f.step === '0.01' ? 2 : 1;
-    if (Math.abs(diff) < Math.pow(10, -decimals) / 2) return <span className="text-slate-400">= no change</span>;
+    if (Math.abs(diff) < Math.pow(10, -decimals) / 2) return <span className="text-slate-400">= {t('no change')}</span>;
     const good = f.better === null ? null : (diff > 0) === (f.better === 'up');
     const tone = good === null ? 'text-slate-300' : good ? 'text-emerald-300' : 'text-amber-300';
-    return <span className={tone}>{diff > 0 ? '▲ +' : '▼ '}{diff.toFixed(decimals)}{f.unit ? ` ${f.unit}` : ''}{good !== null && <span className="sr-only">{good ? ' (improved)' : ' (worse)'}</span>}</span>;
+    return <span className={tone}>{diff > 0 ? '▲ +' : '▼ '}{diff.toFixed(decimals)}{f.unit ? ` ${f.unit}` : ''}{good !== null && <span className="sr-only">{good ? ` (${t('improved')})` : ` (${t('worse')})`}</span>}</span>;
 }
 
 /** One metric over time: 2px line, markers, hover tooltip. */
 function TrendChart({ points, metric }: { points: { date: string; value: number }[]; metric: MetricKey }) {
+    const { t } = useT();
     const [hover, setHover] = useState<number | null>(null);
     const W = 640, H = 220, L = 48, R = 16, T = 16, B = 32;
     const values = points.map(p => p.value);
@@ -69,7 +74,7 @@ function TrendChart({ points, metric }: { points: { date: string; value: number 
     min -= pad; max += pad;
     const x = (i: number) => points.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (points.length - 1);
     const y = (v: number) => T + (1 - (v - min) / (max - min)) * (H - T - B);
-    const ticks = [0, 0.5, 1].map(t => min + t * (max - min));
+    const ticks = [0, 0.5, 1].map(f => min + f * (max - min));
     const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
 
     function onMove(e: React.PointerEvent<SVGSVGElement>) {
@@ -81,13 +86,13 @@ function TrendChart({ points, metric }: { points: { date: string; value: number 
     }
 
     const h = hover !== null ? points[hover] : null;
-    return <div className="relative">
+    return <div className="relative" dir="ltr">
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto touch-none" role="img"
-            aria-label={`${fieldOf(metric).label} over time`}
+            aria-label={t('{metric} over time', { metric: t(fieldOf(metric).label) })}
             onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)}>
-            {ticks.map((t, i) => <g key={i}>
-                <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#1e293b" strokeWidth="1" />
-                <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{t.toFixed(1)}</text>
+            {ticks.map((tick, i) => <g key={i}>
+                <line x1={L} x2={W - R} y1={y(tick)} y2={y(tick)} stroke="#1e293b" strokeWidth="1" />
+                <text x={L - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#94a3b8">{tick.toFixed(1)}</text>
             </g>)}
             {points.map((p, i) => (i === 0 || i === points.length - 1 || points.length <= 6) &&
                 <text key={p.date} x={x(i)} y={H - 10} textAnchor={points.length === 1 ? 'middle' : i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'} fontSize="11" fill="#94a3b8">{fmtDate(p.date, { day: 'numeric', month: 'short' })}</text>)}
@@ -110,6 +115,8 @@ const emptyForm = (): FormState => ({
 });
 
 export default function BodyAssessments({ clientId, canEdit, clientName = '' }: { clientId: string; canEdit: boolean; clientName?: string }) {
+    const { t, lang, locale } = useT();
+    dateLocale = locale;
     const [rows, setRows] = useState<Assessment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -126,7 +133,7 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
         setLoading(true);
         const { data, error: e } = await supabase().from('body_assessments').select(columns)
             .eq('client_id', clientId).order('measured_on', { ascending: false }).order('created_at', { ascending: false });
-        if (e) setError(e.message.includes('body_assessments') ? 'InBody is not fully set up yet: run migrations 007 and 008 in Supabase.' : e.message);
+        if (e) setError(e.message.includes('body_assessments') ? t('InBody is not set up yet. Ask your coach.') : e.message);
         else setRows((data || []) as unknown as Assessment[]);
         setLoading(false);
     }
@@ -164,19 +171,19 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                 const raw = form[f.key].trim().replace(',', '.');
                 if (!raw) { values[f.key] = null; continue; }
                 const n = Number(raw);
-                if (!Number.isFinite(n) || n < 0) throw new Error(`${f.label}: invalid number`);
+                if (!Number.isFinite(n) || n < 0) throw new Error(`${t(f.label)}: ${t('invalid number')}`);
                 values[f.key] = f.step === '1' && f.key !== 'visceral_fat_level' ? Math.round(n) : n;
             }
             // Fill body fat % from fat mass and weight when the sheet value was skipped.
             if (values.body_fat_pct === null && values.body_fat_kg && values.weight_kg) {
                 values.body_fat_pct = Math.round((values.body_fat_kg / values.weight_kg) * 1000) / 10;
             }
-            if (!Object.values(values).some(v => v !== null)) throw new Error('Enter at least one value.');
+            if (!Object.values(values).some(v => v !== null)) throw new Error(t('Enter at least one value.'));
 
             const db = supabase();
             let reportPath: string | undefined;
             if (file) {
-                if (file.size > 10 * 1024 * 1024) throw new Error('File is larger than 10 MB.');
+                if (file.size > 10 * 1024 * 1024) throw new Error(t('File is larger than 10 MB.'));
                 const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
                 reportPath = `${clientId}/${form.measured_on}-${crypto.randomUUID()}.${ext}`;
                 const up = await db.storage.from('inbody').upload(reportPath, file, { contentType: file.type || undefined });
@@ -199,10 +206,10 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             }
             if (reportPath && previousPath) await db.storage.from('inbody').remove([previousPath]);
             setForm(null); setFile(null);
-            setMessage(form.id ? 'Assessment updated.' : 'Assessment saved.');
+            setMessage(form.id ? t('Assessment updated.') : t('Assessment saved.'));
             await load();
         } catch (e) {
-            setError((e as { message?: string } | null)?.message || 'Unable to save assessment');
+            setError((e as { message?: string } | null)?.message || t('Unable to save assessment'));
         } finally {
             setSaving(false);
         }
@@ -216,10 +223,10 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             const payload = await toBase64ForAi(picked);
             const res = await fetch('/api/inbody/read', {
                 method: 'POST', headers: await authHeaders(),
-                body: JSON.stringify({ clientId, ...payload })
+                body: JSON.stringify({ clientId, lang, ...payload })
             });
-            const result = await res.json().catch(() => ({ error: 'The AI did not answer. Try again.' })) as InbodyReading & { error?: string };
-            if (!res.ok || result.error) throw new Error(result.error || 'Unable to read the sheet.');
+            const result = await res.json().catch(() => ({ error: t('The AI did not answer. Try again.') })) as InbodyReading & { error?: string };
+            if (!res.ok || result.error) throw new Error(result.error || t('Unable to read the sheet.'));
             const filled = Object.keys(result.values).length;
             setForm(old => {
                 if (!old) return old;
@@ -229,22 +236,22 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                 if (result.sex) next.sex = result.sex;
                 return next;
             });
-            setReadNotes([`${filled} values filled from the photo. Check them before saving.`, ...result.warnings]);
+            setReadNotes([t('{count} values filled from the photo. Check them before saving.', { count: filled }), ...result.warnings]);
         } catch (e) {
-            setError((e as { message?: string } | null)?.message || 'Unable to read the sheet.');
+            setError((e as { message?: string } | null)?.message || t('Unable to read the sheet.'));
         } finally {
             setReading(false);
         }
     }
 
     async function remove(row: Assessment) {
-        if (!window.confirm(`Delete the assessment from ${fmtDate(row.measured_on)}?`)) return;
+        if (!window.confirm(t('Delete the assessment from {date}?', { date: fmtDate(row.measured_on) }))) return;
         const db = supabase();
         const { error: e } = await db.from('body_assessments').delete().eq('id', row.id);
         if (e) { setError(e.message); return; }
         if (row.report_path) await db.storage.from('inbody').remove([row.report_path]);
         if (baselineId === row.id) setBaselineId('');
-        setMessage('Assessment deleted.');
+        setMessage(t('Assessment deleted.'));
         await load();
     }
 
@@ -252,79 +259,79 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
         // Open the tab first so browsers do not block it as a pop-up.
         const tab = window.open('', '_blank');
         const { data, error: e } = await supabase().storage.from('inbody').createSignedUrl(path, 600);
-        if (e || !data) { tab?.close(); setError(e?.message || 'Unable to open file'); return; }
+        if (e || !data) { tab?.close(); setError(e?.message || t('Unable to open file')); return; }
         if (tab) tab.location.href = data.signedUrl; else window.location.href = data.signedUrl;
     }
 
     const input = (f: Field) => <div key={f.key}>
-        <label className="label">{f.label}{f.unit && <span className="text-slate-500"> ({f.unit})</span>}</label>
+        <label className="label">{t(f.label)}{f.unit && <span className="text-slate-500"> ({f.unit})</span>}</label>
         <input type="number" inputMode="decimal" step={f.step} min="0" value={form![f.key]}
             onChange={e => setForm(old => old && { ...old, [f.key]: e.target.value })} />
     </div>;
 
     const editor = form && <section className="card space-y-5 border-teal-500/40">
         <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold">{form.id ? 'Edit assessment' : `New InBody assessment${clientName ? ` · ${clientName}` : ''}`}</h2>
-            <button className="text-sm text-slate-400 underline" onClick={() => setForm(null)}>Cancel</button>
+            <h2 className="text-xl font-bold">{form.id ? t('Edit assessment') : `${t('New InBody assessment')}${clientName ? ` · ${clientName}` : ''}`}</h2>
+            <button className="text-sm text-slate-400 underline" onClick={() => setForm(null)}>{t('Cancel')}</button>
         </div>
         {canEdit && <div className="rounded-xl border border-teal-500/30 bg-teal-400/5 p-4 space-y-2">
             <label className={`btn inline-flex cursor-pointer items-center gap-2 ${reading ? 'pointer-events-none opacity-60' : ''}`}>
-                {reading ? 'Reading the sheet...' : '📷 Read sheet from photo (AI)'}
+                {reading ? t('Reading the sheet...') : `📷 ${t('Read sheet from photo (AI)')}`}
                 <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={reading}
                     onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readSheet(f); }} />
             </label>
-            <p className="text-xs text-slate-400">Take a straight, well-lit photo of the whole sheet. The AI fills in the values below; always check them before saving.</p>
-            {readNotes.length > 0 && <ul className="list-disc pl-5 text-sm text-amber-200 space-y-0.5">{readNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+            <p className="text-xs text-slate-400">{t('Take a straight, well-lit photo of the whole sheet. The AI fills in the values below; always check them before saving.')}</p>
+            {readNotes.length > 0 && <ul className="list-disc ps-5 text-sm text-amber-200 space-y-0.5">{readNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
         </div>}
-        <p className="muted text-sm">Or type the values from the InBody sheet. Leave blank anything the machine did not measure.</p>
+        <p className="muted text-sm">{t('Or type the values from the InBody sheet. Leave blank anything the machine did not measure.')}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div><label className="label">Test date</label><input type="date" value={form.measured_on} max={dateKey(new Date())} onChange={e => setForm(old => old && { ...old, measured_on: e.target.value })} /></div>
-            <div><label className="label">Sex</label>
+            <div><label className="label">{t('Test date')}</label><input type="date" value={form.measured_on} max={dateKey(new Date())} onChange={e => setForm(old => old && { ...old, measured_on: e.target.value })} /></div>
+            <div><label className="label">{t('Sex')}</label>
                 <select value={form.sex} onChange={e => setForm(old => old && { ...old, sex: e.target.value as Sex | '' })}>
-                    <option value="">Not set</option><option value="female">Female</option><option value="male">Male</option>
+                    <option value="">{t('Not set')}</option><option value="female">{t('Female')}</option><option value="male">{t('Male')}</option>
                 </select>
             </div>
             {FIELD_LIST.filter(f => f.group === 'main').map(input)}
         </div>
         <details>
-            <summary className="cursor-pointer text-sm font-semibold text-teal-300">More values (height, age, BMI, water, protein, BMR...)</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-teal-300">{t('More values (height, age, BMI, water, protein, BMR...)')}</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FIELD_LIST.filter(f => f.group === 'more').map(input)}</div>
         </details>
         <details>
-            <summary className="cursor-pointer text-sm font-semibold text-teal-300">Segmental lean mass (arms, trunk, legs)</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-teal-300">{t('Segmental lean mass (arms, trunk, legs)')}</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FIELD_LIST.filter(f => f.group === 'segment').map(input)}</div>
         </details>
-        <div><label className="label">Notes</label><textarea rows={3} maxLength={5000} placeholder="Context: time of day, hydration, goals for the next test..." value={form.notes} onChange={e => setForm(old => old && { ...old, notes: e.target.value })} /></div>
+        <div><label className="label">{t('Notes')}</label><textarea rows={3} maxLength={5000} placeholder={t('Context: time of day, hydration, goals for the next test...')} value={form.notes} onChange={e => setForm(old => old && { ...old, notes: e.target.value })} /></div>
         <div>
-            <label className="label">Photo or PDF of the sheet (optional)</label>
+            <label className="label">{t('Photo or PDF of the sheet (optional)')}</label>
             <input type="file" accept="image/*,application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} />
-            {file && <p className="mt-1 text-xs text-teal-300">Attached: {file.name}</p>}
-            {form.id && rows.find(r => r.id === form.id)?.report_path && !file && <p className="mt-1 text-xs text-slate-400">A file is already attached. Choosing a new one replaces it.</p>}
+            {file && <p className="mt-1 text-xs text-teal-300">{t('Attached')}: {file.name}</p>}
+            {form.id && rows.find(r => r.id === form.id)?.report_path && !file && <p className="mt-1 text-xs text-slate-400">{t('A file is already attached. Choosing a new one replaces it.')}</p>}
         </div>
-        <button className="btn w-full sm:w-auto" onClick={save} disabled={saving || reading}>{saving ? 'Saving...' : 'Save assessment'}</button>
+        <button className="btn w-full sm:w-auto" onClick={save} disabled={saving || reading}>{saving ? t('Saving...') : t('Save assessment')}</button>
     </section>;
 
-    if (loading) return <p className="muted">Loading assessments...</p>;
+    if (loading) return <p className="muted">{t('Loading...')}</p>;
 
     return <div className="space-y-5">
         {error && <div role="alert" className="card text-amber-200">{error}</div>}
         {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
 
-        {canEdit && !form && <button className="btn" onClick={() => openForm()}>+ Add InBody assessment</button>}
+        {canEdit && !form && <button className="btn" onClick={() => openForm()}>+ {t('Add InBody assessment')}</button>}
         {editor}
 
         {canEdit && latest && !form && <InbodyInsights clientId={clientId} latestAssessmentId={latest.id} />}
 
         {!rows.length && !form && <section className="card">
-            <h2 className="text-xl font-bold">No assessments yet</h2>
-            <p className="muted mt-2">{canEdit ? 'Add the first InBody test to start tracking body composition.' : 'Your coach has not added an InBody assessment yet.'}</p>
+            <h2 className="text-xl font-bold">{t('No assessments yet')}</h2>
+            <p className="muted mt-2">{canEdit ? t('Add the first InBody test to start tracking body composition.') : t('Your coach has not added an InBody assessment yet.')}</p>
         </section>}
 
         {latest && <>
             <section className="space-y-3">
                 <div className="flex flex-wrap items-end justify-between gap-2">
-                    <h2 className="text-lg font-bold">Latest · {fmtDate(latest.measured_on)}</h2>
-                    {rows.length > 1 && <label className="text-sm text-slate-400 flex items-center gap-2">Compare with
+                    <h2 className="text-lg font-bold">{t('Latest')} · {fmtDate(latest.measured_on)}</h2>
+                    {rows.length > 1 && <label className="text-sm text-slate-400 flex items-center gap-2">{t('Compare with')}
                         <select className="!w-auto" value={baseline?.id || ''} onChange={e => setBaselineId(e.target.value)}>
                             {rows.slice(1).map(r => <option key={r.id} value={r.id}>{fmtDate(r.measured_on)}</option>)}
                         </select>
@@ -332,39 +339,39 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                 </div>
                 <div className="grid gap-3 grid-cols-2 lg:grid-cols-3">
                     {FIELD_LIST.filter(f => f.group === 'main').map(f => <div key={f.key} className="card !p-4">
-                        <p className="text-xs text-slate-400">{f.label}</p>
+                        <p className="text-xs text-slate-400">{t(f.label)}</p>
                         <p className="mt-1 text-2xl font-bold">{fmt(latest[f.key], f.key)}</p>
-                        {baseline && <p className="mt-1 text-xs"><Delta from={baseline[f.key]} to={latest[f.key]} metric={f.key} /> <span className="text-slate-500">since {fmtDate(baseline.measured_on, { day: 'numeric', month: 'short' })}</span></p>}
+                        {baseline && <p className="mt-1 text-xs"><Delta from={baseline[f.key]} to={latest[f.key]} metric={f.key} /> <span className="text-slate-500">{t('since {date}', { date: fmtDate(baseline.measured_on, { day: 'numeric', month: 'short' }) })}</span></p>}
                     </div>)}
                 </div>
             </section>
 
             {rows.length > 1 && <section className="card space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-bold">{fieldOf(metric).label} over time</h2>
-                    <select className="!w-auto" value={metric} onChange={e => setMetric(e.target.value as MetricKey)} aria-label="Metric">
-                        {CHART_METRICS.map(k => <option key={k} value={k}>{fieldOf(k).label}</option>)}
+                    <h2 className="text-lg font-bold">{t('{metric} over time', { metric: t(fieldOf(metric).label) })}</h2>
+                    <select className="!w-auto" value={metric} onChange={e => setMetric(e.target.value as MetricKey)} aria-label={t('Metric')}>
+                        {CHART_METRICS.map(k => <option key={k} value={k}>{t(fieldOf(k).label)}</option>)}
                     </select>
                 </div>
                 {chartPoints.length >= 2
                     ? <TrendChart key={metric} points={chartPoints} metric={metric} />
-                    : <p className="muted text-sm">Needs at least two tests with this value.</p>}
+                    : <p className="muted text-sm">{t('Needs at least two tests with this value.')}</p>}
             </section>}
 
             {baseline && <section className="card overflow-x-auto">
-                <h2 className="text-lg font-bold mb-3">Full comparison</h2>
+                <h2 className="text-lg font-bold mb-3">{t('Full comparison')}</h2>
                 <table className="w-full text-sm">
-                    <thead><tr className="text-left text-slate-400">
-                        <th className="py-2 pr-3 font-medium">Metric</th>
-                        <th className="py-2 pr-3 font-medium">{fmtDate(baseline.measured_on)}</th>
-                        <th className="py-2 pr-3 font-medium">{fmtDate(latest.measured_on)}</th>
-                        <th className="py-2 font-medium">Change</th>
+                    <thead><tr className="text-start text-slate-400">
+                        <th className="py-2 pe-3 font-medium">{t('Metric')}</th>
+                        <th className="py-2 pe-3 font-medium">{fmtDate(baseline.measured_on)}</th>
+                        <th className="py-2 pe-3 font-medium">{fmtDate(latest.measured_on)}</th>
+                        <th className="py-2 font-medium">{t('Change')}</th>
                     </tr></thead>
                     <tbody>
                         {FIELD_LIST.filter(f => latest[f.key] !== null || baseline[f.key] !== null).map(f => <tr key={f.key} className="border-t border-slate-800">
-                            <td className="py-2 pr-3 text-slate-300">{f.group === 'segment' ? `Lean · ${f.label}` : f.label}</td>
-                            <td className="py-2 pr-3">{fmt(baseline[f.key], f.key)}</td>
-                            <td className="py-2 pr-3 font-semibold">{fmt(latest[f.key], f.key)}</td>
+                            <td className="py-2 pe-3 text-slate-300">{f.group === 'segment' ? `${t('Lean')} · ${t(f.label)}` : t(f.label)}</td>
+                            <td className="py-2 pe-3">{fmt(baseline[f.key], f.key)}</td>
+                            <td className="py-2 pe-3 font-semibold">{fmt(latest[f.key], f.key)}</td>
                             <td className="py-2"><Delta from={baseline[f.key]} to={latest[f.key]} metric={f.key} /></td>
                         </tr>)}
                     </tbody>
@@ -372,17 +379,17 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             </section>}
 
             <section className="card space-y-2">
-                <h2 className="text-lg font-bold">History</h2>
+                <h2 className="text-lg font-bold">{t('History')}</h2>
                 {rows.map(r => <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3 first-of-type:border-0">
                     <div>
                         <p className="font-semibold">{fmtDate(r.measured_on)}</p>
-                        <p className="text-sm text-slate-400">{fmt(r.weight_kg, 'weight_kg')} · Muscle {fmt(r.skeletal_muscle_kg, 'skeletal_muscle_kg')} · Fat {fmt(r.body_fat_pct, 'body_fat_pct')}</p>
+                        <p className="text-sm text-slate-400">{fmt(r.weight_kg, 'weight_kg')} · {t('Muscle')} {fmt(r.skeletal_muscle_kg, 'skeletal_muscle_kg')} · {t('Fat')} {fmt(r.body_fat_pct, 'body_fat_pct')}</p>
                         {r.notes && <p className="mt-1 text-sm text-slate-300 whitespace-pre-wrap">{r.notes}</p>}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        {r.report_path && <button className="btn2 text-sm" onClick={() => void openSheet(r.report_path!)}>View sheet</button>}
-                        {canEdit && <button className="btn2 text-sm" onClick={() => { openForm(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Edit</button>}
-                        {canEdit && <button className="btn2 text-sm text-red-300" onClick={() => void remove(r)}>Delete</button>}
+                        {r.report_path && <button className="btn2 text-sm" onClick={() => void openSheet(r.report_path!)}>{t('View sheet')}</button>}
+                        {canEdit && <button className="btn2 text-sm" onClick={() => { openForm(r); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{t('Edit')}</button>}
+                        {canEdit && <button className="btn2 text-sm text-red-300" onClick={() => void remove(r)}>{t('Delete')}</button>}
                     </div>
                 </div>)}
             </section>

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { dateKey } from './TrainingCalendar';
+import { useT, type TFunction } from '@/lib/i18n';
 
 type Student = { id: string; full_name: string };
 type Card = {
@@ -19,14 +20,14 @@ function initials(name: string) {
     return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
 
-function daysAgo(iso: string | null) {
-    if (!iso) return 'No workouts yet';
+function daysAgo(iso: string | null, t: TFunction) {
+    if (!iso) return t('No workouts yet');
     const start = new Date(); start.setHours(0, 0, 0, 0);
     const d = new Date(iso); d.setHours(0, 0, 0, 0);
     const diff = Math.round((start.getTime() - d.getTime()) / 86400000);
-    if (diff <= 0) return 'Trained today';
-    if (diff === 1) return 'Last workout yesterday';
-    return `Last workout ${diff} days ago`;
+    if (diff <= 0) return t('Trained today');
+    if (diff === 1) return t('Last workout yesterday');
+    return t('Last workout {count} days ago', { count: diff });
 }
 
 export default function ClientRoster({ students, onOpen, onManage }: {
@@ -34,6 +35,7 @@ export default function ClientRoster({ students, onOpen, onManage }: {
     onOpen: (clientId: string) => void;
     onManage: () => void;
 }) {
+    const { t } = useT();
     const [cards, setCards] = useState<Card[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -68,28 +70,28 @@ export default function ClientRoster({ students, onOpen, onManage }: {
                 const today: Record<string, string[]> = {};
                 for (const row of (planned.data || []) as { client_id: string; workout_days: { title: string } | { title: string }[] | null }[]) {
                     const day = Array.isArray(row.workout_days) ? row.workout_days[0] : row.workout_days;
-                    (today[row.client_id] ||= []).push(day?.title || 'Workout');
+                    (today[row.client_id] ||= []).push(day?.title || t('Workout'));
                 }
                 const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
 
                 if (!active) return;
                 setCards(students.map(s => ({
                     id: s.id,
-                    name: s.full_name || 'Unnamed client',
+                    name: s.full_name || t('Unnamed client'),
                     managed: managed[s.id] || false,
                     lastWorkout: last[s.id] || null,
                     today: today[s.id] || [],
                     trainedToday: Boolean(last[s.id] && Date.parse(last[s.id]) >= todayStart.getTime())
                 })));
             } catch (e) {
-                if (active) setError((e as { message?: string } | null)?.message || 'Unable to load clients');
+                if (active) setError((e as { message?: string } | null)?.message || t('Unable to load clients'));
             } finally {
                 if (active) setLoading(false);
             }
         }
         void load();
         return () => { active = false; };
-    }, [students]);
+    }, [students, t]);
 
     const visible = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -99,33 +101,33 @@ export default function ClientRoster({ students, onOpen, onManage }: {
     }, [cards, search]);
 
     if (!students.length) return <section className="card space-y-3">
-        <h2 className="text-xl font-bold">No clients yet</h2>
-        <p className="muted">Invite a client or add an in-person client to get started.</p>
-        <button className="btn" onClick={onManage}>Go to Clients & Invites</button>
+        <h2 className="text-xl font-bold">{t('No clients yet')}</h2>
+        <p className="muted">{t('Invite a client or add an in-person client to get started.')}</p>
+        <button className="btn" onClick={onManage}>{t('Go to Clients & Invites')}</button>
     </section>;
 
     return <section className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-            <input className="!w-auto flex-1 min-w-[200px]" placeholder="Search client..." value={search} onChange={e => setSearch(e.target.value)} />
-            <button className="btn2" onClick={onManage}>+ Add client</button>
+            <input className="!w-auto flex-1 min-w-[200px]" placeholder={t('Search client...')} value={search} onChange={e => setSearch(e.target.value)} />
+            <button className="btn2" onClick={onManage}>+ {t('Add client')}</button>
         </div>
         {error && <p className="text-sm text-amber-200">{error}</p>}
-        {loading && <p className="muted text-sm">Loading clients...</p>}
+        {loading && <p className="muted text-sm">{t('Loading...')}</p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map(c => <button key={c.id} onClick={() => onOpen(c.id)}
-                className="card text-left transition-colors hover:border-teal-400/60 focus:border-teal-400 flex items-center gap-4">
+                className="card text-start transition-colors hover:border-teal-400/60 focus:border-teal-400 flex items-center gap-4">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-lg font-bold text-teal-300">{initials(c.name)}</span>
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-lg font-bold">{c.name}</span>
-                    <span className="block text-xs text-slate-400">{c.managed ? 'In-person' : 'App account'} · {daysAgo(c.lastWorkout)}</span>
+                    <span className="block text-xs text-slate-400">{c.managed ? t('In-person') : t('App account')} · {daysAgo(c.lastWorkout, t)}</span>
                     {c.trainedToday
-                        ? <span className="mt-1 block text-xs font-semibold text-emerald-300">✓ Done today</span>
+                        ? <span className="mt-1 block text-xs font-semibold text-emerald-300">✓ {t('Done today')}</span>
                         : c.today.length
-                            ? <span className="mt-1 block truncate text-xs font-semibold text-amber-300">Today: {c.today.join(', ')}</span>
-                            : <span className="mt-1 block text-xs text-slate-500">Nothing planned today</span>}
+                            ? <span className="mt-1 block truncate text-xs font-semibold text-amber-300">{t('Today')}: {c.today.join(', ')}</span>
+                            : <span className="mt-1 block text-xs text-slate-500">{t('Nothing planned today')}</span>}
                 </span>
             </button>)}
         </div>
-        {!loading && !visible.length && <p className="muted text-sm">No client matches “{search}”.</p>}
+        {!loading && !visible.length && <p className="muted text-sm">{t('No client matches "{search}".', { search })}</p>}
     </section>;
 }

@@ -15,6 +15,7 @@ import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
 import BodyAssessments from './BodyAssessments';
+import { useT, LanguageSwitcher } from '@/lib/i18n';
 
 const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Notes'] as const;
 type HubTab = typeof HUB_TABS[number];
@@ -27,6 +28,7 @@ type Note = { id: string; content: string; visibility: string; author_id: string
 
 export default function Dashboard({ expected }: { expected: Role }) {
     const router = useRouter();
+    const { t, locale } = useT();
     const [profile, setProfile] = useState<Profile | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -120,8 +122,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     async function signOut() { await supabase().auth.signOut(); router.replace('/login'); }
 
-    if (loading) return <main className="p-8">Loading secure dashboard...</main>;
-    if (!profile) return <main className="p-8">{error || 'Redirecting...'}</main>;
+    if (loading) return <main className="p-8">{t('Loading...')}</main>;
+    if (!profile) return <main className="p-8">{error || t('Redirecting...')}</main>;
 
     const isTrainer = expected === 'trainer';
     const go = (id: string) => { setTab(id); setMenuOpen(false); window.scrollTo({ top: 0 }); };
@@ -178,18 +180,19 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const clientPages = ['Train Client', 'Calendar', 'Programs', 'Analytics', 'InBody', 'Notes', 'Client Hub'];
     const needsClient = isTrainer && clientPages.includes(tab);
     const current = tab === 'Client Hub'
-        ? { id: 'Client Hub', label: clientName || 'Client', icon: 'clients' }
+        ? { id: 'Client Hub', label: clientName || t('Client'), icon: 'clients' }
         : nav.flatMap(g => g.items).find(i => i.id === tab);
+    const hubLabel = (h: HubTab) => h === 'Session' ? `▶ ${t('Session')}` : h === 'InBody' ? 'InBody' : t(h);
     const navActive = tab === 'Client Hub' ? 'My Clients' : tab;
 
     const clientPicker = isTrainer && (
         <div className="rounded-xl border border-slate-700 bg-slate-900 p-3">
-            <label className="label">Current client</label>
+            <label className="label">{t('Current client')}</label>
             {students.length
                 ? <select value={clientId} onChange={e => { setStartTarget(null); setClientId(e.target.value); }}>
-                    {students.map(s => <option key={s.id} value={s.id}>{s.full_name || 'Unnamed client'}</option>)}
+                    {students.map(s => <option key={s.id} value={s.id}>{s.full_name || t('Unnamed client')}</option>)}
                 </select>
-                : <button className="text-sm text-teal-400 underline" onClick={() => go('Clients')}>Add your first client</button>}
+                : <button className="text-sm text-teal-400 underline" onClick={() => go('Clients')}>{t('Add your first client')}</button>}
         </div>
     );
 
@@ -198,32 +201,33 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <img src="/icons/icon-192.png" alt="" className="h-10 w-10 rounded-xl" />
             <div>
                 <p className="text-mint text-xs font-bold tracking-widest">HC PERFORMANCE</p>
-                <p className="text-xs text-slate-400">{isTrainer ? 'Coach' : 'Athlete'}</p>
+                <p className="text-xs text-slate-400">{isTrainer ? t('Coach') : t('Athlete')}</p>
             </div>
         </div>
         {clientPicker}
         <nav className="space-y-5">
             {nav.map(g => <div key={g.group}>
-                <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{g.group}</p>
+                <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{t(g.group)}</p>
                 {g.items.map(item => <button key={item.id} onClick={() => go(item.id)} aria-current={navActive === item.id ? 'page' : undefined}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${navActive === item.id ? 'bg-teal-400/15 text-teal-300 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
-                    <NavIcon name={item.icon} />{item.label}
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors ${navActive === item.id ? 'bg-teal-400/15 text-teal-300 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
+                    <NavIcon name={item.icon} />{t(item.label)}
                 </button>)}
             </div>)}
         </nav>
-        <div className="mt-auto border-t border-slate-800 pt-4">
+        <div className="mt-auto border-t border-slate-800 pt-4 space-y-2">
+            <LanguageSwitcher className="px-3" />
             <p className="truncate px-3 text-sm text-slate-300">{profile.full_name}</p>
-            <button onClick={signOut} className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-400 hover:bg-slate-800">
-                <NavIcon name="signout" />Sign out
+            <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm text-slate-400 hover:bg-slate-800">
+                <NavIcon name="signout" />{t('Sign out')}
             </button>
         </div>
     </div>;
 
     const hour = new Date().getHours();
-    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
     const pageTitle = tab === 'Overview'
-        ? `${greeting}, ${profile.full_name.split(' ')[0] || (isTrainer ? 'coach' : 'athlete')}`
-        : current?.label || tab;
+        ? `${greeting}, ${profile.full_name.split(' ')[0] || (isTrainer ? t('Coach') : t('Athlete'))}`
+        : tab === 'Client Hub' ? current?.label || '' : t(current?.label || tab);
 
     // ---- Views for the selected client (shared by the menu pages and the client hub) ----
     const calendarView = <TrainingCalendar
@@ -245,33 +249,33 @@ export default function Dashboard({ expected }: { expected: Role }) {
             initialDayId={startTarget?.dayId}
         />
         : <section className="card space-y-3">
-            <h2 className="text-xl font-bold">No program for this client</h2>
-            <p className="muted">Assign a program first.</p>
+            <h2 className="text-xl font-bold">{t('No program for this client')}</h2>
+            <p className="muted">{t('Assign a program first.')}</p>
             <div className="flex flex-wrap gap-2">
-                <button className="btn" onClick={() => go('Workout Library')}>Open Workout Library</button>
-                <button className="btn2" onClick={() => tab === 'Client Hub' ? setHubTab('Program') : go('Programs')}>Build a program</button>
+                <button className="btn" onClick={() => go('Workout Library')}>{t('Open Workout Library')}</button>
+                <button className="btn2" onClick={() => tab === 'Client Hub' ? setHubTab('Program') : go('Programs')}>{t('Build a program')}</button>
             </div>
         </section>;
 
     const programsView = <section className="card space-y-4">
         {isTrainer && <div className="grid md:grid-cols-[1fr_auto] gap-3 items-end">
-            <div><label className="label">New program for {clientName || 'this client'}</label><input placeholder="Program name" value={programName} onChange={e => setProgramName(e.target.value)} /></div>
-            <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>Create program</button>
+            <div><label className="label">{t('New program for {name}', { name: clientName || t('this client') })}</label><input placeholder={t('Program name')} value={programName} onChange={e => setProgramName(e.target.value)} /></div>
+            <button className="btn" onClick={createProgram} disabled={!clientId || !programName.trim()}>{t('Create program')}</button>
         </div>}
-        {!clientPrograms.length && <p className="muted">No programs assigned.{isTrainer && ' Create one above or use the Workout Library.'}</p>}
+        {!clientPrograms.length && <p className="muted">{t('No programs assigned.')}{isTrainer && ` ${t('Create one above or use the Workout Library.')}`}</p>}
         <WorkoutBuilder trainer={isTrainer} programs={programs} clientId={clientId} exercises={exercises} />
     </section>;
 
     const noteForm = (compact: boolean) => <div className="space-y-3">
-        <textarea placeholder={isTrainer ? (compact ? 'Quick note during the session...' : 'Write feedback or coaching guidance...') : 'Write a message or update for your coach...'}
+        <textarea placeholder={isTrainer ? (compact ? t('Quick note during the session...') : t('Write feedback or coaching guidance...')) : t('Write a message or update for your coach...')}
             value={note} onChange={e => setNote(e.target.value)} maxLength={5000} rows={compact ? 3 : undefined} />
-        {isTrainer && <label className="flex gap-2 items-center text-sm"><input className="!w-auto" type="checkbox" checked={privateNote} onChange={e => setPrivateNote(e.target.checked)} />Private coach note (only you can see it)</label>}
-        <button className="btn" onClick={saveNote} disabled={!clientId || !note.trim()}>Save note</button>
+        {isTrainer && <label className="flex gap-2 items-center text-sm"><input className="!w-auto" type="checkbox" checked={privateNote} onChange={e => setPrivateNote(e.target.checked)} />{t('Private coach note (only you can see it)')}</label>}
+        <button className="btn" onClick={saveNote} disabled={!clientId || !note.trim()}>{t('Save note')}</button>
     </div>;
     const noteList = (limit?: number) => <>
-        {!notes.length && <p className="muted text-sm">No notes yet.</p>}
+        {!notes.length && <p className="muted text-sm">{t('No notes yet.')}</p>}
         {notes.slice(0, limit ?? notes.length).map(n => <div key={n.id} className="bg-slate-800 rounded-xl p-3">
-            <p className="text-xs text-mint">{n.visibility === 'coach_private' ? 'Private coach note' : 'Shared'} • {new Date(n.created_at).toLocaleDateString()}</p>
+            <p className="text-xs text-mint">{n.visibility === 'coach_private' ? t('Private coach note') : t('Shared')} • {new Date(n.created_at).toLocaleDateString(locale)}</p>
             <p className="mt-2 whitespace-pre-wrap">{n.content}</p>
         </div>)}
     </>;
@@ -288,11 +292,11 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const hubView = <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
-            <button className="btn2 text-sm" onClick={() => go('My Clients')}>← All clients</button>
+            <button className="btn2 text-sm" onClick={() => go('My Clients')}><span className="inline-block rtl:rotate-180">←</span> {t('All clients')}</button>
             <div className="flex flex-wrap gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
-                {HUB_TABS.map(t => <button key={t} onClick={() => setHubTab(t)} aria-pressed={hubTab === t}
-                    className={`rounded-lg px-3 py-1.5 text-sm ${hubTab === t ? 'bg-teal-400/20 text-teal-200 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
-                    {t === 'Session' ? '▶ Session' : t}
+                {HUB_TABS.map(h => <button key={h} onClick={() => setHubTab(h)} aria-pressed={hubTab === h}
+                    className={`rounded-lg px-3 py-1.5 text-sm ${hubTab === h ? 'bg-teal-400/20 text-teal-200 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>
+                    {hubLabel(h)}
                 </button>)}
             </div>
         </div>
@@ -303,10 +307,10 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {trainView}
             </div>
             <aside className="card space-y-3 lg:sticky lg:top-4">
-                <p className="text-xs font-semibold tracking-widest text-teal-400">SESSION NOTES</p>
+                <p className="text-xs font-semibold tracking-widest text-teal-400">{t('SESSION NOTES')}</p>
                 {noteForm(true)}
                 <div className="space-y-2 max-h-[50vh] overflow-y-auto">{noteList(4)}</div>
-                {notes.length > 4 && <button className="text-sm text-teal-400 underline" onClick={() => setHubTab('Notes')}>See all notes</button>}
+                {notes.length > 4 && <button className="text-sm text-teal-400 underline" onClick={() => setHubTab('Notes')}>{t('See all notes')}</button>}
             </aside>
         </div>}
         {hubTab === 'Calendar' && calendarView}
@@ -317,26 +321,26 @@ export default function Dashboard({ expected }: { expected: Role }) {
     </div>;
 
     const noClient = <section className="card space-y-3">
-        <h2 className="text-xl font-bold">No clients yet</h2>
-        <p className="muted">Invite a client or add an in-person client to get started.</p>
-        <button className="btn" onClick={() => go('Clients')}>Go to Clients & Invites</button>
+        <h2 className="text-xl font-bold">{t('No clients yet')}</h2>
+        <p className="muted">{t('Invite a client or add an in-person client to get started.')}</p>
+        <button className="btn" onClick={() => go('Clients')}>{t('Go to Clients & Invites')}</button>
     </section>;
 
     return <div className="min-h-screen md:flex">
-        <aside className="hidden md:block w-64 shrink-0 border-r border-slate-800 bg-[#0e1621] p-4 h-screen sticky top-0 overflow-y-auto">{sidebar}</aside>
+        <aside className="hidden md:block w-64 shrink-0 border-e border-slate-800 bg-[#0e1621] p-4 h-screen sticky top-0 overflow-y-auto">{sidebar}</aside>
 
         <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800 bg-[#0b1119]/95 px-4 py-3 backdrop-blur">
-            <button className="flex items-center gap-2" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+            <button className="flex items-center gap-2" onClick={() => setMenuOpen(true)} aria-label={t('Open menu')}>
                 <NavIcon name="menu" className="h-6 w-6" />
-                <span className="font-semibold">{current?.label || 'Menu'}</span>
+                <span className="font-semibold">{current ? (tab === 'Client Hub' ? current.label : t(current.label)) : t('Menu')}</span>
             </button>
             {isTrainer && clientName && <span className="truncate text-xs text-teal-300">{clientName}</span>}
         </header>
 
         {menuOpen && <div className="md:hidden fixed inset-0 z-50">
             <div className="absolute inset-0 bg-black/60" onClick={() => setMenuOpen(false)} />
-            <aside className="absolute left-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-[#0e1621] p-4">
-                <button className="mb-3 ml-auto flex text-slate-400" onClick={() => setMenuOpen(false)} aria-label="Close menu"><NavIcon name="close" className="h-6 w-6" /></button>
+            <aside className="absolute start-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-[#0e1621] p-4">
+                <button className="mb-3 ms-auto flex text-slate-400" onClick={() => setMenuOpen(false)} aria-label={t('Close menu')}><NavIcon name="close" className="h-6 w-6" /></button>
                 {sidebar}
             </aside>
         </div>}
@@ -346,13 +350,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
                         <h1 className="text-2xl md:text-3xl font-bold">{pageTitle}</h1>
-                        {needsClient && tab !== 'Client Hub' && clientName && <p className="text-sm text-slate-400 mt-1">Client: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
+                        {needsClient && tab !== 'Client Hub' && clientName && <p className="text-sm text-slate-400 mt-1">{t('Client')}: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
                     </div>
                 </div>
 
                 <InstallPrompt />
 
-                {error && <div role="status" className="card text-amber-200">{error}<button className="ml-3 underline" onClick={() => setError('')}>Dismiss</button></div>}
+                {error && <div role="status" className="card text-amber-200">{error}<button className="ms-3 underline" onClick={() => setError('')}>{t('Dismiss')}</button></div>}
 
                 {needsClient && !clientId ? noClient : <>
 
@@ -362,9 +366,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         <TodayWorkout clientId={profile.id} onStart={startWorkout} onOpenCalendar={() => go('Calendar')} />
                         <div className="grid md:grid-cols-3 gap-4">
-                            <button className="card text-left" onClick={() => go('Workout Log')}><h2 className="text-xl font-bold">Start training</h2><p className="muted mt-3">Open your workout and log every set.</p></button>
-                            <button className="card text-left" onClick={() => go('Analytics')}><h2 className="text-xl font-bold">My progress</h2><p className="muted mt-3">Volume, records and workout history.</p></button>
-                            <button className="card text-left" onClick={() => go('Notes')}><h2 className="text-xl font-bold">Coach notes</h2><p className="muted mt-3">Feedback and guidance from your coach.</p></button>
+                            <button className="card text-start" onClick={() => go('Workout Log')}><h2 className="text-xl font-bold">{t('Start training')}</h2><p className="muted mt-3">{t('Open your workout and log every set.')}</p></button>
+                            <button className="card text-start" onClick={() => go('Analytics')}><h2 className="text-xl font-bold">{t('My Progress')}</h2><p className="muted mt-3">{t('Volume, records and workout history.')}</p></button>
+                            <button className="card text-start" onClick={() => go('Notes')}><h2 className="text-xl font-bold">{t('Coach Notes')}</h2><p className="muted mt-3">{t('Feedback and guidance from your coach.')}</p></button>
                         </div>
                     </div>)}
 
@@ -400,7 +404,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         initialProgramId={startTarget?.programId}
                         initialDayId={startTarget?.dayId}
                     />
-                    : <section className="card"><h2 className="text-xl font-bold">No program yet</h2><p className="muted mt-2">Your coach has not assigned a training program yet.</p></section>)}
+                    : <section className="card"><h2 className="text-xl font-bold">{t('No program yet')}</h2><p className="muted mt-2">{t('Your coach has not assigned a training program yet.')}</p></section>)}
 
                 {tab === 'Notes' && notesView}
 

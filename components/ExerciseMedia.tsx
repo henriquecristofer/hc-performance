@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 
 type Media = {
     id: string;
@@ -35,6 +36,7 @@ function isDirectVideo(item: Media) {
 
 /** A short demo clip that plays on a loop, muted, like a GIF. Tap to pause; ⛶ for full screen. */
 function LoopVideo({ src }: { src: string }) {
+    const { t } = useT();
     const ref = useRef<HTMLVideoElement>(null);
     const [paused, setPaused] = useState(false);
 
@@ -52,10 +54,10 @@ function LoopVideo({ src }: { src: string }) {
 
     return <div className="relative overflow-hidden rounded-xl bg-black">
         <video ref={ref} src={src} autoPlay muted loop playsInline preload="metadata"
-            onClick={toggle} className="mx-auto max-h-72 w-full cursor-pointer object-contain" aria-label="Exercise demonstration video" />
+            onClick={toggle} className="mx-auto max-h-72 w-full cursor-pointer object-contain" aria-label={t('Exercise demonstration')} />
         {paused && <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-4xl text-white/80">▶</span>}
-        <button type="button" onClick={fullscreen} aria-label="Full screen"
-            className="absolute bottom-2 right-2 rounded-lg bg-black/60 px-2 py-1 text-sm text-white">⛶</button>
+        <button type="button" onClick={fullscreen} aria-label={t('Full screen')}
+            className="absolute bottom-2 end-2 rounded-lg bg-black/60 px-2 py-1 text-sm text-white">⛶</button>
     </div>;
 }
 
@@ -66,6 +68,7 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
     /** Coach can add a clip straight from the tablet. */
     canUpload?: boolean;
 }) {
+    const { t } = useT();
     const box = useRef<HTMLDivElement>(null);
     const [media, setMedia] = useState<Media[]>([]);
     const [index, setIndex] = useState(0);
@@ -112,13 +115,13 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
 
     async function upload(file: File) {
         setMessage('');
-        if (![...VIDEO_TYPES, ...IMAGE_TYPES].includes(file.type)) { setMessage('Use an MP4/MOV video or a JPG/PNG image.'); return; }
-        if (file.size > MAX_BYTES) { setMessage('File is larger than 50 MB. Record a shorter clip (5-15 seconds is ideal).'); return; }
+        if (![...VIDEO_TYPES, ...IMAGE_TYPES].includes(file.type)) { setMessage(t('Use an MP4/MOV video or a JPG/PNG image.')); return; }
+        if (file.size > MAX_BYTES) { setMessage(t('File is larger than 50 MB. Record a shorter clip (5-15 seconds is ideal).')); return; }
         setUploading(true);
         try {
             const db = supabase();
             const { data: { user } } = await db.auth.getUser();
-            if (!user) throw new Error('Sign in again.');
+            if (!user) throw new Error(t('Sign in again.'));
             const ext = (file.name.split('.').pop() || (file.type.startsWith('video/') ? 'mp4' : 'jpg')).toLowerCase().replace(/[^a-z0-9]/g, '');
             const path = `${user.id}/${exerciseId}/${crypto.randomUUID()}.${ext}`;
             const up = await db.storage.from('exercise-media').upload(path, file, { contentType: file.type, upsert: false });
@@ -134,7 +137,7 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
             setReload(r => r + 1);
             setOpen(true);
         } catch (e) {
-            setMessage((e as { message?: string } | null)?.message || 'Upload failed.');
+            setMessage((e as { message?: string } | null)?.message || t('Upload failed.'));
         } finally {
             setUploading(false);
         }
@@ -146,28 +149,28 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
     function render(m: Media) {
         const embed = m.external_url ? youtubeEmbed(m.external_url) : null;
         const src = m.url || (m.external_url && /^https:\/\//i.test(m.external_url) ? m.external_url : '');
-        if (embed) return <iframe src={embed} title="Exercise demonstration" className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />;
+        if (embed) return <iframe src={embed} title={t('Exercise demonstration')} className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />;
         if (src && isDirectVideo(m)) return <LoopVideo key={src} src={src} />;
-        if (src && m.kind === 'image') return <img src={src} alt="Exercise demonstration" className="mx-auto max-h-72 w-full rounded-xl bg-black object-contain" />;
-        if (src) return <a href={src} target="_blank" rel="noopener noreferrer" className="text-sm text-teal-400 underline">Open demonstration</a>;
-        return <p className="text-xs text-slate-400">Media unavailable</p>;
+        if (src && m.kind === 'image') return <img src={src} alt={t('Exercise demonstration')} className="mx-auto max-h-72 w-full rounded-xl bg-black object-contain" />;
+        if (src) return <a href={src} target="_blank" rel="noopener noreferrer" className="text-sm text-teal-400 underline">{t('Open demonstration')}</a>;
+        return <p className="text-xs text-slate-400">{t('Media unavailable')}</p>;
     }
 
     const uploadButton = canUpload && <label className={`inline-flex cursor-pointer items-center gap-1 text-sm text-teal-300 underline ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
-        {uploading ? 'Uploading...' : media.length ? '+ Add another clip' : '🎥 Add demo video'}
+        {uploading ? t('Uploading...') : media.length ? `+ ${t('Add another clip')}` : `🎥 ${t('Add demo video')}`}
         <input type="file" accept="video/*,image/*" className="sr-only" disabled={uploading}
             onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
     </label>;
 
     return <div ref={box} className="space-y-2">
         {media.length > 0 && !inline && <button type="button" className="btn2 text-sm" onClick={() => setOpen(o => !o)}>
-            {open ? 'Hide demonstration' : 'Watch demonstration'}
+            {open ? t('Hide demonstration') : t('Watch demonstration')}
         </button>}
         {show && item && render(item)}
         {show && media.length > 1 && <div className="flex flex-wrap items-center gap-2">
             {media.map((m, i) => <button key={m.id} type="button" onClick={() => setIndex(i)}
                 className={`rounded-lg px-2.5 py-1 text-xs ${i === index ? 'bg-teal-400/20 text-teal-200' : 'bg-slate-700 text-slate-300'}`}>
-                {isDirectVideo(m) || youtubeEmbed(m.external_url || '') ? 'Video' : 'Image'} {i + 1}
+                {isDirectVideo(m) || youtubeEmbed(m.external_url || '') ? t('Video') : t('Image')} {i + 1}
             </button>)}
         </div>}
         {uploadButton}

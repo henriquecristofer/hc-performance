@@ -223,7 +223,7 @@ export default function ClientManager({
                     <div key={l.client_id} className="flex flex-wrap justify-between items-center gap-2 py-3 border-b border-slate-700 last:border-0">
                         <div>
                             {l.status === 'active'
-                                ? <button className="font-semibold hover:text-mint text-left" onClick={() => onOpenClient(l.client_id)}>{l.full_name}</button>
+                                ? <button className="font-semibold hover:text-mint text-start" onClick={() => onOpenClient(l.client_id)}>{l.full_name}</button>
                                 : <p className="font-semibold text-slate-500">{l.full_name}</p>}
                             <p className={`text-xs ${l.status === 'active' ? 'text-teal-400' : 'text-slate-500'}`}>
                                 {l.status === 'active' ? 'Active' : 'Inactive'} · {l.is_managed ? 'In-person (no account)' : 'App account'}

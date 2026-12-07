@@ -440,7 +440,7 @@ export default function WorkoutLibrary({
             <div className="grid md:grid-cols-2 gap-3">
                 {visible.map(t => (
                     <button key={t.id} type="button" onClick={() => open(t)}
-                        className="text-left bg-slate-800 rounded-xl p-4 border border-slate-700 hover:border-teal-400 transition-colors space-y-2">
+                        className="text-start bg-slate-800 rounded-xl p-4 border border-slate-700 hover:border-teal-400 transition-colors space-y-2">
                         <p className="font-bold text-lg">{t.name}</p>
                         <div className="flex flex-wrap gap-2 text-xs">
                             <span className="rounded-full bg-teal-500/15 text-teal-300 px-2 py-1">{t.goal}</span>

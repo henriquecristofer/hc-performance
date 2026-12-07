@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useT } from '@/lib/i18n';
 
 type Program = { id: string; name: string };
 
@@ -19,7 +20,11 @@ type SessionRow = { id: string; name: string | null; workout_day_id: string | nu
 
 type Status = 'done' | 'missed' | 'today' | 'upcoming';
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Short weekday names, Monday first, in the user's language. */
+function weekdayNames(locale: string) {
+    // 1 Jan 2024 was a Monday.
+    return Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }));
+}
 
 /** Local calendar date as YYYY-MM-DD (not UTC). */
 export function dateKey(date: Date) {
@@ -68,6 +73,8 @@ export default function TrainingCalendar({
     programs: Program[];
     onStart?: (programId: string, dayId: string) => void;
 }) {
+    const { t, locale } = useT();
+    const WEEKDAYS = weekdayNames(locale);
     const todayKey = dateKey(new Date());
     const [month, setMonth] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); });
     const [entries, setEntries] = useState<Entry[]>([]);
@@ -172,7 +179,7 @@ export default function TrainingCalendar({
             if (success) setMessage(success);
             setRefresh(n => n + 1);
         } catch (error) {
-            setMessage((error as { message?: string } | null)?.message || 'Something went wrong.');
+            setMessage((error as { message?: string } | null)?.message || t('Something went wrong'));
         } finally {
             setBusy(false);
         }
@@ -191,7 +198,7 @@ export default function TrainingCalendar({
         const start = fromKey(planStart);
         setMonth(new Date(start.getFullYear(), start.getMonth(), 1));
         setSelected(planStart);
-        setMessage(`${data} workouts scheduled.`);
+        setMessage(t('{count} workouts scheduled.', { count: Number(data) }));
     });
 
     const addOne = () => run(async () => {
@@ -202,7 +209,7 @@ export default function TrainingCalendar({
             scheduled_date: selected
         });
         if (error) throw error;
-    }, 'Workout added.');
+    }, t('Workout added.'));
 
     const remove = (entry: Entry) => run(async () => {
         const { error } = await supabase().from('scheduled_workouts').delete().eq('id', entry.id);
@@ -210,16 +217,16 @@ export default function TrainingCalendar({
     });
 
     const clearFuture = () => run(async () => {
-        if (!window.confirm('Remove all planned workouts from the selected day onwards for this client?')) return;
+        if (!window.confirm(t('Remove all planned workouts from the selected day onwards for this client?'))) return;
         const { error } = await supabase().from('scheduled_workouts').delete().eq('client_id', clientId).gte('scheduled_date', selected);
         if (error) throw error;
-    }, 'Planned workouts removed.');
+    }, t('Planned workouts removed.'));
 
     const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
     const selectedEntries = byDate.get(selected) || [];
     const selectedSessions = sessionsByDate.get(selected) || [];
-    const monthLabel = month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    const selectedLabel = fromKey(selected).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+    const monthLabel = month.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+    const selectedLabel = fromKey(selected).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return (
         <section className="space-y-4">
@@ -227,33 +234,33 @@ export default function TrainingCalendar({
                 <div className="flex flex-wrap justify-between items-center gap-3">
                     <div>
                         <p className="text-xs text-teal-400 font-semibold tracking-widest">HC PERFORMANCE</p>
-                        <h2 className="text-2xl font-bold">Training Calendar</h2>
+                        <h2 className="text-2xl font-bold">{t('Training Calendar')}</h2>
                         {pastPlanned.length > 0 && (
-                            <p className="text-sm text-slate-400">This month: {pastDone} of {pastPlanned.length} planned workouts completed so far</p>
+                            <p className="text-sm text-slate-400">{t('This month: {done} of {total} planned workouts completed so far', { done: pastDone, total: pastPlanned.length })}</p>
                         )}
                     </div>
                     {isTrainer && <button className="btn" disabled={!programs.length} onClick={() => setShowPlanner(v => !v)}>
-                        {showPlanner ? 'Close planner' : 'Schedule program'}
+                        {showPlanner ? t('Close planner') : t('Schedule program')}
                     </button>}
                 </div>
 
-                {isTrainer && !programs.length && <p className="muted text-sm">This client has no program yet. Create one in Workout Library or Programs first.</p>}
+                {isTrainer && !programs.length && <p className="muted text-sm">{t('This client has no program yet. Create one in Workout Library or Programs first.')}</p>}
 
                 {isTrainer && showPlanner && (
                     <div className="rounded-xl border border-teal-500/40 bg-slate-900 p-4 space-y-3">
-                        <p className="text-sm text-slate-300">The program days are placed in order on the selected weekdays and repeat until the end date.</p>
+                        <p className="text-sm text-slate-300">{t('The program days are placed in order on the selected weekdays and repeat until the end date.')}</p>
                         <div className="grid md:grid-cols-3 gap-3">
-                            <div><label className="label">Program</label>
+                            <div><label className="label">{t('Program')}</label>
                                 <select value={planProgram} onChange={e => setPlanProgram(e.target.value)}>
                                     {programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                                 </select></div>
-                            <div><label className="label">Start date</label>
+                            <div><label className="label">{t('Start date')}</label>
                                 <input type="date" value={planStart} onChange={e => setPlanStart(e.target.value)} /></div>
-                            <div><label className="label">Weeks</label>
+                            <div><label className="label">{t('Weeks')}</label>
                                 <input type="number" min="1" max="52" value={planWeeks} onChange={e => setPlanWeeks(Number(e.target.value))} /></div>
                         </div>
                         <div>
-                            <label className="label">Training days</label>
+                            <label className="label">{t('Training days')}</label>
                             <div className="grid grid-cols-7 gap-1">
                                 {WEEKDAYS.map((label, i) => {
                                     const value = i + 1;
@@ -270,10 +277,10 @@ export default function TrainingCalendar({
                         </div>
                         <label className="flex gap-2 items-center text-sm">
                             <input className="!w-auto" type="checkbox" checked={planReplace} onChange={e => setPlanReplace(e.target.checked)} />
-                            Replace this program&apos;s planned workouts from the start date
+                            {t("Replace this program's planned workouts from the start date")}
                         </label>
                         <button className="btn w-full" disabled={busy || !planProgram || !planStart || !planWeekdays.length || planWeeks < 1 || planWeeks > 52} onClick={schedule}>
-                            {busy ? 'Scheduling...' : `Schedule ${planWeeks} week${planWeeks === 1 ? '' : 's'}`}
+                            {busy ? t('Scheduling...') : planWeeks === 1 ? t('Schedule 1 week') : t('Schedule {count} weeks', { count: planWeeks })}
                         </button>
                     </div>
                 )}
@@ -281,12 +288,12 @@ export default function TrainingCalendar({
                 {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
 
                 <div className="flex items-center justify-between">
-                    <button className="btn2" aria-label="Previous month" onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}>‹</button>
+                    <button className="btn2" aria-label={t('Previous month')} onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() - 1, 1))}><span className="inline-block rtl:rotate-180">‹</span></button>
                     <div className="text-center">
                         <p className="font-bold text-lg">{monthLabel}</p>
-                        <button className="text-xs text-teal-400 underline" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(todayKey); }}>Today</button>
+                        <button className="text-xs text-teal-400 underline" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(todayKey); }}>{t('Today')}</button>
                     </div>
-                    <button className="btn2" aria-label="Next month" onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}>›</button>
+                    <button className="btn2" aria-label={t('Next month')} onClick={() => setMonth(m => new Date(m.getFullYear(), m.getMonth() + 1, 1))}><span className="inline-block rtl:rotate-180">›</span></button>
                 </div>
 
                 <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400">
@@ -300,18 +307,18 @@ export default function TrainingCalendar({
                         const extra = !list.length && doneDates.has(key);
                         return (
                             <button key={key} type="button" onClick={() => setSelected(key)}
-                                className={`min-h-[64px] md:min-h-[86px] rounded-lg border p-1 text-left align-top transition-colors
+                                className={`min-h-[64px] md:min-h-[86px] rounded-lg border p-1 text-start align-top transition-colors
                                     ${selected === key ? 'border-teal-400' : 'border-slate-700'}
                                     ${inMonth ? 'bg-slate-800' : 'bg-slate-900 opacity-50'}`}>
                                 <span className={`text-xs ${key === todayKey ? 'rounded-full bg-teal-400 text-slate-950 px-1.5 font-bold' : 'text-slate-400'}`}>{day.getDate()}</span>
                                 <div className="mt-1 space-y-0.5">
                                     {list.slice(0, 2).map(e => (
                                         <div key={e.id} className={`truncate rounded border px-1 text-[10px] md:text-xs ${STATUS_STYLE[statusOf(e, doneDates, todayKey)]}`}>
-                                            {e.workout_days?.title || 'Workout'}
+                                            {e.workout_days?.title || t('Workout')}
                                         </div>
                                     ))}
                                     {list.length > 2 && <div className="text-[10px] text-slate-400">+{list.length - 2}</div>}
-                                    {extra && <div className="truncate rounded border px-1 text-[10px] md:text-xs bg-green-500/20 text-green-300 border-green-500/40">✓ Trained</div>}
+                                    {extra && <div className="truncate rounded border px-1 text-[10px] md:text-xs bg-green-500/20 text-green-300 border-green-500/40">✓ {t('Trained')}</div>}
                                 </div>
                             </button>
                         );
@@ -320,38 +327,38 @@ export default function TrainingCalendar({
 
                 <div className="flex flex-wrap gap-3 text-xs text-slate-400">
                     {(['upcoming', 'today', 'done', 'missed'] as Status[]).map(s => (
-                        <span key={s} className="flex items-center gap-1"><span className={`inline-block h-3 w-3 rounded border ${STATUS_STYLE[s]}`} />{STATUS_LABEL[s]}</span>
+                        <span key={s} className="flex items-center gap-1"><span className={`inline-block h-3 w-3 rounded border ${STATUS_STYLE[s]}`} />{t(STATUS_LABEL[s])}</span>
                     ))}
                 </div>
             </div>
 
             <div className="card space-y-3">
                 <h3 className="text-lg font-bold">{selectedLabel}</h3>
-                {!selectedEntries.length && !selectedSessions.length && <p className="muted text-sm">No workout planned for this day.</p>}
+                {!selectedEntries.length && !selectedSessions.length && <p className="muted text-sm">{t('No workout planned for this day.')}</p>}
                 {selectedEntries.map(e => {
                     const status = statusOf(e, doneDates, todayKey);
                     return (
                         <div key={e.id} className="bg-slate-800 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
                             <div>
-                                <p className="font-semibold">{e.workout_days?.title || 'Workout'}</p>
-                                <p className="text-xs text-slate-400">{e.programs?.name || 'Program'} · <span className={status === 'missed' ? 'text-amber-300' : status === 'done' ? 'text-green-300' : 'text-teal-300'}>{STATUS_LABEL[status]}</span></p>
+                                <p className="font-semibold">{e.workout_days?.title || t('Workout')}</p>
+                                <p className="text-xs text-slate-400">{e.programs?.name || t('Program')} · <span className={status === 'missed' ? 'text-amber-300' : status === 'done' ? 'text-green-300' : 'text-teal-300'}>{t(STATUS_LABEL[status])}</span></p>
                             </div>
                             <div className="flex gap-2">
                                 {onStart && status !== 'done' && e.scheduled_date >= todayKey && (
-                                    <button className="btn text-sm" onClick={() => onStart(e.program_id, e.workout_day_id)}>Start workout</button>
+                                    <button className="btn text-sm" onClick={() => onStart(e.program_id, e.workout_day_id)}>{t('Start workout')}</button>
                                 )}
-                                {isTrainer && <button className="btn2 text-sm" disabled={busy} onClick={() => remove(e)}>Remove</button>}
+                                {isTrainer && <button className="btn2 text-sm" disabled={busy} onClick={() => remove(e)}>{t('Remove')}</button>}
                             </div>
                         </div>
                     );
                 })}
                 {selectedSessions.map(s => (
-                    <p key={s.id} className="text-sm text-green-300">✓ Completed: {s.name || 'Workout'} at {new Date(s.completed_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+                    <p key={s.id} className="text-sm text-green-300">✓ {t('Completed: {name} at {time}', { name: s.name || t('Workout'), time: new Date(s.completed_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}</p>
                 ))}
 
                 {isTrainer && programs.length > 0 && (
                     <div className="border-t border-slate-700 pt-3 space-y-2">
-                        <p className="text-sm font-semibold">Add a workout on this day</p>
+                        <p className="text-sm font-semibold">{t('Add a workout on this day')}</p>
                         <div className="grid md:grid-cols-3 gap-2">
                             <select value={addProgram} onChange={e => setAddProgram(e.target.value)}>
                                 {programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -359,10 +366,10 @@ export default function TrainingCalendar({
                             <select value={addDay} onChange={e => setAddDay(e.target.value)}>
                                 {dayOptions.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
                             </select>
-                            <button className="btn" disabled={busy || !addProgram || !addDay} onClick={addOne}>Add</button>
+                            <button className="btn" disabled={busy || !addProgram || !addDay} onClick={addOne}>{t('Add')}</button>
                         </div>
                         {entries.some(e => e.scheduled_date >= selected) && (
-                            <button className="text-xs text-red-400 underline" disabled={busy} onClick={clearFuture}>Remove all planned workouts from this day onwards</button>
+                            <button className="text-xs text-red-400 underline" disabled={busy} onClick={clearFuture}>{t('Remove all planned workouts from this day onwards')}</button>
                         )}
                     </div>
                 )}
@@ -377,6 +384,7 @@ export function TodayWorkout({ clientId, onStart, onOpenCalendar }: {
     onStart: (programId: string, dayId: string) => void;
     onOpenCalendar: () => void;
 }) {
+    const { t, locale } = useT();
     const [today, setToday] = useState<Entry[]>([]);
     const [next, setNext] = useState<Entry | null>(null);
     const [doneToday, setDoneToday] = useState(false);
@@ -417,24 +425,24 @@ export function TodayWorkout({ clientId, onStart, onOpenCalendar }: {
 
     return (
         <div className="card border-teal-500/40 space-y-3">
-            <p className="text-xs text-teal-400 font-semibold tracking-widest">TODAY&apos;S WORKOUT</p>
+            <p className="text-xs text-teal-400 font-semibold tracking-widest">{t("TODAY'S WORKOUT")}</p>
             {today.length ? today.map(e => (
                 <div key={e.id} className="flex flex-wrap justify-between items-center gap-3">
                     <div>
-                        <p className="text-xl font-bold">{e.workout_days?.title || 'Workout'}</p>
+                        <p className="text-xl font-bold">{e.workout_days?.title || t('Workout')}</p>
                         <p className="text-sm text-slate-400">{e.programs?.name}</p>
                     </div>
                     {doneToday
-                        ? <span className="text-green-300 font-semibold">✓ Done today</span>
-                        : <button className="btn" onClick={() => onStart(e.program_id, e.workout_day_id)}>Start workout</button>}
+                        ? <span className="text-green-300 font-semibold">✓ {t('Done today')}</span>
+                        : <button className="btn" onClick={() => onStart(e.program_id, e.workout_day_id)}>{t('Start workout')}</button>}
                 </div>
-            )) : <p className="text-lg font-semibold">Rest day</p>}
+            )) : <p className="text-lg font-semibold">{t('Rest day')}</p>}
             {next && (
                 <p className="text-sm text-slate-400">
-                    Next: <span className="text-slate-200">{next.workout_days?.title}</span> on {fromKey(next.scheduled_date).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short' })}
+                    {t('Next')}: <span className="text-slate-200">{next.workout_days?.title}</span> · {fromKey(next.scheduled_date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })}
                 </p>
             )}
-            <button className="text-sm text-teal-400 underline" onClick={onOpenCalendar}>Open calendar</button>
+            <button className="text-sm text-teal-400 underline" onClick={onOpenCalendar}>{t('Open calendar')}</button>
         </div>
     );
 }

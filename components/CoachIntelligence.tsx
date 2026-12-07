@@ -243,7 +243,7 @@ export default function CoachIntelligence({
                 <div className="space-y-3">
                     {rows.map(({ student, stats }) => (
                         <button key={student.id} type="button" onClick={() => onOpenClient(student.id)}
-                            className={`w-full text-left rounded-xl p-4 border transition-colors hover:border-teal-400 ${stats.flags.length ? 'border-amber-500/50 bg-slate-800' : 'border-slate-700 bg-slate-800'}`}>
+                            className={`w-full text-start rounded-xl p-4 border transition-colors hover:border-teal-400 ${stats.flags.length ? 'border-amber-500/50 bg-slate-800' : 'border-slate-700 bg-slate-800'}`}>
                             <div className="flex flex-wrap justify-between gap-2">
                                 <p className="font-bold text-lg">{student.full_name || 'Unnamed client'}</p>
                                 <p className="text-sm text-slate-400">Last workout: <span className="text-slate-200">{daysAgoLabel(stats.daysSinceLast)}</span></p>

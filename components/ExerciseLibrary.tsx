@@ -414,7 +414,7 @@ await loadExercises();
 {editingId && (
   <button
     type="button"
-    className="btn ml-2"
+    className="btn ms-2"
     disabled={saving}
     onClick={() => {
       setEditingId(null);
@@ -645,7 +645,7 @@ await loadExercises();
 </button>
 <button
   type="button"
-  className="rounded-lg border border-red-500 px-4 py-2 text-red-400 ml-2"
+  className="rounded-lg border border-red-500 px-4 py-2 text-red-400 ms-2"
   disabled={saving}
   onClick={() => deleteExercise(e)}
 >

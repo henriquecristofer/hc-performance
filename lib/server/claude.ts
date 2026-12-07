@@ -27,3 +27,9 @@ export function claudeError(e: unknown): never {
     if (e instanceof Anthropic.APIError) throw new HttpError(502, 'The AI service is unavailable. Try again shortly.');
     throw e;
 }
+
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', pt: 'Brazilian Portuguese', ar: 'Modern Standard Arabic' };
+/** Language the AI writes in, from the app language the coach chose (default English). */
+export function outputLanguage(lang: unknown) {
+    return LANGUAGE_NAMES[typeof lang === 'string' ? lang : ''] || 'English';
+}

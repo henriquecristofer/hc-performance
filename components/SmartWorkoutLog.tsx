@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import ExerciseMedia from './ExerciseMedia';
+import { useT } from '@/lib/i18n';
 
 type SetRow = {
     weight: string;
@@ -68,6 +69,7 @@ export default function SmartWorkoutLog({
     initialProgramId?: string;
     initialDayId?: string;
 }) {
+    const { t, locale } = useT();
     const [programId, setProgramId] = useState(
         programs.some(p => p.id === initialProgramId)
             ? initialProgramId
@@ -281,11 +283,11 @@ const pendingDraftRef = useRef<WorkoutDraft | null>(null);
                 typeof draft.setsByExercise === 'object'
             ) {
                 pendingDraftRef.current = draft;
-                setDraftStatus('Saved workout found');
+                setDraftStatus(t('Saved workout found'));
             }
         }
     } catch {
-        setDraftStatus('Unable to read saved workout');
+        setDraftStatus(t('Unable to read saved workout'));
     } finally {
         setDraftReady(true);
     }
@@ -456,9 +458,9 @@ if (
             await reloadExercises();
             setEditingItem('');
             setAddingExercise(false);
-            setProgramMessage('Program updated.');
+            setProgramMessage(t('Program updated.'));
         } catch (error) {
-            setProgramMessage((error as { message?: string } | null)?.message || 'Unable to update the program.');
+            setProgramMessage((error as { message?: string } | null)?.message || t('Unable to update the program.'));
         }
     }
 
@@ -466,23 +468,23 @@ if (
 
     const programEditor = (
         <div className="rounded-xl border border-amber-500/40 bg-slate-900 p-3 space-y-3">
-            <p className="text-xs text-amber-300">Changes are saved to the client&apos;s program for future sessions.</p>
+            <p className="text-xs text-amber-300">{t("Changes are saved to the client's program for future sessions.")}</p>
             <div>
-                <label className="label">Exercise</label>
+                <label className="label">{t('Exercise')}</label>
                 <select value={editForm.exercise_id} onChange={e => setEditForm({ ...editForm, exercise_id: e.target.value })}>
-                    <option value="">Choose exercise</option>
+                    <option value="">{t('Choose exercise')}</option>
                     {exerciseOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
             </div>
             <div className="grid grid-cols-3 gap-2">
-                <div><label className="label">Sets</label><input type="number" min="1" max="20" value={editForm.sets} onChange={e => setEditForm({ ...editForm, sets: Number(e.target.value) })} /></div>
-                <div><label className="label">Reps / time</label><input value={editForm.reps} onChange={e => setEditForm({ ...editForm, reps: e.target.value })} /></div>
-                <div><label className="label">Rest (s)</label><input type="number" min="0" value={editForm.rest_seconds} onChange={e => setEditForm({ ...editForm, rest_seconds: Number(e.target.value) })} /></div>
+                <div><label className="label">{t('Sets')}</label><input type="number" min="1" max="20" value={editForm.sets} onChange={e => setEditForm({ ...editForm, sets: Number(e.target.value) })} /></div>
+                <div><label className="label">{t('Reps / time')}</label><input value={editForm.reps} onChange={e => setEditForm({ ...editForm, reps: e.target.value })} /></div>
+                <div><label className="label">{t('Rest (s)')}</label><input type="number" min="0" value={editForm.rest_seconds} onChange={e => setEditForm({ ...editForm, rest_seconds: Number(e.target.value) })} /></div>
             </div>
-            <div><label className="label">Coaching cues</label><textarea value={editForm.instructions} onChange={e => setEditForm({ ...editForm, instructions: e.target.value })} /></div>
+            <div><label className="label">{t('Coaching cues')}</label><textarea value={editForm.instructions} onChange={e => setEditForm({ ...editForm, instructions: e.target.value })} /></div>
             <div className="flex gap-2">
-                <button type="button" className="btn" disabled={!editForm.exercise_id || !editForm.reps.trim()} onClick={() => void saveProgramChange()}>Save change</button>
-                <button type="button" className="btn2" onClick={() => { setEditingItem(''); setAddingExercise(false); }}>Cancel</button>
+                <button type="button" className="btn" disabled={!editForm.exercise_id || !editForm.reps.trim()} onClick={() => void saveProgramChange()}>{t('Save change')}</button>
+                <button type="button" className="btn2" onClick={() => { setEditingItem(''); setAddingExercise(false); }}>{t('Cancel')}</button>
             </div>
         </div>
     );
@@ -703,7 +705,7 @@ setFatigueAfter(draft.fatigueAfter ?? null);
 
         pendingDraftRef.current = null;
         setDraftRestored(true);
-        setDraftStatus('Workout restored');
+        setDraftStatus(t('Workout restored'));
 
         return;
     }
@@ -776,9 +778,9 @@ fatigueAfter,
             JSON.stringify(draft)
         );
 
-        setDraftStatus('Progress saved automatically');
+        setDraftStatus(t('Progress saved automatically'));
     } catch {
-        setDraftStatus('Unable to save progress');
+        setDraftStatus(t('Unable to save progress'));
     }
 }, [
     draftReady,
@@ -983,7 +985,7 @@ const currentExerciseProgress = currentExerciseTotal
 
     return [{
       exerciseId: item.exercise_id,
-      name: exerciseNames[item.exercise_id] || 'Exercise',
+      name: exerciseNames[item.exercise_id] || t('Exercise'),
       previousBest,
       currentBest,
       improvement: currentBest - previousBest,
@@ -1074,7 +1076,7 @@ function cancelWorkout() {
   ) return;
 
   const confirmed = window.confirm(
-    'Are you sure you want to cancel this workout? All unsaved progress will be lost.'
+    t('Are you sure you want to cancel this workout? All unsaved progress will be lost.')
   );
 
   if (!confirmed) return;
@@ -1082,7 +1084,7 @@ function cancelWorkout() {
   try {
     localStorage.removeItem(draftKey);
   } catch {
-    setSaveError('Unable to remove saved workout draft.');
+    setSaveError(t('Unable to remove saved workout draft.'));
     return;
   }
 
@@ -1095,7 +1097,7 @@ function cancelWorkout() {
         if (savingRef.current || workoutFinished) return;
 
         if (!startedAt || !dayId) {
-            alert('Please start your workout first.');
+            alert(t('Please start your workout first.'));
             return;
         }
 if (
@@ -1104,7 +1106,7 @@ if (
     energyBefore < 1 ||
     energyBefore > 5
 ) {
-    alert('Please select a valid energy level.');
+    alert(t('Please select a valid energy level.'));
     return;
 }
 
@@ -1114,11 +1116,11 @@ if (
     fatigueAfter < 1 ||
     fatigueAfter > 5
 ) {
-    alert('Please select a valid fatigue level.');
+    alert(t('Please select a valid fatigue level.'));
     return;
 }
         if (sets.some(set => set.completed && !validSet(set))) {
-            alert('Please enter valid weights and reps.');
+            alert(t('Please enter valid weights and reps.'));
             return;
         }
 
@@ -1138,14 +1140,14 @@ if (
         );
 
         if (!payload.length) {
-            alert('Please complete at least one set.');
+            alert(t('Please complete at least one set.'));
             return;
         }
 
         if (
             progress < 100 &&
             !window.confirm(
-                'You still have incomplete sets. Finish workout anyway?'
+                t('You still have incomplete sets. Finish workout anyway?')
             )
         ) return;
 
@@ -1174,7 +1176,7 @@ if (
             if (error) throw new Error(error.message);
 
             if (!data) {
-                throw new Error('Workout was not saved.');
+                throw new Error(t('Workout was not saved.'));
             }
 
             setElapsedSeconds(
@@ -1194,15 +1196,15 @@ setDraftRestored(false);
 
 try {
     localStorage.removeItem(draftKey);
-    setDraftStatus('Workout saved successfully');
+    setDraftStatus(t('Workout saved successfully'));
 } catch {
-    setDraftStatus('Unable to clear local draft');
+    setDraftStatus(t('Unable to clear local draft'));
 }
         } catch (error) {
             setSaveError(
                 error instanceof Error
                     ? error.message
-                    : 'Unable to save workout.'
+                    : t('Unable to save workout.')
             );
         } finally {
             savingRef.current = false;
@@ -1219,15 +1221,15 @@ try {
                 </p>
 
                 <h2 className="text-xl font-bold">
-                    Workout Intelligence
+                    {t("Workout Intelligence")}
                 </h2>
 
                 <p className="text-sm text-slate-400">
-                    Train smarter. Track every set.
+                    {t("Train smarter. Track every set.")}
                 </p>
                 {coachMode && (
                     <p className="mt-2 inline-block rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
-                        Coach-led session{clientName ? ` · ${clientName}` : ''}
+                        {t('Coach-led session')}{clientName ? ` · ${clientName}` : ''}
                     </p>
                 )}
                 {draftStatus && (
@@ -1239,10 +1241,10 @@ try {
 {draftRestored && (
     <div className="mt-2 rounded-xl border border-teal-500 bg-teal-500/10 p-3">
         <p className="text-sm font-bold text-teal-400">
-            Workout recovered
+            {t("Workout recovered")}
         </p>
         <p className="text-xs text-slate-300">
-            Continue where you left off.
+            {t("Continue where you left off.")}
         </p>
     </div>
 )}
@@ -1250,24 +1252,24 @@ try {
 {(!workoutStarted || (!workoutFinished && energyBefore === null)) && dayId && (    <div className="mb-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
 
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
-            Pre-Workout Check-in
+            {t("Pre-Workout Check-in")}
         </p>
 
         <h3 className="mt-2 text-lg font-semibold text-white">
-            How is your energy today?
+            {t("How is your energy today?")}
         </h3>
 
         <p className="mt-1 text-xs text-slate-400">
-            Select your energy level before starting.
+            {t("Select your energy level before starting.")}
         </p>
 
         <div className="mt-4 grid grid-cols-5 gap-2">
             {[
-                'Very low',
-                'Low',
-                'Normal',
-                'Good',
-                'Excellent'
+                t('Very low'),
+                t('Low'),
+                t('Normal'),
+                t('Good'),
+                t('Excellent')
             ].map((label, index) => {
                 const level = index + 1;
 
@@ -1322,7 +1324,7 @@ setShowFatigueCheck(false);
                             setWorkoutStarted(true);
                         }}
                     >
-                        Start Workout
+                        {t("Start Workout")}
                     </button>
                 ) : !workoutFinished ? (
                     <div className="flex flex-wrap items-center gap-2">
@@ -1332,7 +1334,7 @@ setShowFatigueCheck(false);
         onClick={cancelWorkout}
         className="rounded-lg border border-red-500/40 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-50"
     >
-        Cancel Workout
+        {t("Cancel Workout")}
     </button>
 
     <button
@@ -1342,13 +1344,13 @@ setShowFatigueCheck(false);
         onClick={() => setShowFatigueCheck(true)}
     >
         {savingWorkout
-            ? 'Saving...'
-            : 'Finish Workout'}
+            ? t('Saving...')
+            : t('Finish Workout')}
     </button>
 </div>
                 ) : (
                     <span className="text-green-400 font-bold">
-                        ✓ Workout Completed
+                        ✓ {t('Workout Completed')}
                     </span>
                 )}
             </div>
@@ -1356,24 +1358,24 @@ setShowFatigueCheck(false);
     <div className="my-4 rounded-xl border border-slate-700 bg-slate-900 p-4">
 
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
-            Post-Workout Check-in
+            {t("Post-Workout Check-in")}
         </p>
 
         <h3 className="mt-2 text-lg font-semibold text-white">
-            How fatigued do you feel?
+            {t("How fatigued do you feel?")}
         </h3>
 
         <p className="mt-1 text-xs text-slate-400">
-            Rate your fatigue after this session.
+            {t("Rate your fatigue after this session.")}
         </p>
 
         <div className="mt-4 grid grid-cols-5 gap-2">
             {[
-                'Very low',
-                'Low',
-                'Moderate',
-                'High',
-                'Extreme'
+                t('Very low'),
+                t('Low'),
+                t('Moderate'),
+                t('High'),
+                t('Extreme')
             ].map((label, index) => {
                 const level = index + 1;
 
@@ -1409,7 +1411,7 @@ setShowFatigueCheck(false);
                 onClick={() => setShowFatigueCheck(false)}
                 className="rounded-lg border border-slate-700 px-4 py-3 text-sm text-slate-300"
             >
-                Back to Workout
+                {t("Back to Workout")}
             </button>
 
             <button
@@ -1422,7 +1424,7 @@ setShowFatigueCheck(false);
 onClick={() => void saveWorkout()}
                 className="btn flex-1"
             >
-                Save & Complete Workout
+                {t("Save & Complete Workout")}
             </button>
         </div>
 
@@ -1431,9 +1433,9 @@ onClick={() => void saveWorkout()}
             <div className="grid grid-cols-3 gap-2">
 
                 {[
-                    ['Volume', `${liveVolume.toLocaleString()} kg`],
-                    ['Total Reps', String(liveReps)],
-                    ['Sets Done', `${completed}/${sets.length}`]
+                    [t('Volume'), `${liveVolume.toLocaleString(locale)} kg`],
+                    [t('Total Reps'), String(liveReps)],
+                    [t('Sets Done'), `${completed}/${sets.length}`]
                 ].map(([label, value]) => (
                     <div
                         key={label}
@@ -1468,7 +1470,7 @@ onClick={() => void saveWorkout()}
     <div className="my-4 space-y-3">
 
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
-            Smart Workout Navigation
+            {t("Smart Workout Navigation")}
         </p>
 
         {currentExercise ? (
@@ -1476,11 +1478,11 @@ onClick={() => void saveWorkout()}
                 <div className="rounded-xl border border-teal-500/50 bg-slate-900 p-4">
 
                     <p className="text-xs font-semibold uppercase text-teal-400">
-                        Current Exercise
+                        {t("Current Exercise")}
                     </p>
 
                     <h3 className="mt-2 text-xl font-bold text-white">
-                        {exerciseNames[currentExercise.exercise_id] || 'Exercise'}
+                        {exerciseNames[currentExercise.exercise_id] || t('Exercise')}
                     </h3>
 
                     <div className="mt-3 flex items-center justify-between">
@@ -1508,14 +1510,14 @@ onClick={() => void saveWorkout()}
                     <div className="rounded-xl border border-slate-700 bg-slate-800 p-4">
 
                         <p className="text-xs font-semibold uppercase text-slate-400">
-                            Up Next
+                            {t("Up Next")}
                         </p>
 
                         <div className="mt-2 flex items-center justify-between">
 
                             <div>
                                 <h3 className="font-semibold text-white">
-                                    {exerciseNames[nextExercise.exercise_id] || 'Exercise'}
+                                    {exerciseNames[nextExercise.exercise_id] || t('Exercise')}
                                 </h3>
 
                                 <p className="mt-1 text-xs text-slate-400">
@@ -1538,11 +1540,11 @@ onClick={() => void saveWorkout()}
             <div className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-4">
 
                 <h3 className="font-bold text-teal-400">
-                    All Exercises Completed
+                    {t("All Exercises Completed")}
                 </h3>
 
                 <p className="mt-1 text-sm text-slate-300">
-                    You're ready to finish your workout.
+                    {t("You're ready to finish your workout.")}
                 </p>
 
             </div>
@@ -1562,7 +1564,7 @@ onClick={() => void saveWorkout()}
                                 </p>
 
                                 <h3 className="font-bold text-lg">
-                                    Rest Timer
+                                    {t("Rest Timer")}
                                 </h3>
                             </div>
 
@@ -1597,7 +1599,7 @@ onClick={() => void saveWorkout()}
 
                             {restFinished && (
                                 <p className="text-green-400 font-bold">
-                                    ✓ Ready to continue
+                                    ✓ {t('Ready to continue')}
                                 </p>
                             )}
 
@@ -1620,7 +1622,7 @@ onClick={() => void saveWorkout()}
                                 disabled={restEndAt === null}
                                 onClick={() => adjustRest(-15)}
                             >
-                                −15 sec
+                                −15 {t('sec')}
                             </button>
 
                             <button
@@ -1629,7 +1631,7 @@ onClick={() => void saveWorkout()}
                                 disabled={restEndAt === null}
                                 onClick={() => adjustRest(15)}
                             >
-                                +15 sec
+                                +15 {t('sec')}
                             </button>
 
                             <button
@@ -1637,7 +1639,7 @@ onClick={() => void saveWorkout()}
                                 className="btn"
                                 onClick={stopRest}
                             >
-                                {restFinished ? 'Continue' : 'Skip Rest'}
+                                {restFinished ? t('Continue') : t('Skip Rest')}
                             </button>
 
                         </div>
@@ -1666,22 +1668,22 @@ onClick={() => void saveWorkout()}
                 <div className="bg-slate-800 rounded-xl p-4 space-y-3">
 
                     <h3 className="font-bold text-green-400">
-                        Workout successfully saved
+                        {t("Workout successfully saved")}
                     </h3>
 
                     <div className="space-y-4">
 
     <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
-        HC Performance · Session Report
+        {t("HC Performance · Session Report")}
     </p>
 
     <div className="grid grid-cols-2 gap-3">
 
         {[
-            ['Total Volume', `${liveVolume.toLocaleString()} kg`],
-            ['Duration', workoutTime],
-            ['Total Reps', liveReps],
-            ['Completed Sets', completed]
+            [t('Total Volume'), `${liveVolume.toLocaleString(locale)} kg`],
+            [t('Duration'), workoutTime],
+            [t('Total Reps'), liveReps],
+            [t('Completed Sets'), completed]
         ].map(([label, value]) => (
             <div
                 key={label}
@@ -1702,26 +1704,26 @@ onClick={() => void saveWorkout()}
     <div className="rounded-xl border border-slate-700 bg-slate-900 p-4">
 
         <h3 className="mb-3 text-sm font-semibold text-white">
-            Session Feedback
+            {t("Session Feedback")}
         </h3>
 
         <div className="flex items-center justify-between py-2">
             <span className="text-sm text-slate-300">
-                Energy Before
+                {t("Energy Before")}
             </span>
 
             <span className="font-bold text-teal-400">
-                {energyBefore === null ? 'Not recorded' : `${energyBefore}/5`}
+                {energyBefore === null ? t('Not recorded') : `${energyBefore}/5`}
             </span>
         </div>
 
         <div className="flex items-center justify-between border-t border-slate-700 py-2">
             <span className="text-sm text-slate-300">
-                Fatigue After
+                {t("Fatigue After")}
             </span>
 
             <span className="font-bold text-amber-400">
-                {fatigueAfter === null ? 'Not recorded' : `${fatigueAfter}/5`}
+                {fatigueAfter === null ? t('Not recorded') : `${fatigueAfter}/5`}
             </span>
         </div>
 
@@ -1731,40 +1733,38 @@ onClick={() => void saveWorkout()}
 <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900 p-4 space-y-4">
 
     <h3 className="text-lg font-bold text-teal-400">
-        Session Comparison
+        {t("Session Comparison")}
     </h3>
 
     {historyLoading ? (
         <p className="text-sm text-slate-400">
-            Loading session history...
+            {t("Loading session history...")}
         </p>
     ) : historyError ? (
         <p className="text-sm text-slate-400">
-            Session history unavailable.
+            {t("Session history unavailable.")}
         </p>
     ) : previousSession ? (
         <>
             <p className="text-xs text-slate-400">
-                Compared to your previous session
+                {t("Compared to your previous session")}
             </p>
 
             {!comparisonEquivalent && (
                 <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-300">
-                    These sessions are not directly comparable: the exercises or number
-                    of completed sets differ. Percent changes reflect the amount of work
-                    done, not strength gains.
+                    {t('These sessions are not directly comparable: the exercises or number of completed sets differ. Percent changes reflect the amount of work done, not strength gains.')}
                 </p>
             )}
 
             <div className="grid grid-cols-2 gap-3">
 
                 {[
-                    ['Previous Volume', `${previousVolume.toLocaleString()} kg`],
-                    ['Current Volume', `${liveVolume.toLocaleString()} kg`],
-                    ['Previous Reps', previousReps],
-                    ['Current Reps', liveReps],
-                    ['Previous Sets', previousSetCount],
-                    ['Current Sets', completed]
+                    [t('Previous Volume'), `${previousVolume.toLocaleString(locale)} kg`],
+                    [t('Current Volume'), `${liveVolume.toLocaleString(locale)} kg`],
+                    [t('Previous Reps'), previousReps],
+                    [t('Current Reps'), liveReps],
+                    [t('Previous Sets'), previousSetCount],
+                    [t('Current Sets'), completed]
                 ].map(([label, value], index) => (
                     <div
                         key={String(label)}
@@ -1789,8 +1789,8 @@ onClick={() => void saveWorkout()}
             <div className="border-t border-slate-700 pt-3 space-y-3">
 
                 {[
-                    { label: 'Volume Change', value: volumeChange },
-                    { label: 'Reps Change', value: repsChange }
+                    { label: t('Volume Change'), value: volumeChange },
+                    { label: t('Reps Change'), value: repsChange }
                 ].map(({ label, value }) => (
                     <div
                         key={label}
@@ -1808,7 +1808,7 @@ onClick={() => void saveWorkout()}
                                     : 'text-amber-400'
                         }`}>
                             {value === null
-                                ? 'N/A'
+                                ? t('N/A')
                                 : `${value > 0 ? '+' : ''}${value.toFixed(1)}%`
                             }
                         </span>
@@ -1819,8 +1819,8 @@ onClick={() => void saveWorkout()}
         </>
     ) : (
         <p className="text-sm text-slate-400">
-            No previous session available.
-            Complete another workout to compare your performance.
+            {t("No previous session available.")}{' '}
+            {t("Complete another workout to compare your performance.")}
         </p>
     )}
 
@@ -1830,7 +1830,7 @@ onClick={() => void saveWorkout()}
 
     <div>
       <h3 className="text-lg font-bold text-amber-400">
-        🏆 Personal Records
+        🏆 {t('Personal Records')}
       </h3>
 
       <p className="text-sm text-slate-400">
@@ -1852,7 +1852,7 @@ onClick={() => void saveWorkout()}
 
           <div className="rounded-lg bg-slate-900 p-3">
             <p className="text-xs text-slate-400">
-              Previous Record
+              {t("Previous Record")}
             </p>
             <p className="text-lg font-bold">
               {record.previousBest} kg
@@ -1861,7 +1861,7 @@ onClick={() => void saveWorkout()}
 
           <div className="rounded-lg bg-slate-900 p-3">
             <p className="text-xs text-slate-400">
-              New Record
+              {t("New Record")}
             </p>
             <p className="text-lg font-bold text-amber-400">
               {record.currentBest} kg
@@ -1892,7 +1892,7 @@ onClick={() => void saveWorkout()}
                         className="btn w-full"
                         onClick={resetWorkout}
                     >
-                        Start New Workout
+                        {t("Start New Workout")}
                     </button>
 
                 </div>
@@ -1901,7 +1901,7 @@ onClick={() => void saveWorkout()}
             <div className="bg-slate-800 rounded-xl p-4 space-y-3">
 
                 <label className="label">
-                    Training program
+                    {t("Training program")}
                 </label>
 
                 <select
@@ -1921,7 +1921,7 @@ onClick={() => void saveWorkout()}
                 </select>
 
                 <label className="label">
-                    Workout day
+                    {t("Workout day")}
                 </label>
 
                 <select
@@ -1943,7 +1943,7 @@ onClick={() => void saveWorkout()}
 
             {loadingExercises && (
                 <p className="text-sm text-slate-400">
-                    Loading exercises...
+                    {t("Loading exercises...")}
                 </p>
             )}
 
@@ -1986,7 +1986,7 @@ onClick={() => void saveWorkout()}
                         <summary className="cursor-pointer font-bold text-lg">
 
                             {exerciseIndex + 1} ·{' '}
-                            {exerciseNames[item.exercise_id] || 'Exercise'}
+                            {exerciseNames[item.exercise_id] || t('Exercise')}
 
                         </summary>
 
@@ -1995,9 +1995,9 @@ onClick={() => void saveWorkout()}
                             <ExerciseMedia exerciseId={item.exercise_id} inline canUpload={coachMode && !workoutFinished} />
 
                             <p className="text-sm text-slate-400">
-                                {item.sets} prescribed sets × {item.reps} reps
+                                {t('{sets} prescribed sets × {reps} reps', { sets: item.sets, reps: item.reps })}
                                 {' · '}
-                                {item.rest_seconds}s rest
+                                {t('{seconds}s rest', { seconds: item.rest_seconds })}
                             </p>
 
                             {item.instructions && (
@@ -2010,30 +2010,30 @@ onClick={() => void saveWorkout()}
                                 editingItem === item.id
                                     ? programEditor
                                     : <button type="button" className="text-sm text-amber-300 underline" onClick={() => openEditor(item)}>
-                                        Edit exercise (swap, sets, reps, rest)
+                                        {t('Edit exercise (swap, sets, reps, rest)')}
                                     </button>
                             )}
 
                             {(() => {
                                 const trend = loadTrend(item.exercise_id);
                                 if (historyLoading || trend.length < 2) return null;
-                                const max = Math.max(...trend.map(t => t.best), 1);
-                                const min = Math.min(...trend.map(t => t.best));
+                                const max = Math.max(...trend.map(p => p.best), 1);
+                                const min = Math.min(...trend.map(p => p.best));
                                 const change = trend[trend.length - 1].best - trend[0].best;
                                 return (
                                     <div className="bg-slate-900 rounded-xl p-3">
                                         <div className="flex justify-between items-baseline">
-                                            <p className="text-xs text-slate-400">Load progression · last {trend.length} sessions</p>
+                                            <p className="text-xs text-slate-400">{t('Load progression · last {count} sessions', { count: trend.length })}</p>
                                             <p className={`text-sm font-bold ${change > 0 ? 'text-teal-400' : change < 0 ? 'text-amber-400' : 'text-slate-400'}`}>
                                                 {change > 0 ? '+' : ''}{Number(change.toFixed(2))} kg
                                             </p>
                                         </div>
                                         <div className="mt-2 flex items-end gap-1 h-16">
-                                            {trend.map((t, i) => {
-                                                const height = max === min ? 60 : 20 + ((t.best - min) / (max - min)) * 80;
+                                            {trend.map((p, i) => {
+                                                const height = max === min ? 60 : 20 + ((p.best - min) / (max - min)) * 80;
                                                 return (
-                                                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full" title={`${new Date(t.date).toLocaleDateString()}: ${t.best} kg`}>
-                                                        <span className="text-[10px] text-slate-400">{t.best}</span>
+                                                    <div key={i} className="flex-1 flex flex-col items-center justify-end h-full" title={`${new Date(p.date).toLocaleDateString(locale)}: ${p.best} kg`}>
+                                                        <span className="text-[10px] text-slate-400">{p.best}</span>
                                                         <div className={`w-full rounded-t ${i === trend.length - 1 ? 'bg-teal-400' : 'bg-teal-400/40'}`} style={{ height: `${height}%` }} />
                                                     </div>
                                                 );
@@ -2047,7 +2047,7 @@ onClick={() => void saveWorkout()}
 
                                 <div className="bg-slate-900 rounded-xl p-3">
                                     <p className="text-xs text-slate-400">
-                                        Last Session — Best Set
+                                        {t("Last Session — Best Set")}
                                     </p>
 
                                     <p className="text-xl font-bold text-teal-400">
@@ -2061,7 +2061,7 @@ onClick={() => void saveWorkout()}
 
                                 <div className="bg-slate-900 rounded-xl p-3">
                                     <p className="text-xs text-slate-400">
-                                        Personal Record
+                                        {t("Personal Record")}
                                     </p>
 
                                     <p className="text-xl font-bold text-amber-400">
@@ -2079,14 +2079,14 @@ onClick={() => void saveWorkout()}
                                 <div className="bg-amber-500/10 border border-amber-500 rounded-xl p-3">
 
                                     <p className="text-amber-400 font-bold">
-                                        New Personal Record!
+                                        {t("New Personal Record!")}
                                     </p>
 
                                     <p className="text-sm">
                                         {currentBest} kg
                                         {workoutFinished
-                                            ? ' — saved'
-                                            : ' — pending workout save'}
+                                            ? ` — ${t('saved')}`
+                                            : ` — ${t('pending workout save')}`}
                                     </p>
 
                                 </div>
@@ -2098,14 +2098,11 @@ onClick={() => void saveWorkout()}
                                     <div className="bg-slate-900 rounded-xl p-3">
 
                                         <p className="text-sm font-bold text-teal-400">
-                                            Smart Progression
+                                            {t("Smart Progression")}
                                         </p>
 
                                         <p className="text-sm text-slate-300 mt-1">
-                                            Use your previous session as a reference.
-                                            Increase weight only if all target reps
-                                            are completed with good technique and
-                                            your coach approves.
+                                            {t('Use your previous session as a reference. Increase weight only if all target reps are completed with good technique and your coach approves.')}
                                         </p>
 
                                     </div>
@@ -2115,7 +2112,7 @@ onClick={() => void saveWorkout()}
                                 <details className="bg-slate-900 rounded-xl p-3">
 
                                     <summary className="cursor-pointer text-sm font-bold">
-                                        Previous Session
+                                        {t("Previous Session")}
                                     </summary>
 
                                     <div className="space-y-2 mt-3">
@@ -2127,12 +2124,12 @@ onClick={() => void saveWorkout()}
                                             >
                                                 <span>
                                                     {row.set_number === null
-                                                        ? 'Recorded set'
-                                                        : `Set ${row.set_number}`}
+                                                        ? t('Recorded set')
+                                                        : t('Set {n}', { n: row.set_number })}
                                                 </span>
 
                                                 <span>
-                                                    {row.weight_kg} kg × {row.reps} reps
+                                                    {row.weight_kg} kg × {row.reps} {t('reps')}
                                                 </span>
                                             </div>
                                         ))}
@@ -2146,11 +2143,11 @@ onClick={() => void saveWorkout()}
 
                                 <div className="grid grid-cols-[24px_1fr_1fr_1fr_40px] gap-2 text-xs text-slate-400">
 
-                                    <span>Set</span>
-                                    <span>Previous</span>
-                                    <span>Reps</span>
+                                    <span>{t('Set')}</span>
+                                    <span>{t('Previous')}</span>
+                                    <span>{t('Reps')}</span>
                                     <span>kg</span>
-                                    <span>Done</span>
+                                    <span>{t('Done')}</span>
 
                                 </div>
 
@@ -2212,7 +2209,7 @@ onClick={() => void saveWorkout()}
                                                 }
                                                 onClick={() => {
                                                     if (!set.completed && !validSet(set)) {
-                                                        alert('Enter valid weight and reps first.');
+                                                        alert(t('Enter valid weight and reps first.'));
                                                         return;
                                                     }
 
@@ -2223,10 +2220,10 @@ onClick={() => void saveWorkout()}
                                                     if (!set.completed) {
                                                         startRest(
                                                             item.rest_seconds,
-                                                            exerciseNames[item.exercise_id] || 'Exercise',
+                                                            exerciseNames[item.exercise_id] || t('Exercise'),
                                                             index + 1 < exerciseSets.length
-                                                                ? `Next: Set ${index + 2} of ${exerciseSets.length}`
-                                                                : 'Exercise recovery'
+                                                                ? t('Next: Set {n} of {total}', { n: index + 2, total: exerciseSets.length })
+                                                                : t('Exercise recovery')
                                                         );
                                                     }
                                                 }}
@@ -2245,7 +2242,7 @@ onClick={() => void saveWorkout()}
                                         className="btn2"
                                         onClick={() => addSet(item.id)}
                                     >
-                                        + Add Set
+                                        + {t('Add Set')}
                                     </button>
 
                                     <button
@@ -2257,7 +2254,7 @@ onClick={() => void saveWorkout()}
                                         }
                                         onClick={() => removeSet(item.id)}
                                     >
-                                        − Remove Set
+                                        − {t('Remove Set')}
                                     </button>
 
                                 </div>
@@ -2268,7 +2265,7 @@ onClick={() => void saveWorkout()}
                                     disabled={!workoutStarted}
                                     onClick={() => {
                                         if (exerciseSets.some(set => !validSet(set))) {
-                                            alert('Enter valid weights and reps for every set.');
+                                            alert(t('Enter valid weights and reps for every set.'));
                                             return;
                                         }
 
@@ -2283,14 +2280,13 @@ onClick={() => void saveWorkout()}
                                         }));
                                     }}
                                 >
-                                    ✓ Complete All
+                                    ✓ {t('Complete All')}
                                 </button>
 
                             </fieldset>
 
                             <p className="text-sm text-slate-400">
-                                {currentCompleted.length} of{' '}
-                                {exerciseSets.length} sets completed
+                                {t('{done} of {total} sets completed', { done: currentCompleted.length, total: exerciseSets.length })}
                             </p>
 
                         </div>
@@ -2302,7 +2298,7 @@ onClick={() => void saveWorkout()}
             {coachMode && dayId && !workoutFinished && !loadingExercises && (
                 addingExercise
                     ? programEditor
-                    : <button type="button" className="btn2 w-full" onClick={() => openEditor(null)}>+ Add exercise to this workout</button>
+                    : <button type="button" className="btn2 w-full" onClick={() => openEditor(null)}>+ {t('Add exercise to this workout')}</button>
             )}
             {coachMode && programMessage && <p role="status" className="text-sm text-amber-200">{programMessage}</p>}
 

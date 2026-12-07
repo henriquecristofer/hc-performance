@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { requireCoachOf, errorResponse, HttpError } from '@/lib/server/coachAuth';
-import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA } from '@/lib/server/claude';
+import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA, outputLanguage } from '@/lib/server/claude';
 import { INBODY_FIELDS, METRIC_KEYS, cleanValue, type InbodyReading, type MetricKey } from '@/lib/inbody';
 
 export const runtime = 'nodejs';
@@ -29,14 +29,14 @@ Rules:
 - Segmental lean values come from the "Segmental Lean Analysis" section, in kg (not the % line).
 - visceral_fat_level is the "Visceral Fat Level" number (not the visceral fat area in cm²).
 - measured_on is the test date/time printed on the sheet, as YYYY-MM-DD.
-- Write warnings in Brazilian Portuguese, one short sentence each.
+- Write warnings in {LANGUAGE}, one short sentence each.
 
 Fields:
 ${fieldGuide}`;
 
 export async function POST(request: Request) {
     try {
-        const body = await request.json().catch(() => null) as { clientId?: unknown; mediaType?: unknown; data?: unknown } | null;
+        const body = await request.json().catch(() => null) as { clientId?: unknown; mediaType?: unknown; data?: unknown; lang?: unknown } | null;
         await requireCoachOf(request, body?.clientId);
 
         const mediaType = String(body?.mediaType || '');
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
                 betas: [FALLBACK_BETA],
                 fallbacks: 'default',
                 output_config: { effort: 'medium', format: betaZodOutputFormat(ReadingSchema) },
-                system: SYSTEM,
+                system: SYSTEM.replace('{LANGUAGE}', outputLanguage(body?.lang)),
                 messages: [{
                     role: 'user',
                     content: [
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
             const raw = parsed.values[key];
             if (raw === null || raw === undefined) continue;
             const clean = cleanValue(key, raw);
-            if (clean === null) warnings.push(`Valor ignorado em ${key}: ${raw} (fora do esperado).`);
+            if (clean === null) warnings.push(`${key}: ${raw} ✗`);
             else values[key] = clean;
         }
         if (!Object.keys(values).length) throw new HttpError(422, 'No InBody values were found. Is this the right sheet?');

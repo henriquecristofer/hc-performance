@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { requireCoachOf, errorResponse, HttpError } from '@/lib/server/coachAuth';
-import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA } from '@/lib/server/claude';
+import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA, outputLanguage } from '@/lib/server/claude';
 import { INBODY_FIELDS, METRIC_KEYS, type InbodyInsight } from '@/lib/inbody';
 
 export const runtime = 'nodejs';
@@ -21,7 +21,7 @@ const InsightSchema = z.object({
 
 const SYSTEM = `You are an assistant for a personal trainer. You analyse a client's InBody (bioimpedance) results together with their recent training, and give the coach a practical summary of what to do with this client.
 
-Write everything in Brazilian Portuguese, addressed to the coach (not to the client). Be direct and specific: cite the numbers and the changes between tests. Each list item is one short, actionable sentence; 2-5 items per list.
+Write everything in {LANGUAGE}, addressed to the coach (not to the client). Be direct and specific: cite the numbers and the changes between tests. Each list item is one short, actionable sentence; 2-5 items per list.
 
 Guidelines:
 - Base every statement on the data provided. If something important is missing (sex, age, height, only one test), say how that limits the reading.
@@ -34,7 +34,7 @@ function n(v: unknown) { return v === null || v === undefined ? null : Number(v)
 
 export async function POST(request: Request) {
     try {
-        const body = await request.json().catch(() => null) as { clientId?: unknown } | null;
+        const body = await request.json().catch(() => null) as { clientId?: unknown; lang?: unknown } | null;
         const { db, userId, clientId } = await requireCoachOf(request, body?.clientId);
 
         const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
@@ -98,7 +98,7 @@ ${notesText}`;
                 betas: [FALLBACK_BETA],
                 fallbacks: 'default',
                 output_config: { effort: 'high', format: betaZodOutputFormat(InsightSchema) },
-                system: SYSTEM,
+                system: SYSTEM.replace('{LANGUAGE}', outputLanguage(body?.lang)),
                 messages: [{ role: 'user', content: userText }]
             });
         } catch (e) {

@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n';
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 const DISMISS_KEY = 'hc-performance-install-dismissed';
 
 export default function InstallPrompt() {
+    const { t } = useT();
     const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
     const [isIos, setIsIos] = useState(false);
     const [visible, setVisible] = useState(false);
@@ -58,17 +60,17 @@ export default function InstallPrompt() {
             <div className="flex items-center gap-3">
                 <img src="/icons/icon-192.png" alt="" className="h-12 w-12 rounded-xl" />
                 <div>
-                    <p className="font-bold">Install HC Performance</p>
+                    <p className="font-bold">{t('Install HC Performance')}</p>
                     <p className="text-sm muted">
                         {isIos
-                            ? <>In Safari, tap the Share button <span aria-hidden="true">(□↑)</span>, then &quot;Add to Home Screen&quot;.</>
-                            : 'Open it from your home screen, full screen, like a regular app.'}
+                            ? <>{t("In Safari, tap the Share button")} <span aria-hidden="true">(□↑)</span>{t(", then \"Add to Home Screen\".")}</>
+                            : t('Open it from your home screen, full screen, like a regular app.')}
                     </p>
                 </div>
             </div>
             <div className="flex gap-2">
-                {installEvent && <button className="btn" onClick={() => void install()}>Install</button>}
-                <button className="btn2" onClick={dismiss}>Not now</button>
+                {installEvent && <button className="btn" onClick={() => void install()}>{t('Install')}</button>}
+                <button className="btn2" onClick={dismiss}>{t('Not now')}</button>
             </div>
         </div>
     );

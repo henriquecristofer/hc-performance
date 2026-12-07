@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import ServiceWorker from '@/components/ServiceWorker';
+import { LanguageProvider } from '@/lib/i18n';
 
 export const metadata: Metadata = {
     title: 'HC Performance',
@@ -23,6 +24,12 @@ export const viewport: Viewport = {
     initialScale: 1
 };
 
+// Applies the saved language direction before the page paints (no flash for Arabic).
+const LANG_BOOT = `try{var l=localStorage.getItem('hc-performance-lang');if(!l){var n=(navigator.language||'').toLowerCase();l=n.indexOf('pt')===0?'pt':n.indexOf('ar')===0?'ar':'en'}document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-    return <html lang="en"><body>{children}<ServiceWorker /></body></html>;
+    return <html lang="en" suppressHydrationWarning>
+        <head><script dangerouslySetInnerHTML={{ __html: LANG_BOOT }} /></head>
+        <body><LanguageProvider>{children}</LanguageProvider><ServiceWorker /></body>
+    </html>;
 }

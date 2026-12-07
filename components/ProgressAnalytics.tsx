@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 type Exercise = {
@@ -57,8 +58,8 @@ function formatNumber(value: number) {
   });
 }
 
-function dateLabel(value: string) {
-  return new Date(value).toLocaleDateString('en-GB', {
+function dateLabel(value: string, locale: string) {
+  return new Date(value).toLocaleDateString(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -101,6 +102,7 @@ export default function ProgressAnalytics({
   clientId: string;
   exercises: Exercise[];
 }) {
+  const { t, locale } = useT();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [selected, setSelected] = useState('');
   const [period, setPeriod] = useState<Period>('all');
@@ -177,7 +179,7 @@ export default function ProgressAnalytics({
       } catch (error) {
         if (active) {
           setMessage(
-            (error as { message?: string } | null)?.message || 'Unable to load analytics.'
+            (error as { message?: string } | null)?.message || t('Unable to load analytics.')
           );
         }
       } finally {
@@ -228,7 +230,7 @@ export default function ProgressAnalytics({
 
   const exerciseName = (id: string) =>
     exercises.find(e => e.id === id)?.name ||
-    'Exercise';
+    t('Exercise');
 
   const availableIds = Array.from(
     new Set(allSets.map(s => s.exercise_id))
@@ -338,7 +340,7 @@ export default function ProgressAnalytics({
 
       return {
         key,
-        label: date.toLocaleDateString('en-US', {
+        label: date.toLocaleDateString(locale, {
           weekday: 'short',
         }),
         count: sessions.filter(
@@ -394,11 +396,11 @@ export default function ProgressAnalytics({
           </p>
 
           <h2 className="text-2xl font-bold">
-            Performance Analytics
+            {t("Performance Analytics")}
           </h2>
 
           <p className="text-sm text-slate-400">
-            Track your training and progress.
+            {t("Track your training and progress.")}
           </p>
         </div>
 
@@ -408,14 +410,14 @@ export default function ProgressAnalytics({
           disabled={loading}
           onClick={() => setRefresh(n => n + 1)}
         >
-          Refresh
+          {t("Refresh")}
         </button>
 
       </div>
 
-      {!clientId && <p>Select a client.</p>}
+      {!clientId && <p>{t('Select a client.')}</p>}
 
-      {loading && <p>Loading analytics...</p>}
+      {loading && <p>{t('Loading...')}</p>}
 
       {message && (
         <p className="text-yellow-400">
@@ -431,10 +433,10 @@ export default function ProgressAnalytics({
           <div className="grid grid-cols-4 gap-2">
 
             {([
-              ['7', '7 Days'],
-              ['30', '30 Days'],
-              ['90', '90 Days'],
-              ['all', 'All Time'],
+              ['7', t('7 Days')],
+              ['30', t('30 Days')],
+              ['90', t('90 Days')],
+              ['all', t('All Time')],
             ] as [Period, string][]).map(
               ([value, label]) => (
                 <button
@@ -457,38 +459,38 @@ export default function ProgressAnalytics({
           {/* PERFORMANCE OVERVIEW */}
 
           <h3 className="text-lg font-bold">
-            Performance Overview
+            {t("Performance Overview")}
           </h3>
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
 
             <StatCard
-              label="Total Workouts"
+              label={t('Total Workouts')}
               value={String(totalWorkouts)}
             />
 
             <StatCard
-              label="Training Volume"
+              label={t('Training Volume')}
               value={`${formatNumber(totalVolume)} kg`}
             />
 
             <StatCard
-              label="Total Sets"
+              label={t('Total Sets')}
               value={String(totalSets)}
             />
 
             <StatCard
-              label="Total Reps"
+              label={t('Total Reps')}
               value={String(totalReps)}
             />
 
             <StatCard
-              label="Avg. Duration"
+              label={t('Avg. Duration')}
               value={formatDuration(averageDuration)}
             />
 
             <StatCard
-              label="Exercises Trained"
+              label={t('Exercises Trained')}
               value={String(available.length)}
             />
 
@@ -496,7 +498,7 @@ export default function ProgressAnalytics({
 
           {filtered.length === 0 && (
             <p className="text-slate-400">
-              No completed workouts in this period.
+              {t("No completed workouts in this period.")}
             </p>
           )}
 
@@ -505,7 +507,7 @@ export default function ProgressAnalytics({
           <div className="bg-slate-800 rounded-xl p-4">
 
             <h3 className="font-bold">
-              Weekly Activity
+              {t("Weekly Activity")}
             </h3>
 
             <p className="text-sm text-slate-400 mb-4">
@@ -545,7 +547,7 @@ export default function ProgressAnalytics({
             <div className="bg-slate-800 rounded-xl p-4 space-y-4">
 
               <h3 className="font-bold">
-                Training Volume
+                {t("Training Volume")}
               </h3>
 
               {volumePoints.map(([date, amount]) => (
@@ -576,7 +578,7 @@ export default function ProgressAnalytics({
           {/* STRENGTH PROGRESS */}
 
           <h3 className="text-lg font-bold">
-            Strength Progress
+            {t("Strength Progress")}
           </h3>
 
           <select
@@ -585,7 +587,7 @@ export default function ProgressAnalytics({
             className="w-full"
           >
             <option value="">
-              Select exercise
+              {t("Select exercise")}
             </option>
 
             {available.map(e => (
@@ -602,24 +604,24 @@ export default function ProgressAnalytics({
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
 
                 <StatCard
-                  label="Starting Weight"
+                  label={t('Starting Weight')}
                   value={`${formatNumber(initial)} kg`}
                 />
 
                 <StatCard
-                  label="Current Weight"
+                  label={t('Current Weight')}
                   value={`${formatNumber(current)} kg`}
                 />
 
                 <StatCard
-                  label="All-Time Record"
+                  label={t('All-Time Record')}
                   value={`${formatNumber(record)} kg`}
                 />
 
                 <div className="bg-slate-800 rounded-xl p-4">
 
                   <p className="text-sm text-slate-400">
-                    Progress
+                    {t("Progress")}
                   </p>
 
                   <p className={`text-2xl font-bold ${
@@ -641,14 +643,14 @@ export default function ProgressAnalytics({
               <div className="bg-slate-800 rounded-xl p-4">
 
                 <h3 className="font-bold mb-4">
-                  Weight Progression
+                  {t("Weight Progression")}
                 </h3>
 
                 <svg
                   viewBox="0 0 600 215"
                   className="w-full"
                   role="img"
-                  aria-label="Weight progression chart"
+                  aria-label={t('Weight Progression')}
                 >
 
                   {[0, 1, 2, 3, 4].map(i => {
@@ -740,8 +742,7 @@ export default function ProgressAnalytics({
                 </svg>
 
                 <p className="text-xs text-slate-400">
-                  Highest recorded weight per day.
-                  Repetitions may vary.
+                  {t('Highest recorded weight per day. Repetitions may vary.')}
                 </p>
 
               </div>
@@ -761,7 +762,7 @@ export default function ProgressAnalytics({
                       key={row.id}
                       className="bg-slate-700 rounded-lg p-3 flex justify-between gap-2 text-sm"
                     >
-                      <span>{dateLabel(row.date)}</span>
+                      <span>{dateLabel(row.date, locale)}</span>
 
                       <span>
                         {row.weight_kg} kg × {row.reps} reps
@@ -782,11 +783,11 @@ export default function ProgressAnalytics({
             <div className="bg-slate-800 rounded-xl p-4 space-y-3">
 
               <h3 className="font-bold">
-                Personal Records
+                {t("Personal Records")}
               </h3>
 
               <p className="text-xs text-slate-400">
-                All-time highest recorded weights
+                {t("All-time highest recorded weights")}
               </p>
 
               {personalRecords.map(([id, weight]) => (
@@ -810,7 +811,7 @@ export default function ProgressAnalytics({
           {/* WORKOUT HISTORY */}
 
           <h3 className="text-lg font-bold">
-            Workout History
+            {t("Workout History")}
           </h3>
 
           {filtered.slice().reverse().map(session => {
@@ -829,7 +830,7 @@ export default function ProgressAnalytics({
                 <button
                   type="button"
                   onClick={() => toggleSession(session.id)}
-                  className="w-full text-left"
+                  className="w-full text-start"
                   aria-expanded={isExpanded}
                 >
 
@@ -838,11 +839,11 @@ export default function ProgressAnalytics({
                     <div>
 
                       <p className="font-bold">
-                        {session.name || 'Workout Session'}
+                        {session.name || t('Workout Session')}
                       </p>
 
                       <p className="text-sm text-slate-400">
-                        {dateLabel(session.started_at)}
+                        {dateLabel(session.started_at, locale)}
                       </p>
 
                     </div>
@@ -857,7 +858,7 @@ export default function ProgressAnalytics({
 
                     <div>
                       <p className="text-xs text-slate-400">
-                        Sets
+                        {t("Sets")}
                       </p>
                       <p className="font-bold">
                         {sets.length}
@@ -866,7 +867,7 @@ export default function ProgressAnalytics({
 
                     <div>
                       <p className="text-xs text-slate-400">
-                        Volume
+                        {t("Volume")}
                       </p>
                       <p className="font-bold">
                         {formatNumber(volume(sets))} kg
@@ -875,7 +876,7 @@ export default function ProgressAnalytics({
 
                     <div>
                       <p className="text-xs text-slate-400">
-                        Duration
+                        {t("Duration")}
                       </p>
                       <p className="font-bold">
                         {formatDuration(duration(session))}
@@ -886,8 +887,8 @@ export default function ProgressAnalytics({
 
                   <p className="text-center text-teal-400 text-xs mt-4">
                     {isExpanded
-                      ? 'Hide workout details ▲'
-                      : 'View workout details ▼'}
+                      ? `${t('Hide workout details')} ▲`
+                      : `${t('View workout details')} ▼`}
                   </p>
 
                 </button>
@@ -914,7 +915,7 @@ export default function ProgressAnalytics({
                             key={s.id}
                             className="flex justify-between text-sm py-1"
                           >
-                            <span>{s.set_number === null ? 'Recorded set' : `Set ${s.set_number}`}</span>
+                            <span>{s.set_number === null ? t('Recorded set') : t('Set {n}', { n: s.set_number })}</span>
 
                             <span>
                               {s.weight_kg} kg × {s.reps} reps
