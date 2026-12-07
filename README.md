@@ -27,7 +27,7 @@ npm run dev
 ```
 
 7. Open http://localhost:3000 and create one Trainer and one Student account. Confirm emails if enabled.
-8. **For the local pilot only:** link the student to the trainer from the SQL Editor using their UUIDs (Supabase > Authentication > Users):
+8. Run `002_secure_signup_and_indexes.sql` and `003_client_invites.sql`. Coaches then add clients from **Clients > New invite**: the client opens the invite link, creates an account and is linked automatically. The manual SQL below is only a fallback:
 
 ```sql
 -- Replace the UUIDs below with the real IDs of the two test users.

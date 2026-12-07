@@ -7,6 +7,8 @@ import ExerciseLibrary from './ExerciseLibrary';
 import ProgressAnalytics from './ProgressAnalytics';
 import SmartWorkoutLog from './SmartWorkoutLog';
 import CoachIntelligence from './CoachIntelligence';
+import ClientManager from './ClientManager';
+import JoinCoach from './JoinCoach';
 
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
@@ -28,6 +30,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [privateNote, setPrivateNote] = useState(false);
     const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]);
     const [tab, setTab] = useState('Overview');
+    const [hasCoach, setHasCoach] = useState(true);
 
     async function load() {
         try {
@@ -53,14 +56,19 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 const { data: links, error: le } = await db.from('trainer_clients').select('client_id').eq('trainer_id', user.id).eq('status', 'active');
                 if (le) throw le;
                 const ids = (links || []).map(x => x.client_id);
+                let people: Student[] = [];
                 if (ids.length) {
-                    const { data: people, error: pe } = await db.from('profiles').select('id,full_name').in('id', ids).order('full_name');
+                    const { data, error: pe } = await db.from('profiles').select('id,full_name').in('id', ids).order('full_name');
                     if (pe) throw pe;
-                    setStudents(people || []);
-                    setClientId(old => old || people?.[0]?.id || '');
+                    people = data || [];
                 }
+                setStudents(people);
+                setClientId(old => people.some(s => s.id === old) ? old : people[0]?.id || '');
             } else {
                 setClientId(user.id);
+                const { count, error: ce } = await db.from('trainer_clients').select('trainer_id', { count: 'exact', head: true }).eq('client_id', user.id).eq('status', 'active');
+                if (ce) throw ce;
+                setHasCoach((count ?? 0) > 0);
             }
         } catch (e) {
             setError((e as { message?: string } | null)?.message || 'Unable to load dashboard');
@@ -133,21 +141,21 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
         {tab === 'Overview' && (isTrainer
             ? <CoachIntelligence students={students} onOpenClient={id => { setClientId(id); setTab('Analytics'); }} />
-            : <div className="grid md:grid-cols-3 gap-4">
+            : <div className="space-y-4">
+            <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
+            <div className="grid md:grid-cols-3 gap-4">
                 <button className="card text-left" onClick={() => setTab('Workout Log')}><h2 className="text-xl font-bold">Start training</h2><p className="muted mt-3">Open today&apos;s workout and log every set.</p></button>
                 <button className="card text-left" onClick={() => setTab('Analytics')}><h2 className="text-xl font-bold">My progress</h2><p className="muted mt-3">Volume, records and workout history.</p></button>
                 <button className="card text-left" onClick={() => setTab('Notes')}><h2 className="text-xl font-bold">Coach notes</h2><p className="muted mt-3">Feedback and guidance from your coach.</p></button>
+            </div>
             </div>)}
 
         {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
 
-        {tab === 'Clients' && <section className="card">
-            <h2 className="text-xl font-bold mb-3">Linked Clients</h2>
-            <p className="muted text-sm mb-3">Client links are created by the administrator using the documented SQL workflow (see README).</p>
-            {students.length
-                ? students.map(s => <button key={s.id} onClick={() => { setClientId(s.id); setTab('Analytics'); }} className="w-full text-left py-3 border-b border-slate-700 hover:text-mint">{s.full_name || 'Unnamed client'}</button>)
-                : <p className="muted">No clients linked yet.</p>}
-        </section>}
+        {isTrainer && tab === 'Clients' && <ClientManager
+            onChanged={() => void load()}
+            onOpenClient={id => { setClientId(id); setTab('Analytics'); }}
+        />}
 
         {(tab === 'Programs' || tab === 'My Workouts') && <section className="card space-y-4">
             <h2 className="text-xl font-bold">Training programs</h2>

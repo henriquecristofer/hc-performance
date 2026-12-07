@@ -46,5 +46,5 @@ create index if not exists programs_client_idx
 -- 4) Keep a copy of the save function in the project.
 --    save_completed_workout was created directly in Supabase and is not in
 --    this folder. Run the query below, copy the result and save it as
---    supabase/migrations/003_save_completed_workout.sql:
+--    supabase/functions_sql/save_completed_workout.sql:
 --   select pg_get_functiondef('public.save_completed_workout'::regproc);

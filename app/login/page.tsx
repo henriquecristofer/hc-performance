@@ -1,7 +1,8 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { INVITE_STORAGE_KEY } from '@/components/JoinCoach';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
@@ -13,6 +14,17 @@ export default function Login() {
     const [name, setName] = useState('');
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
+    const [invited, setInvited] = useState(false);
+
+    // Invite links look like /login?invite=CODE. Keep the code until the athlete is signed in;
+    // the dashboard accepts it automatically.
+    useEffect(() => {
+        const code = new URLSearchParams(window.location.search).get('invite');
+        if (!code || !/^[A-Za-z0-9]{6,20}$/.test(code)) return;
+        try { localStorage.setItem(INVITE_STORAGE_KEY, code.toUpperCase()); } catch { /* ignore */ }
+        setInvited(true);
+        setMode('signup');
+    }, []);
 
     async function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -30,7 +42,7 @@ export default function Login() {
             }
             if (mode === 'signup') {
                 // New accounts are always athletes. Coach accounts are promoted by the administrator.
-                const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: name.trim() } } });
+                const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/login` } });
                 if (error) throw error;
                 if (!data.session) { setMessage('Check your email to confirm your account, then sign in.'); return; }
                 router.replace('/student');
@@ -59,6 +71,9 @@ export default function Login() {
         <div className="card">
             <p className="text-mint text-xs tracking-widest">HC PERFORMANCE</p>
             <h1 className="text-3xl font-bold my-5">{title}</h1>
+            {invited && <p className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-3 text-sm text-teal-200 mb-4">
+                You have been invited by your coach. {mode === 'signup' ? 'Create your account to get started.' : 'Sign in to accept the invite.'}
+            </p>}
             <form onSubmit={submit} className="space-y-4">
                 {mode === 'signup' && <div><label className="label">Full name</label><input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></div>}
                 <div><label className="label">Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required /></div>
