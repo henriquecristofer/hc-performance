@@ -13,7 +13,7 @@ const SLOT_LABEL: Record<Slot, string> = { photo_front: 'Front', photo_side: 'Si
 
 const RATINGS = [
     { key: 'sleep', label: 'Sleep quality', icon: '😴', hint: '1 = very bad · 5 = great' },
-    { key: 'energy', label: 'Energy during the week', icon: '⚡', hint: '1 = very low · 5 = great' },
+    { key: 'energy', label: 'Energy today', icon: '⚡', hint: '1 = very low · 5 = great' },
     { key: 'stress', label: 'Stress', icon: '🧠', hint: '1 = calm · 5 = very stressed' },
     { key: 'nutrition', label: 'Nutrition on plan', icon: '🥗', hint: '1 = off plan · 5 = on plan' }
 ] as const;

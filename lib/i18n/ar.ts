@@ -812,6 +812,27 @@ const ar: Record<string, string> = {
     "No similar exercises found. Try the search.": "لم يتم العثور على تمارين مشابهة. جرّب البحث.",
     "Only for today. The program stays the same.": "لليوم فقط. يبقى البرنامج كما هو.",
     "Similar": "مشابه",
-    "Swap exercise": "تبديل التمرين"
+    "Swap exercise": "تبديل التمرين",
+    "A workout you logged in the app on this day was already counted.": "تم احتساب تمرين سجلته في التطبيق في هذا اليوم بالفعل.",
+    "Add a note for this day": "إضافة ملاحظة لهذا اليوم",
+    "Class log": "سجل الحصة",
+    "Classes done this month": "حصص منجزة هذا الشهر",
+    "Count this class on the package": "احتساب هذه الحصة من الباقة",
+    "Create a package in the client's Package tab to count sessions automatically.": "أنشئ باقة في تبويب الباقة للعميل لاحتساب الحصص تلقائيًا.",
+    "Delete the note for this class?": "حذف ملاحظة هذه الحصة؟",
+    "Log this class": "تسجيل الحصة",
+    "No active package": "لا توجد باقة نشطة",
+    "Save": "حفظ",
+    "Scheduled from today": "مجدولة من اليوم",
+    "Sessions booked": "الحصص المحجوزة",
+    "Sessions done": "الحصص المنجزة",
+    "Sessions left": "الحصص المتبقية",
+    "What was trained, how the client felt, loads, anything to remember...": "ما تم تدريبه، شعور العميل، الأوزان، أي شيء للتذكر...",
+    "{count} active packages. Sessions count on the oldest first.": "{count} باقات نشطة. تُحتسب الحصص من الأقدم أولًا.",
+    "Class done": "تمت الحصة",
+    "Client missed": "تغيب العميل",
+    "Cancelled": "ملغاة",
+    "Class": "حصة",
+    "Energy today": "الطاقة اليوم"
 };
 export default ar;

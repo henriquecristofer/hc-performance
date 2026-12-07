@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
+import { PACKAGE_SELECT, packageUsed, packageLeft, type PackageRow } from './SessionPackages';
 
 type Program = { id: string; name: string };
 
@@ -16,7 +17,12 @@ type Entry = {
     programs: { name: string } | null;
 };
 
-type SessionRow = { id: string; name: string | null; workout_day_id: string | null; completed_at: string };
+type SessionRow = { id: string; name: string | null; workout_day_id: string | null; completed_at: string; logged_by: string | null };
+
+type ClassStatus = 'done' | 'missed' | 'cancelled';
+type ClassLog = { id: string; class_date: string; status: ClassStatus; note: string | null; usage_id: string | null };
+const CLASS_LABEL: Record<ClassStatus, string> = { done: 'Class done', missed: 'Client missed', cancelled: 'Cancelled' };
+const CLASS_ICON: Record<ClassStatus, string> = { done: '✓', missed: '✗', cancelled: '⊘' };
 
 type Status = 'done' | 'missed' | 'today' | 'upcoming';
 
@@ -87,6 +93,11 @@ export default function TrainingCalendar({
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const [refresh, setRefresh] = useState(0);
+    // Coach: class log and package summary
+    const [classLogs, setClassLogs] = useState<ClassLog[]>([]);
+    const [packages, setPackages] = useState<PackageRow[]>([]);
+    const [upcoming, setUpcoming] = useState(0);
+    const [doneThisMonth, setDoneThisMonth] = useState(0);
     const detailRef = useRef<HTMLDivElement>(null);
     const focused = useRef(false);
 
@@ -129,7 +140,7 @@ export default function TrainingCalendar({
                     .lte('scheduled_date', gridEndKey)
                     .order('scheduled_date'),
                 db.from('workout_sessions')
-                    .select('id,name,workout_day_id,completed_at')
+                    .select('id,name,workout_day_id,completed_at,logged_by')
                     .eq('client_id', clientId)
                     .not('completed_at', 'is', null)
                     .gte('completed_at', addDays(gridStart, -1).toISOString())
@@ -144,10 +155,28 @@ export default function TrainingCalendar({
                 programs: one(e.programs as unknown as { name: string } | { name: string }[] | null)
             })));
             setSessions((sess.data || []) as SessionRow[]);
+            if (isTrainer) {
+                const monthStart = dateKey(new Date(month.getFullYear(), month.getMonth(), 1));
+                const monthEnd = dateKey(new Date(month.getFullYear(), month.getMonth() + 1, 0));
+                const [logs, packs, next, doneMonth] = await Promise.all([
+                    db.from('class_logs').select('id,class_date,status,note,usage_id').eq('client_id', clientId)
+                        .gte('class_date', gridStartKey).lte('class_date', gridEndKey),
+                    db.from('session_packages').select(PACKAGE_SELECT).eq('client_id', clientId).eq('status', 'active').order('created_at'),
+                    db.from('scheduled_workouts').select('id', { count: 'exact', head: true }).eq('client_id', clientId).gte('scheduled_date', dateKey(new Date())),
+                    db.from('class_logs').select('id', { count: 'exact', head: true }).eq('client_id', clientId).eq('status', 'done')
+                        .gte('class_date', monthStart).lte('class_date', monthEnd)
+                ]);
+                if (!active) return;
+                setClassLogs((logs.data || []) as ClassLog[]);
+                setPackages((packs.data || []) as unknown as PackageRow[]);
+                setUpcoming(next.count ?? 0);
+                setDoneThisMonth(doneMonth.count ?? 0);
+            }
             setLoading(false);
         }
         void load();
         return () => { active = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [clientId, gridStartKey, gridEndKey, refresh]);
 
     useEffect(() => {
@@ -163,7 +192,11 @@ export default function TrainingCalendar({
         return () => { active = false; };
     }, [addProgram]);
 
-    const doneDates = new Set(sessions.map(s => dateKey(new Date(s.completed_at))));
+    const logByDate = new Map(classLogs.map(l => [l.class_date, l]));
+    const doneDates = new Set([
+        ...sessions.map(s => dateKey(new Date(s.completed_at))),
+        ...classLogs.filter(l => l.status === 'done').map(l => l.class_date)
+    ]);
     const byDate = new Map<string, Entry[]>();
     for (const e of entries) byDate.set(e.scheduled_date, [...(byDate.get(e.scheduled_date) || []), e]);
     const sessionsByDate = new Map<string, SessionRow[]>();
@@ -255,6 +288,8 @@ export default function TrainingCalendar({
                     </button>}
                 </div>
 
+                {isTrainer && <ClassSummary packages={packages} upcoming={upcoming} doneThisMonth={doneThisMonth} />}
+
                 {isTrainer && !programs.length && <p className="muted text-sm">{t('This client has no program yet. Create one in Workout Library or Programs first.')}</p>}
 
                 {isTrainer && showPlanner && (
@@ -315,7 +350,8 @@ export default function TrainingCalendar({
                         const key = dateKey(day);
                         const inMonth = day.getMonth() === month.getMonth();
                         const list = byDate.get(key) || [];
-                        const extra = !list.length && doneDates.has(key);
+                        const log = isTrainer ? logByDate.get(key) : undefined;
+                        const extra = !list.length && doneDates.has(key) && !log;
                         return (
                             <button key={key} type="button" onClick={() => setSelected(key)}
                                 className={`min-h-[64px] md:min-h-[86px] rounded-lg border p-1 text-start align-top transition-colors
@@ -330,6 +366,7 @@ export default function TrainingCalendar({
                                     ))}
                                     {list.length > 2 && <div className="text-[10px] text-slate-400">+{list.length - 2}</div>}
                                     {extra && <div className="truncate rounded border px-1 text-[10px] md:text-xs bg-green-500/20 text-green-300 border-green-500/40">✓ {t('Trained')}</div>}
+                                    {log && <div className={`truncate rounded border px-1 text-[10px] md:text-xs ${log.status === 'done' ? 'bg-green-500/20 text-green-300 border-green-500/40' : log.status === 'missed' ? 'bg-red-500/15 text-red-300 border-red-500/40' : 'bg-slate-700 text-slate-300 border-slate-600'}`}>{CLASS_ICON[log.status]} {t(log.status === 'done' ? 'Class' : CLASS_LABEL[log.status])}{log.note ? ' 📝' : ''}</div>}
                                 </div>
                             </button>
                         );
@@ -367,6 +404,17 @@ export default function TrainingCalendar({
                 {selectedSessions.map(s => (
                     <p key={s.id} className="text-sm text-green-300">✓ {t('Completed: {name} at {time}', { name: s.name || t('Workout'), time: new Date(s.completed_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}</p>
                 ))}
+
+                {isTrainer && <ClassLogForm
+                    key={`${clientId}:${selected}:${logByDate.get(selected)?.id || 'new'}`}
+                    clientId={clientId}
+                    date={selected}
+                    log={logByDate.get(selected)}
+                    alreadyCounted={selectedSessions.some(s => s.logged_by && s.logged_by !== clientId)}
+                    hasPackage={packages.length > 0}
+                    future={selected > todayKey}
+                    onSaved={() => setRefresh(n => n + 1)}
+                />}
 
                 {isTrainer && programs.length > 0 && (
                     <div className="border-t border-slate-700 pt-3 space-y-2">
@@ -486,4 +534,103 @@ export function TodayWorkout({ clientId, onStart, onOpenCalendar }: {
             <button className="text-sm text-teal-400 underline" onClick={onOpenCalendar}>{t('Open calendar')}</button>
         </div>
     );
+}
+
+
+/** Coach: package and class counts at the top of the client's calendar. */
+function ClassSummary({ packages, upcoming, doneThisMonth }: { packages: PackageRow[]; upcoming: number; doneThisMonth: number }) {
+    const { t } = useT();
+    const p = packages[0];
+    const total = p?.total_sessions || 0;
+    const used = p ? packageUsed(p) : 0;
+    const left = p ? packageLeft(p) : 0;
+    const Box = ({ label, value, tone = '' }: { label: string; value: string | number; tone?: string }) => (
+        <div className="rounded-xl bg-slate-800 p-3 text-center">
+            <p className={`text-2xl font-bold ${tone}`}>{value}</p>
+            <p className="text-xs text-slate-400">{label}</p>
+        </div>
+    );
+    return <div className="space-y-2 rounded-xl border border-slate-700 bg-slate-900 p-3">
+        <p className="text-sm font-semibold">💳 {p ? `${p.name}` : t('No active package')}</p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {p && <Box label={t('Sessions booked')} value={total} />}
+            {p && <Box label={t('Sessions done')} value={used} tone="text-green-300" />}
+            {p && <Box label={t('Sessions left')} value={left} tone={left <= 2 ? 'text-amber-300' : 'text-teal-300'} />}
+            <Box label={t('Scheduled from today')} value={upcoming} />
+            {!p && <Box label={t('Classes done this month')} value={doneThisMonth} tone="text-green-300" />}
+        </div>
+        {p && p.total_sessions > 0 && <div className="h-2 overflow-hidden rounded-full bg-slate-800">
+            <div className="h-full bg-teal-400" style={{ width: `${Math.min(100, (used / total) * 100)}%` }} />
+        </div>}
+        {!p && <p className="text-xs text-slate-500">{t('Create a package in the client\'s Package tab to count sessions automatically.')}</p>}
+        {packages.length > 1 && <p className="text-xs text-slate-500">{t('{count} active packages. Sessions count on the oldest first.', { count: packages.length })}</p>}
+    </div>;
+}
+
+/** Coach: note the class of the selected day (done / missed / cancelled + what was trained). */
+function ClassLogForm({ clientId, date, log, alreadyCounted, hasPackage, future, onSaved }: {
+    clientId: string;
+    date: string;
+    log?: ClassLog;
+    alreadyCounted: boolean;
+    hasPackage: boolean;
+    future: boolean;
+    onSaved: () => void;
+}) {
+    const { t } = useT();
+    const [open, setOpen] = useState(!!log);
+    const [status, setStatus] = useState<ClassStatus>(log?.status || 'done');
+    const [note, setNote] = useState(log?.note || '');
+    const [count, setCount] = useState(log ? !!log.usage_id : hasPackage && !alreadyCounted);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
+    async function save() {
+        setBusy(true); setError('');
+        const { error: e } = await supabase().rpc('save_class_log', {
+            p_client: clientId, p_date: date, p_status: status, p_note: note, p_count: status === 'done' && count
+        });
+        setBusy(false);
+        if (e) { setError(e.message); return; }
+        onSaved();
+    }
+
+    async function remove() {
+        if (!log || !window.confirm(t('Delete the note for this class?'))) return;
+        setBusy(true);
+        const { error: e } = await supabase().rpc('delete_class_log', { p_id: log.id });
+        setBusy(false);
+        if (e) { setError(e.message); return; }
+        onSaved();
+    }
+
+    if (!open) return <div className="border-t border-slate-700 pt-3">
+        <button className="btn2 w-full sm:w-auto" onClick={() => setOpen(true)}>📝 {future ? t('Add a note for this day') : t('Log this class')}</button>
+    </div>;
+
+    return <div className="space-y-3 border-t border-slate-700 pt-3">
+        <p className="text-sm font-semibold">📝 {t('Class log')}</p>
+        <div className="grid grid-cols-3 gap-2">
+            {(['done', 'missed', 'cancelled'] as ClassStatus[]).map(v => <button key={v} type="button" aria-pressed={status === v} onClick={() => setStatus(v)}
+                className={`rounded-xl border px-2 py-2 text-sm font-semibold ${status === v
+                    ? v === 'done' ? 'border-green-400 bg-green-500/20 text-green-200' : v === 'missed' ? 'border-red-400 bg-red-500/15 text-red-200' : 'border-slate-400 bg-slate-700 text-slate-100'
+                    : 'border-slate-700 bg-slate-800 text-slate-400'}`}>
+                {CLASS_ICON[v]} {t(CLASS_LABEL[v])}
+            </button>)}
+        </div>
+        <textarea rows={4} maxLength={3000} value={note} onChange={e => setNote(e.target.value)}
+            placeholder={t('What was trained, how the client felt, loads, anything to remember...')} />
+        {status === 'done' && hasPackage && <label className="flex items-start gap-2 text-sm">
+            <input className="!w-auto mt-1" type="checkbox" checked={count} onChange={e => setCount(e.target.checked)} />
+            <span>{t('Count this class on the package')}
+                {alreadyCounted && !log?.usage_id && <span className="block text-xs text-amber-300">{t('A workout you logged in the app on this day was already counted.')}</span>}
+            </span>
+        </label>}
+        {error && <p className="text-sm text-amber-300">{error}</p>}
+        <div className="flex flex-wrap gap-2">
+            <button className="btn" disabled={busy} onClick={() => void save()}>{busy ? t('Please wait...') : t('Save')}</button>
+            {log && <button className="rounded-lg border border-red-500/50 px-4 py-2 text-sm text-red-400" disabled={busy} onClick={() => void remove()}>{t('Delete')}</button>}
+            {!log && <button className="btn2" onClick={() => setOpen(false)}>{t('Cancel')}</button>}
+        </div>
+    </div>;
 }

@@ -812,6 +812,27 @@ const pt: Record<string, string> = {
     "No similar exercises found. Try the search.": "Nenhum exercício parecido encontrado. Use a busca.",
     "Only for today. The program stays the same.": "Só para hoje. O programa continua o mesmo.",
     "Similar": "Parecido",
-    "Swap exercise": "Trocar exercício"
+    "Swap exercise": "Trocar exercício",
+    "A workout you logged in the app on this day was already counted.": "Um treino que você registrou no app neste dia já foi descontado.",
+    "Add a note for this day": "Adicionar anotação para este dia",
+    "Class log": "Registro da aula",
+    "Classes done this month": "Aulas feitas este mês",
+    "Count this class on the package": "Descontar esta aula do pacote",
+    "Create a package in the client's Package tab to count sessions automatically.": "Crie um pacote na aba Pacote do aluno para contar as aulas automaticamente.",
+    "Delete the note for this class?": "Apagar o registro desta aula?",
+    "Log this class": "Registrar aula",
+    "No active package": "Nenhum pacote ativo",
+    "Save": "Salvar",
+    "Scheduled from today": "Agendadas a partir de hoje",
+    "Sessions booked": "Aulas contratadas",
+    "Sessions done": "Aulas feitas",
+    "Sessions left": "Aulas restantes",
+    "What was trained, how the client felt, loads, anything to remember...": "O que foi treinado, como o aluno se sentiu, cargas, algo para lembrar...",
+    "{count} active packages. Sessions count on the oldest first.": "{count} pacotes ativos. As aulas são descontadas do mais antigo primeiro.",
+    "Class done": "Aula feita",
+    "Client missed": "Aluno faltou",
+    "Cancelled": "Cancelada",
+    "Class": "Aula",
+    "Energy today": "Energia de hoje"
 };
 export default pt;
