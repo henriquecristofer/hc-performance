@@ -14,6 +14,7 @@ const TEXT: Record<string, Record<Lang, string>> = {
     coachTitle: { en: 'Your day at HC Performance', pt: 'Seu dia no HC Performance', ar: 'يومك في HC Performance' },
     coachSessions: { en: '{count} sessions scheduled today', pt: '{count} treinos agendados hoje', ar: '{count} حصص مجدولة اليوم' },
     coachPackages: { en: '{count} packages need attention', pt: '{count} pacotes precisam de atenção', ar: '{count} باقات تحتاج انتباهًا' },
+    coachPending: { en: '{count} new athletes waiting for approval', pt: '{count} alunos novos aguardando aprovação', ar: '{count} متدربين جدد بانتظار الموافقة' },
     testTitle: { en: 'Reminders are on ✅', pt: 'Lembretes ativados ✅', ar: 'التذكيرات مفعّلة ✅' },
     testBody: { en: 'This is how your reminders will look.', pt: 'É assim que seus lembretes vão aparecer.', ar: 'هكذا ستظهر تذكيراتك.' }
 };

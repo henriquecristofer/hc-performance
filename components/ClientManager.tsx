@@ -33,7 +33,7 @@ export default function ClientManager({
         const { data: { user } } = await db.auth.getUser();
         if (!user) return;
 
-        const tc = await db.from('trainer_clients').select('client_id,status').eq('trainer_id', user.id);
+        const tc = await db.from('trainer_clients').select('client_id,status').eq('trainer_id', user.id).neq('status', 'pending');
         if (tc.error) { setMessage(tc.error.message); return; }
 
         const ids = (tc.data || []).map(x => x.client_id);

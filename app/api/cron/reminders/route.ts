@@ -16,6 +16,8 @@ function messageFor(row: Row): PushMessage {
     const sessions = Number(row.data.sessions || 0), packages = Number(row.data.packages || 0);
     if (sessions) parts.push(pushText('coachSessions', row.lang, { count: sessions }));
     if (packages) parts.push(pushText('coachPackages', row.lang, { count: packages }));
+    const pending = Number(row.data.pending || 0);
+    if (pending) parts.push(pushText('coachPending', row.lang, { count: pending }));
     return { title: pushText('coachTitle', row.lang), body: parts.join(' · '), url: '/' };
 }
 

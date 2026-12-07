@@ -66,8 +66,8 @@ export default function JoinCoach({
 
     return (
         <div className="card space-y-3">
-            <h2 className="text-xl font-bold">{t('Connect with your coach')}</h2>
-            <p className="muted text-sm">{busy ? t('Joining...') : t('Your account is not connected to a coach yet. Send a message to your coach.')}</p>
+            <h2 className="text-xl font-bold">⏳ {t('Waiting for approval')}</h2>
+            <p className="muted text-sm">{busy ? t('Joining...') : t('Your account is waiting for your coach to approve it. Your training will appear here as soon as it is ready.')}</p>
             {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
         </div>
     );

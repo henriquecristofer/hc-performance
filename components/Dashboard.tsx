@@ -17,6 +17,8 @@ import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
 import PushToggle from './PushToggle';
+import PendingApprovals from './PendingApprovals';
+import Nutrition, { NutritionPrompt } from './Nutrition';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
 import ProgramImport from './ProgramImport';
@@ -24,7 +26,7 @@ import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
-const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Package', 'Notes'] as const;
+const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes'] as const;
 type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
@@ -181,6 +183,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 { id: 'Analytics', label: 'My Progress', icon: 'analytics' },
                 { id: 'InBody', label: 'Body (InBody)', icon: 'body' },
                 { id: 'My Workouts', label: 'My Program', icon: 'programs' },
+                { id: 'Nutrition', label: 'Nutrition', icon: 'nutrition' },
                 { id: 'Check-in', label: 'Weekly check-in', icon: 'camera' },
                 { id: 'Notes', label: 'Coach Notes', icon: 'notes' }
             ] }
@@ -344,6 +347,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         {hubTab === 'Progress' && analyticsView}
         {hubTab === 'InBody' && inbodyView}
         {hubTab === 'Check-ins' && <WeeklyCheckin key={clientId} clientId={clientId} isCoach />}
+        {hubTab === 'Nutrition' && <Nutrition key={clientId} clientId={clientId} isCoach />}
         {hubTab === 'Package' && <SessionPackages key={clientId} clientId={clientId} clientName={clientName} />}
         {hubTab === 'Notes' && notesView}
     </div>;
@@ -399,9 +403,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {needsClient && !clientId ? noClient : <>
 
                 {tab === 'Overview' && (isTrainer
-                    ? (students.length
-                        ? <div className="space-y-4"><PushToggle variant="card" /><CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} /></div>
-                        : noClient)
+                    ? <div className="space-y-4">
+                        <PendingApprovals onChanged={() => void load()} />
+                        <PushToggle variant="card" />
+                        {students.length
+                            ? <CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
+                            : noClient}
+                    </div>
                     : <div className="space-y-4">
                         <div className="relative h-28 md:h-44 overflow-hidden rounded-2xl border border-teal-500/30">
                             <img src="/brand/banner.jpg" alt="Henrique Cristofer · Private personal training" className="h-full w-full object-cover" />
@@ -409,6 +417,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         </div>
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
+                        {hasCoach && <NutritionPrompt clientId={profile.id} onOpen={() => go('Nutrition')} />}
                         {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
                         {hasCoach && <PushToggle variant="card" />}
                         <div className="text-center"><InstagramLink /></div>
@@ -433,6 +442,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                     onApplied={id => { void load(); openClient(id, 'Program'); }}
                 />}
 
+                {isTrainer && tab === 'Clients' && <PendingApprovals onChanged={() => void load()} />}
                 {isTrainer && tab === 'Clients' && <ClientManager
                     onChanged={() => void load()}
                     onOpenClient={id => openClient(id)}
@@ -457,6 +467,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {tab === 'InBody' && inbodyView}
 
                 {tab === 'Check-in' && !isTrainer && <WeeklyCheckin clientId={profile.id} isCoach={false} />}
+                {tab === 'Nutrition' && !isTrainer && <Nutrition clientId={profile.id} isCoach={false} />}
                 </>}
             </div>
         </main>
