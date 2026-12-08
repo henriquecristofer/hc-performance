@@ -1095,6 +1095,7 @@ const pt: Record<string, string> = {
     "Message my coach": "Falar com o coach",
     "Message my coach on WhatsApp": "Falar com o coach no WhatsApp",
     "Questions about your training? Send a message.": "Dúvidas sobre o treino? Mande uma mensagem.",
-    "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "Seus alunos veem no app o botão \"Falar com o coach\" com este número. Ele também aparece na sua página pública."
+    "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "Seus alunos veem no app o botão \"Falar com o coach\" com este número. Ele também aparece na sua página pública.",
+    "Go back": "Voltar"
 };
 export default pt;

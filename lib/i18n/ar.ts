@@ -1095,6 +1095,7 @@ const ar: Record<string, string> = {
     "Message my coach": "راسل مدربك",
     "Message my coach on WhatsApp": "راسل مدربك على واتساب",
     "Questions about your training? Send a message.": "عندك سؤال عن تمرينك؟ أرسل رسالة.",
-    "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "يرى متدربوك زر \"راسل مدربك\" في التطبيق بهذا الرقم. ويظهر أيضا في صفحتك العامة."
+    "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "يرى متدربوك زر \"راسل مدربك\" في التطبيق بهذا الرقم. ويظهر أيضا في صفحتك العامة.",
+    "Go back": "رجوع"
 };
 export default ar;

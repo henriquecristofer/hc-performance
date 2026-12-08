@@ -140,6 +140,38 @@ export default function Dashboard({ expected }: { expected: Role }) {
     }, []);
     useEffect(() => { if (clientId) void refreshPrograms(); }, [clientId, hubTab]);
 
+    // Back button: every page change is a browser history step, so the phone's back button
+    // (and the "Back" button in the header) returns one page instead of leaving the app.
+    const [navDepth, setNavDepth] = useState(0);
+    useEffect(() => {
+        const onPop = (e: PopStateEvent) => {
+            const s = (e.state as { hc?: { tab: string; hubTab: HubTab; clientId: string; depth: number } } | null)?.hc;
+            if (!s) return;
+            setTab(s.tab);
+            setHubTab(s.hubTab);
+            if (s.clientId) setClientId(s.clientId);
+            setNavDepth(s.depth);
+            setMenuOpen(false);
+            window.scrollTo({ top: 0 });
+        };
+        window.addEventListener('popstate', onPop);
+        return () => window.removeEventListener('popstate', onPop);
+    }, []);
+    useEffect(() => {
+        const current = (window.history.state as { hc?: { tab: string; hubTab: HubTab; depth: number } } | null)?.hc;
+        const keep = window.history.state || {};
+        if (!current) {
+            window.history.replaceState({ ...keep, hc: { tab, hubTab, clientId, depth: 0 } }, '');
+            setNavDepth(0);
+        } else if (current.tab !== tab || (tab === 'Client Hub' && current.hubTab !== hubTab)) {
+            const depth = current.depth + 1;
+            window.history.pushState({ ...keep, hc: { tab, hubTab, clientId, depth } }, '');
+            setNavDepth(depth);
+        } else {
+            window.history.replaceState({ ...keep, hc: { ...current, tab, hubTab, clientId } }, '');
+        }
+    }, [tab, hubTab, clientId]);
+
     async function loadNotes() {
         if (!clientId) return;
         const { data, error } = await supabase().from('coaching_notes').select('id,content,visibility,author_id,created_at').eq('client_id', clientId).order('created_at', { ascending: false }).limit(30);
@@ -456,6 +488,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <div className="mx-auto max-w-5xl p-4 md:p-8 space-y-5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
+                        {navDepth > 0 && <button type="button" onClick={() => window.history.back()} className="mb-1 flex items-center gap-1 text-sm text-slate-400 hover:text-teal-300"><span className="inline-block rtl:rotate-180">←</span> {t('Go back')}</button>}
                         {tab === 'Client Hub' && isTrainer
                             ? <button type="button" className="text-start text-2xl md:text-3xl font-bold hover:text-teal-300" title={t('Client info')} onClick={() => setHubTab('Info')}>{pageTitle} <span className="align-middle text-base text-slate-400">✏️</span></button>
                             : <h1 className="text-2xl md:text-3xl font-bold">{pageTitle}</h1>}
