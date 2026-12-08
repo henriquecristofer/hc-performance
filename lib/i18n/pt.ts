@@ -938,6 +938,16 @@ const pt: Record<string, string> = {
     "Unblock access": "Desbloquear acesso",
     "Use this if the monthly fee is not paid. You keep all the client data.": "Use se a mensalidade não for paga. Você continua com todos os dados do aluno.",
     "Your access to the app is paused. Please contact {name} to reactivate it.": "Seu acesso ao app está pausado. Fale com {name} para reativar.",
-    "your coach": "seu coach"
+    "your coach": "seu coach",
+    "Book": "Reservar",
+    "Book a session (no workout needed)": "Reservar sessão (sem precisar de treino)",
+    "Booked session": "Sessão reservada",
+    "Every week × {count}": "Toda semana × {count}",
+    "Only this day": "Só este dia",
+    "Open": "Abrir",
+    "Repeat": "Repetir",
+    "Session booked.": "Sessão reservada.",
+    "Title (optional), e.g. Personal training": "Título (opcional), ex.: Personal training",
+    "{count} sessions booked.": "{count} sessões reservadas."
 };
 export default pt;

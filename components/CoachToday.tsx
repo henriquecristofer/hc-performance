@@ -7,7 +7,7 @@ import { dateKey } from './TrainingCalendar';
 import { PACKAGE_SELECT, packageLeft, daysUntil, type PackageRow } from './SessionPackages';
 
 type Student = { id: string; full_name: string };
-type Planned = { clientId: string; programId: string; dayId: string; title: string; done: boolean; energy: number | null };
+type Planned = { clientId: string; programId: string | null; dayId: string | null; time: string; title: string; done: boolean; energy: number | null };
 type Section = 'Session' | 'Check-ins' | 'Package';
 type Alert = { clientId: string; text: string; days: number; icon: string; section?: Section };
 
@@ -47,7 +47,7 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
             const now = new Date();
             const start = new Date(); start.setHours(0, 0, 0, 0);
             const [sched, sess, body, packs, checks] = await Promise.all([
-                db.from('scheduled_workouts').select('client_id,program_id,workout_day_id,workout_days(title)')
+                db.from('scheduled_workouts').select('client_id,program_id,workout_day_id,start_time,title,workout_days(title)')
                     .in('client_id', ids).eq('scheduled_date', dateKey(now)),
                 db.from('workout_sessions').select('client_id,completed_at,energy_before')
                     .in('client_id', ids).not('completed_at', 'is', null)
@@ -71,9 +71,9 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
             }
             const doneToday = (id: string) => (lastSession.get(id)?.getTime() ?? 0) >= start.getTime();
 
-            const rows = ((sched.data || []) as unknown as { client_id: string; program_id: string; workout_day_id: string; workout_days: { title: string } | { title: string }[] | null }[])
-                .map(r => ({ clientId: r.client_id, programId: r.program_id, dayId: r.workout_day_id, title: one(r.workout_days)?.title || t('Workout'), done: doneToday(r.client_id), energy: energyToday.get(r.client_id) ?? null }))
-                .sort((a, b) => Number(a.done) - Number(b.done) || nameOf(a.clientId).localeCompare(nameOf(b.clientId)));
+            const rows = ((sched.data || []) as unknown as { client_id: string; program_id: string | null; workout_day_id: string | null; start_time: string | null; title: string | null; workout_days: { title: string } | { title: string }[] | null }[])
+                .map(r => ({ clientId: r.client_id, programId: r.program_id, dayId: r.workout_day_id, time: r.start_time ? r.start_time.slice(0, 5) : '', title: one(r.workout_days)?.title || r.title || t('Session'), done: doneToday(r.client_id), energy: energyToday.get(r.client_id) ?? null }))
+                .sort((a, b) => Number(a.done) - Number(b.done) || (a.time || '99').localeCompare(b.time || '99') || nameOf(a.clientId).localeCompare(nameOf(b.clientId)));
             setPlanned(rows);
 
             const list: Alert[] = [];
@@ -133,17 +133,19 @@ export default function CoachToday({ students, onStart, onOpen, onAllClients }: 
                 {planned === null && <p className="muted">{t('Loading...')}</p>}
                 {planned?.length === 0 && <p className="muted">{t('No workouts scheduled today.')}</p>}
                 {planned?.map(p => (
-                    <div key={`${p.clientId}:${p.dayId}`} className={`flex items-center gap-3 rounded-xl bg-slate-800 p-3 ${p.done ? 'opacity-60' : ''}`}>
+                    <div key={`${p.clientId}:${p.dayId || p.time || p.title}`} className={`flex items-center gap-3 rounded-xl bg-slate-800 p-3 ${p.done ? 'opacity-60' : ''}`}>
                         <button type="button" onClick={() => onOpen(p.clientId)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
                             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal-400/15 font-bold text-teal-300">{initials(nameOf(p.clientId))}</span>
                             <span className="min-w-0">
                                 <span className="block truncate font-semibold">{nameOf(p.clientId)}</span>
-                                <span className="block truncate text-sm text-slate-400">{p.title}</span>
+                                <span className="block truncate text-sm text-slate-400">{p.time && <span className="text-teal-300">🕒 {p.time} · </span>}{p.title}</span>
                             </span>
                         </button>
                         {p.done
                             ? <span className="shrink-0 text-end text-sm font-semibold text-green-300">✓ {t('Done')}{p.energy !== null && <span className={`block text-xs font-normal ${p.energy <= 2 ? 'text-amber-300' : 'text-slate-400'}`}>⚡ {t('Energy {level}/5', { level: p.energy })}</span>}</span>
-                            : <button className="btn shrink-0" onClick={() => onStart(p.clientId, p.programId, p.dayId)}>▶ {t('Start')}</button>}
+                            : p.programId && p.dayId
+                                ? <button className="btn shrink-0" onClick={() => onStart(p.clientId, p.programId!, p.dayId!)}>▶ {t('Start')}</button>
+                                : <button className="btn2 shrink-0" onClick={() => onOpen(p.clientId)}>{t('Open')}</button>}
                     </div>
                 ))}
                 <button className="text-sm text-teal-400 underline" onClick={onAllClients}>{t('Train another client')}</button>

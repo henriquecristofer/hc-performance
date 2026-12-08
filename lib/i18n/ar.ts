@@ -938,6 +938,16 @@ const ar: Record<string, string> = {
     "Unblock access": "إلغاء الحظر",
     "Use this if the monthly fee is not paid. You keep all the client data.": "استخدم هذا إذا لم تُدفع الرسوم الشهرية. تحتفظ بجميع بيانات العميل.",
     "Your access to the app is paused. Please contact {name} to reactivate it.": "تم إيقاف وصولك إلى التطبيق مؤقتًا. تواصل مع {name} لإعادة التفعيل.",
-    "your coach": "مدربك"
+    "your coach": "مدربك",
+    "Book": "حجز",
+    "Book a session (no workout needed)": "حجز جلسة (بدون تمرين)",
+    "Booked session": "جلسة محجوزة",
+    "Every week × {count}": "كل أسبوع × {count}",
+    "Only this day": "هذا اليوم فقط",
+    "Open": "فتح",
+    "Repeat": "تكرار",
+    "Session booked.": "تم حجز الجلسة.",
+    "Title (optional), e.g. Personal training": "العنوان (اختياري)، مثال: تدريب شخصي",
+    "{count} sessions booked.": "تم حجز {count} جلسات."
 };
 export default ar;

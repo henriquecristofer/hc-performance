@@ -10,8 +10,9 @@ type Program = { id: string; name: string };
 
 type Entry = {
     id: string;
-    program_id: string;
-    workout_day_id: string;
+    program_id: string | null;
+    workout_day_id: string | null;
+    title: string | null;
     scheduled_date: string;
     start_time: string | null;
     notes: string | null;
@@ -120,6 +121,10 @@ export default function TrainingCalendar({
     const [dayOptions, setDayOptions] = useState<{ id: string; title: string }[]>([]);
     const [addDay, setAddDay] = useState('');
     const [addTime, setAddTime] = useState('');
+    // Coach: book a session without a workout
+    const [bookTime, setBookTime] = useState('');
+    const [bookTitle, setBookTitle] = useState('');
+    const [bookWeeks, setBookWeeks] = useState(1);
 
     // Client: notice hours of their package (coach: from the loaded packages).
     useEffect(() => {
@@ -152,7 +157,7 @@ export default function TrainingCalendar({
             const db = supabase();
             const [sched, sess] = await Promise.all([
                 db.from('scheduled_workouts')
-                    .select('id,program_id,workout_day_id,scheduled_date,start_time,notes,workout_days(title),programs(name)')
+                    .select('id,program_id,workout_day_id,scheduled_date,start_time,title,notes,workout_days(title),programs(name)')
                     .eq('client_id', clientId)
                     .gte('scheduled_date', gridStartKey)
                     .lte('scheduled_date', gridEndKey)
@@ -271,6 +276,18 @@ export default function TrainingCalendar({
         });
         if (error) throw error;
     }, t('Workout added.'));
+
+    const book = () => run(async () => {
+        const rows = Array.from({ length: bookWeeks }, (_, i) => ({
+            client_id: clientId,
+            scheduled_date: dateKey(addDays(fromKey(selected), i * 7)),
+            start_time: bookTime || null,
+            title: bookTitle.trim() || null
+        }));
+        const { error } = await supabase().from('scheduled_workouts').insert(rows);
+        if (error) throw error;
+        setBookTitle('');
+    }, bookWeeks > 1 ? t('{count} sessions booked.', { count: bookWeeks }) : t('Session booked.'));
 
     const setTime = (entry: Entry, time: string) => run(async () => {
         const { error } = await supabase().from('scheduled_workouts').update({ start_time: time || null }).eq('id', entry.id);
@@ -391,7 +408,7 @@ export default function TrainingCalendar({
                                 <div className="mt-1 space-y-0.5">
                                     {list.slice(0, 2).map(e => (
                                         <div key={e.id} className={`truncate rounded border px-1 text-[10px] md:text-xs ${STATUS_STYLE[statusOf(e, doneDates, todayKey)]}`}>
-                                            {e.start_time ? `${e.start_time.slice(0, 5)} ` : ''}{e.workout_days?.title || t('Workout')}
+                                            {e.start_time ? `${e.start_time.slice(0, 5)} ` : ''}{e.workout_days?.title || e.title || t('Session')}
                                         </div>
                                     ))}
                                     {list.length > 2 && <div className="text-[10px] text-slate-400">+{list.length - 2}</div>}
@@ -418,18 +435,18 @@ export default function TrainingCalendar({
                     return (
                         <div key={e.id} className="bg-slate-800 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
                             <div>
-                                <p className="font-semibold">{e.start_time && <span className="text-teal-300">🕒 {e.start_time.slice(0, 5)} · </span>}{e.workout_days?.title || t('Workout')}</p>
-                                <p className="text-xs text-slate-400">{e.programs?.name || t('Program')} · <span className={status === 'missed' ? 'text-amber-300' : status === 'done' ? 'text-green-300' : 'text-teal-300'}>{t(STATUS_LABEL[status])}</span></p>
+                                <p className="font-semibold">{e.start_time && <span className="text-teal-300">🕒 {e.start_time.slice(0, 5)} · </span>}{e.workout_days?.title || e.title || t('Session')}</p>
+                                <p className="text-xs text-slate-400">{e.program_id ? (e.programs?.name || t('Program')) : `📅 ${t('Booked session')}`} · <span className={status === 'missed' ? 'text-amber-300' : status === 'done' ? 'text-green-300' : 'text-teal-300'}>{t(STATUS_LABEL[status])}</span></p>
                             </div>
                             <div className="flex gap-2">
-                                {onStart && status !== 'done' && e.scheduled_date >= todayKey && (
-                                    <button className="btn text-sm" onClick={() => onStart(e.program_id, e.workout_day_id)}>{t('Start workout')}</button>
+                                {onStart && e.program_id && e.workout_day_id && status !== 'done' && e.scheduled_date >= todayKey && (
+                                    <button className="btn text-sm" onClick={() => onStart(e.program_id!, e.workout_day_id!)}>{t('Start workout')}</button>
                                 )}
                                 {isTrainer && <input type="time" aria-label={t('Session time')} className="!w-auto !py-1 text-sm" defaultValue={(e.start_time || '').slice(0, 5)}
                                     onBlur={ev => { if (ev.target.value !== (e.start_time || '').slice(0, 5)) setTime(e, ev.target.value); }} />}
                                 {isTrainer && <button className="btn2 text-sm" disabled={busy} onClick={() => remove(e)}>{t('Remove')}</button>}
                             </div>
-                            <DayExercises dayId={e.workout_day_id} />
+                            {e.workout_day_id && <DayExercises dayId={e.workout_day_id} />}
                         </div>
                     );
                 })}
@@ -453,6 +470,20 @@ export default function TrainingCalendar({
                     future={selected > todayKey}
                     onSaved={() => setRefresh(n => n + 1)}
                 />}
+
+                {isTrainer && (
+                    <div className="border-t border-slate-700 pt-3 space-y-2">
+                        <p className="text-sm font-semibold">📅 {t('Book a session (no workout needed)')}</p>
+                        <div className="grid gap-2 md:grid-cols-[120px_1fr_150px_auto]">
+                            <input type="time" aria-label={t('Session time')} value={bookTime} onChange={e => setBookTime(e.target.value)} />
+                            <input placeholder={t('Title (optional), e.g. Personal training')} maxLength={120} value={bookTitle} onChange={e => setBookTitle(e.target.value)} />
+                            <select value={bookWeeks} onChange={e => setBookWeeks(Number(e.target.value))} aria-label={t('Repeat')}>
+                                {[1, 2, 3, 4, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n === 1 ? t('Only this day') : t('Every week × {count}', { count: n })}</option>)}
+                            </select>
+                            <button className="btn" disabled={busy} onClick={book}>{t('Book')}</button>
+                        </div>
+                    </div>
+                )}
 
                 {isTrainer && programs.length > 0 && (
                     <div className="border-t border-slate-700 pt-3 space-y-2">
@@ -526,7 +557,7 @@ export function TodayWorkout({ clientId, onStart, onOpenCalendar }: {
             const start = new Date(); start.setHours(0, 0, 0, 0);
             const [upcoming, sess] = await Promise.all([
                 db.from('scheduled_workouts')
-                    .select('id,program_id,workout_day_id,scheduled_date,start_time,notes,workout_days(title),programs(name)')
+                    .select('id,program_id,workout_day_id,scheduled_date,start_time,title,notes,workout_days(title),programs(name)')
                     .eq('client_id', clientId)
                     .gte('scheduled_date', todayKey)
                     .order('scheduled_date')
@@ -557,17 +588,19 @@ export function TodayWorkout({ clientId, onStart, onOpenCalendar }: {
             {today.length ? today.map(e => (
                 <div key={e.id} className="flex flex-wrap justify-between items-center gap-3">
                     <div>
-                        <p className="text-xl font-bold">{e.workout_days?.title || t('Workout')}</p>
+                        <p className="text-xl font-bold">{e.workout_days?.title || e.title || t('Session')}</p>
                         <p className="text-sm text-slate-400">{e.programs?.name}</p>
                     </div>
                     {doneToday
                         ? <span className="text-green-300 font-semibold">✓ {t('Done today')}</span>
-                        : <button className="btn" onClick={() => onStart(e.program_id, e.workout_day_id)}>{t('Start workout')}</button>}
+                        : e.program_id && e.workout_day_id
+                            ? <button className="btn" onClick={() => onStart(e.program_id!, e.workout_day_id!)}>{t('Start workout')}</button>
+                            : e.start_time ? <span className="text-teal-300 font-semibold">🕒 {e.start_time.slice(0, 5)}</span> : null}
                 </div>
             )) : <p className="text-lg font-semibold">{t('Rest day')}</p>}
             {next && (
                 <p className="text-sm text-slate-400">
-                    {t('Next')}: <span className="text-slate-200">{next.workout_days?.title}</span> · {fromKey(next.scheduled_date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })}
+                    {t('Next')}: <span className="text-slate-200">{next.workout_days?.title || next.title || t('Session')}</span> · {fromKey(next.scheduled_date).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })}
                 </p>
             )}
             <button className="text-sm text-teal-400 underline" onClick={onOpenCalendar}>{t('Open calendar')}</button>
