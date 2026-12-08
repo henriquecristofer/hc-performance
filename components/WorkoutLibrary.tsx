@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { loadClientTraining } from './ClientLevel';
+import ProgramImport from './ProgramImport';
 
 export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
@@ -460,6 +461,8 @@ export default function WorkoutLibrary({
                     </button>
                 ))}
             </div>
+
+            <ProgramImport onSaved={() => { setSource('mine'); void load(); }} />
 
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input placeholder={t('Search templates...')} value={search} onChange={e => setSearch(e.target.value)} />

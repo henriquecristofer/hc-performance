@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { requireCoachOf, errorResponse, HttpError } from '@/lib/server/coachAuth';
+import { requireCoach, requireCoachOf, errorResponse, HttpError } from '@/lib/server/coachAuth';
 import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA, outputLanguage } from '@/lib/server/claude';
 import type { BetaContentBlockParam } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 import type { ImportedPlan } from '@/lib/planImport';
@@ -12,8 +12,13 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as co
 const MAX_BASE64 = 4_000_000;
 const MAX_TEXT = 20_000;
 
+const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel'] as const;
+const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
+
 const PlanSchema = z.object({
     program_name: z.string().describe('Program name from the plan, or a short descriptive name'),
+    goal: z.enum(GOALS).describe('Main goal of the plan'),
+    level: z.enum(LEVELS).describe('Training level the plan suits'),
     days: z.array(z.object({
         title: z.string().describe('e.g. "Day 1 – Push"'),
         exercises: z.array(z.object({
@@ -22,7 +27,8 @@ const PlanSchema = z.object({
             sets: z.number().int(),
             reps: z.string().describe('e.g. "8-12", "10 each leg", "30 s"'),
             rest_seconds: z.number().int(),
-            notes: z.string().nullable().describe('Short coaching note, superset or alternative; null if none'),
+            notes: z.string().nullable().describe('Short coaching note or alternative; null if none'),
+            superset_group: z.string().nullable().describe('Superset letter A-H shared by the exercises done together; null if not in a superset'),
             muscle_group: z.string().nullable(),
             equipment: z.string().nullable()
         }))
@@ -36,7 +42,7 @@ Rules:
 - Keep the coach's days and exercise order exactly. Do not add, remove or replace exercises.
 - Copy sets and reps as written. Reps stay as text ("6-12", "10 each leg", "30 s"). If sets are missing, use 3 and add a warning.
 - Rest: use the rest written in the plan. If none is written, use: 150 s for heavy squats/deadlifts, 120 s for other compound lifts (presses, rows, pulldowns, Romanian deadlift), 90 s for machine and single-leg work, 60 s for isolation exercises (raises, curls, triceps, calves, adductors). Add one warning saying rest was set by default.
-- Supersets: list both exercises one after the other; give the first 0 s rest and the note "Superset: go straight to <next exercise>"; the second gets the normal rest and the note "Superset: rest after both".
+- Supersets / bi-sets / tri-sets (e.g. A1/A2, "superset with"): list the exercises one after the other and give them the same superset_group letter (A for the first superset of the day, then B, C...). Give the last exercise of the group the normal rest and the others 0 s rest. No superset notes are needed. Exercises not in a superset get superset_group null.
 - "A or B" alternatives: use A and put "Option: B" in notes.
 - "each leg/arm/side" goes in reps or notes.
 - Exercise names: English, title case, clear and standard (e.g. "Single cable row" -> "Single-Arm Cable Row").
@@ -46,7 +52,8 @@ Rules:
 export async function POST(request: Request) {
     try {
         const body = await request.json().catch(() => null) as { clientId?: unknown; mediaType?: unknown; data?: unknown; text?: unknown; lang?: unknown } | null;
-        const { db, userId } = await requireCoachOf(request, body?.clientId);
+        // With a client: a program for that client. Without: a template for the coach's library.
+        const { db, userId } = body?.clientId ? await requireCoachOf(request, body.clientId) : await requireCoach(request);
 
         const text = typeof body?.text === 'string' ? body.text.trim().slice(0, MAX_TEXT) : '';
         const data = typeof body?.data === 'string' ? body.data : '';
@@ -92,6 +99,8 @@ export async function POST(request: Request) {
 
         const plan: ImportedPlan = {
             program_name: parsed.program_name.trim().slice(0, 120) || 'Training program',
+            goal: parsed.goal,
+            level: parsed.level,
             warnings: parsed.warnings.slice(0, 10),
             days: parsed.days.slice(0, 14).map(d => ({
                 title: d.title.trim().slice(0, 120) || 'Workout',
@@ -105,7 +114,8 @@ export async function POST(request: Request) {
                         rest_seconds: Math.min(600, Math.max(0, Math.round(x.rest_seconds) || 0)),
                         notes: x.notes?.trim().slice(0, 300) || null,
                         muscle_group: x.muscle_group?.trim().slice(0, 60) || null,
-                        equipment: x.equipment?.trim().slice(0, 60) || null
+                        equipment: x.equipment?.trim().slice(0, 60) || null,
+                        superset_group: x.superset_group && /^[A-H]$/i.test(x.superset_group.trim()) ? x.superset_group.trim().toUpperCase() : null
                     };
                 }).filter(x => x.name)
             })).filter(d => d.exercises.length)

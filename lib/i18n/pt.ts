@@ -1096,6 +1096,14 @@ const pt: Record<string, string> = {
     "Message my coach on WhatsApp": "Falar com o coach no WhatsApp",
     "Questions about your training? Send a message.": "Dúvidas sobre o treino? Mande uma mensagem.",
     "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "Seus alunos veem no app o botão \"Falar com o coach\" com este número. Ele também aparece na sua página pública.",
-    "Go back": "Voltar"
+    "Go back": "Voltar",
+    "Or photos / PDFs of the plans (you can choose several)": "Ou fotos / PDFs dos treinos (pode escolher vários)",
+    "Save template": "Salvar modelo",
+    "Send photos/PDFs of your workouts (several at once) or paste the text. The AI builds the templates; you check and save each one.": "Envie fotos/PDFs dos seus treinos (vários de uma vez) ou cole o texto. A IA monta os modelos; você confere e salva cada um.",
+    "Skip this file": "Pular este arquivo",
+    "{count} files: each one becomes a template, reviewed one by one.": "{count} arquivos: cada um vira um modelo, revisado um por um.",
+    "{count} templates saved in My templates.": "{count} modelos salvos em Meus modelos.",
+    "{current} of {total}": "{current} de {total}",
+    "Only coaches can use this.": "Só coaches podem usar isto."
 };
 export default pt;

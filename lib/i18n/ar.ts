@@ -1096,6 +1096,14 @@ const ar: Record<string, string> = {
     "Message my coach on WhatsApp": "راسل مدربك على واتساب",
     "Questions about your training? Send a message.": "عندك سؤال عن تمرينك؟ أرسل رسالة.",
     "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "يرى متدربوك زر \"راسل مدربك\" في التطبيق بهذا الرقم. ويظهر أيضا في صفحتك العامة.",
-    "Go back": "رجوع"
+    "Go back": "رجوع",
+    "Or photos / PDFs of the plans (you can choose several)": "أو صور / ملفات PDF للبرامج (يمكنك اختيار عدة ملفات)",
+    "Save template": "حفظ النموذج",
+    "Send photos/PDFs of your workouts (several at once) or paste the text. The AI builds the templates; you check and save each one.": "أرسل صور/ملفات PDF لتمارينك (عدة ملفات معا) أو الصق النص. يبني الذكاء الاصطناعي النماذج، وأنت تراجع كل واحد وتحفظه.",
+    "Skip this file": "تخطَّ هذا الملف",
+    "{count} files: each one becomes a template, reviewed one by one.": "{count} ملفات: كل ملف يصبح نموذجا، تراجعه واحدا تلو الآخر.",
+    "{count} templates saved in My templates.": "تم حفظ {count} نماذج في نماذجي.",
+    "{current} of {total}": "{current} من {total}",
+    "Only coaches can use this.": "هذه الميزة للمدربين فقط."
 };
 export default ar;
