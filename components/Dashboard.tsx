@@ -28,6 +28,7 @@ import TemplatePicker from './TemplatePicker';
 import Nutrition, { NutritionPrompt } from './Nutrition';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
+import CoachWhatsApp from './CoachWhatsApp';
 import ProgramImport from './ProgramImport';
 import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
@@ -275,6 +276,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <PushToggle />
             <LanguageSwitcher className="px-3" />
             <InstagramLink className="px-3" coach />
+            {!isTrainer && <CoachWhatsApp variant="link" className="px-3" />}
             <button type="button" onClick={() => void editMyName()} title={t('Change my name')}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm text-slate-300 hover:bg-slate-800">
                 <span className="min-w-0 truncate">{profile.full_name || t('Add your name')}</span><span className="text-xs text-slate-500">✏️</span>
@@ -494,6 +496,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
                         {hasCoach && <WelcomeCard clientId={profile.id} />}
                         {hasCoach && <MyPackageCard clientId={profile.id} />}
+                        {hasCoach && <CoachWhatsApp />}
                         {hasCoach && <PushToggle variant="card" />}
                         <div className="text-center"><InstagramLink coach /></div>
                     </div>)}

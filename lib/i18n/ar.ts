@@ -1091,6 +1091,10 @@ const ar: Record<string, string> = {
     "Use {name}, {workout}, {time} and {coach}. A line with {time} is left out when there is no time.": "استخدم {name} و{workout} و{time} و{coach}. يُحذف السطر الذي فيه {time} إذا لم يكن هناك وقت.",
     "WHATSAPP REMINDERS - TOMORROW": "تذكيرات واتساب - الغد",
     "{count} clients tomorrow · list opens at {time}": "{count} متدربين غدا · تفتح القائمة الساعة {time}",
-    "{count} reminders to send": "{count} تذكيرات للإرسال"
+    "{count} reminders to send": "{count} تذكيرات للإرسال",
+    "Message my coach": "راسل مدربك",
+    "Message my coach on WhatsApp": "راسل مدربك على واتساب",
+    "Questions about your training? Send a message.": "عندك سؤال عن تمرينك؟ أرسل رسالة.",
+    "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "يرى متدربوك زر \"راسل مدربك\" في التطبيق بهذا الرقم. ويظهر أيضا في صفحتك العامة."
 };
 export default ar;

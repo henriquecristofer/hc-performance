@@ -1091,6 +1091,10 @@ const pt: Record<string, string> = {
     "Use {name}, {workout}, {time} and {coach}. A line with {time} is left out when there is no time.": "Use {name}, {workout}, {time} e {coach}. A linha com {time} some quando o treino não tem horário.",
     "WHATSAPP REMINDERS - TOMORROW": "LEMBRETES WHATSAPP - AMANHÃ",
     "{count} clients tomorrow · list opens at {time}": "{count} alunos amanhã · lista abre às {time}",
-    "{count} reminders to send": "{count} lembretes para enviar"
+    "{count} reminders to send": "{count} lembretes para enviar",
+    "Message my coach": "Falar com o coach",
+    "Message my coach on WhatsApp": "Falar com o coach no WhatsApp",
+    "Questions about your training? Send a message.": "Dúvidas sobre o treino? Mande uma mensagem.",
+    "Your clients see a \"Message my coach\" button in the app with this number. It also appears on your public page.": "Seus alunos veem no app o botão \"Falar com o coach\" com este número. Ele também aparece na sua página pública."
 };
 export default pt;

@@ -131,7 +131,8 @@ export default function CoachBrand({ coachId }: { coachId: string }) {
                 <textarea value={form.services} onChange={e => set('services', e.target.value)} maxLength={1500} rows={4}
                     placeholder={t('e.g. Personal training at home or in the gym')} /></div>
             <div><label className={field}>{t('WhatsApp (with country code)')}</label>
-                <input value={form.whatsapp} onChange={e => set('whatsapp', e.target.value)} placeholder="97455551234" dir="ltr" inputMode="tel" maxLength={20} /></div>
+                <input value={form.whatsapp} onChange={e => set('whatsapp', e.target.value)} placeholder="97455551234" dir="ltr" inputMode="tel" maxLength={20} />
+                <p className="text-xs text-slate-400 mt-1">{t('Your clients see a "Message my coach" button in the app with this number. It also appears on your public page.')}</p></div>
             <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" className="h-5 w-5" checked={form.published} onChange={e => set('published', e.target.checked)} />
                 {t('Page visible to everyone')}
