@@ -1075,6 +1075,22 @@ const ar: Record<string, string> = {
     "Superset": "سوبرسِت",
     "Superset (optional)": "سوبرسِت (اختياري)",
     "Superset {letter}": "سوبرسِت {letter}",
-    "Superset {letter}: do these exercises back to back, rest after the last one.": "سوبرسِت {letter}: نفّذ هذه التمارين متتالية واسترح بعد الأخير."
+    "Superset {letter}: do these exercises back to back, rest after the last one.": "سوبرسِت {letter}: نفّذ هذه التمارين متتالية واسترح بعد الأخير.",
+    "Add phone": "أضف الهاتف",
+    "Adjust": "تعديل",
+    "All reminders sent ✓": "تم إرسال كل التذكيرات ✓",
+    "Message": "الرسالة",
+    "Nobody scheduled for tomorrow.": "لا أحد مجدول للغد.",
+    "Preview": "معاينة",
+    "Reminder settings saved.": "تم حفظ إعدادات التذكير.",
+    "Send": "إرسال",
+    "Sent": "تم الإرسال",
+    "Show the reminder list from": "اعرض قائمة التذكيرات ابتداء من",
+    "Start from:": "ابدأ من:",
+    "Tap to send again": "اضغط للإرسال مرة أخرى",
+    "Use {name}, {workout}, {time} and {coach}. A line with {time} is left out when there is no time.": "استخدم {name} و{workout} و{time} و{coach}. يُحذف السطر الذي فيه {time} إذا لم يكن هناك وقت.",
+    "WHATSAPP REMINDERS - TOMORROW": "تذكيرات واتساب - الغد",
+    "{count} clients tomorrow · list opens at {time}": "{count} متدربين غدا · تفتح القائمة الساعة {time}",
+    "{count} reminders to send": "{count} تذكيرات للإرسال"
 };
 export default ar;

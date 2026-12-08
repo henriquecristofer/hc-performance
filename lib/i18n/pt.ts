@@ -1075,6 +1075,22 @@ const pt: Record<string, string> = {
     "Superset": "Supersérie",
     "Superset (optional)": "Supersérie / combinado (opcional)",
     "Superset {letter}": "Supersérie {letter}",
-    "Superset {letter}: do these exercises back to back, rest after the last one.": "Supersérie {letter}: faça estes exercícios em sequência e descanse depois do último."
+    "Superset {letter}: do these exercises back to back, rest after the last one.": "Supersérie {letter}: faça estes exercícios em sequência e descanse depois do último.",
+    "Add phone": "Adicionar telefone",
+    "Adjust": "Ajustar",
+    "All reminders sent ✓": "Todos os lembretes enviados ✓",
+    "Message": "Mensagem",
+    "Nobody scheduled for tomorrow.": "Ninguém agendado para amanhã.",
+    "Preview": "Prévia",
+    "Reminder settings saved.": "Configurações do lembrete salvas.",
+    "Send": "Enviar",
+    "Sent": "Enviado",
+    "Show the reminder list from": "Mostrar a lista de lembretes a partir de",
+    "Start from:": "Começar com:",
+    "Tap to send again": "Toque para enviar de novo",
+    "Use {name}, {workout}, {time} and {coach}. A line with {time} is left out when there is no time.": "Use {name}, {workout}, {time} e {coach}. A linha com {time} some quando o treino não tem horário.",
+    "WHATSAPP REMINDERS - TOMORROW": "LEMBRETES WHATSAPP - AMANHÃ",
+    "{count} clients tomorrow · list opens at {time}": "{count} alunos amanhã · lista abre às {time}",
+    "{count} reminders to send": "{count} lembretes para enviar"
 };
 export default pt;

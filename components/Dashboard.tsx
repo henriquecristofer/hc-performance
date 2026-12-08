@@ -16,6 +16,7 @@ import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
+import WhatsAppReminders from './WhatsAppReminders';
 import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
 import CoachTeam from './CoachTeam';
@@ -476,7 +477,10 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         <PendingApprovals onChanged={() => void load()} />
                         <PushToggle variant="card" />
                         {students.length
-                            ? <CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
+                            ? <>
+                                <WhatsAppReminders students={students} coachId={profile.id} coachName={profile.full_name || ''} onOpen={id => openClient(id, 'Info')} />
+                                <CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
+                            </>
                             : noClient}
                     </div>
                     : <div className="space-y-4">
