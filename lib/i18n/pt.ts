@@ -851,6 +851,24 @@ const pt: Record<string, string> = {
     "Only you can see this information.": "Só você vê essas informações.",
     "Phone / WhatsApp": "Telefone / WhatsApp",
     "The login email ({email}) does not change here: it is the email the client uses to sign in.": "O e-mail de login ({email}) não muda aqui: é o e-mail que o aluno usa para entrar no app.",
-    "{age} years": "{age} anos"
+    "{age} years": "{age} anos",
+    "Coach account not approved": "Conta de coach não aprovada",
+    "Coach account waiting for approval": "Conta de coach aguardando aprovação",
+    "Coach team": "Equipe de coaches",
+    "Coaches": "Coaches",
+    "Contact HC Performance for more information.": "Fale com a HC Performance para mais informações.",
+    "Decline {name} as a coach?": "Recusar {name} como coach?",
+    "HC Performance will review your coach account. After approval, close and open the app again to enter the coach area.": "A HC Performance vai analisar sua conta de coach. Depois da aprovação, feche e abra o app de novo para entrar na área do coach.",
+    "Hi! Create your coach account on HC Performance: open {link}, tap \"Create an account\" and tick \"I'm a coach\".": "Olá! Crie sua conta de coach no HC Performance: abra {link}, toque em \"Criar conta\" e marque \"Sou coach\".",
+    "I'm a coach": "Sou coach",
+    "Invite a coach": "Convidar um coach",
+    "New coaches waiting for approval": "Novos coaches aguardando aprovação",
+    "Other coaches can use the app with the HC Performance brand. Each coach sees only their own clients.": "Outros coaches podem usar o app com a marca HC Performance. Cada coach vê apenas os próprios alunos.",
+    "Send this link. The coach creates an account, ticks \"I'm a coach\" and waits for your approval.": "Envie este link. O coach cria a conta, marca \"Sou coach\" e espera a sua aprovação.",
+    "You will train with {name}.": "Você vai treinar com {name}.",
+    "Your coach account was approved. Close and open the app again to enter the coach area.": "Sua conta de coach foi aprovada. Feche e abra o app de novo para entrar na área do coach.",
+    "Your coach account will be active after approval by HC Performance.": "Sua conta de coach fica ativa depois da aprovação da HC Performance.",
+    "{count} active clients": "{count} alunos ativos",
+    "{name} is now a coach. Ask them to close and open the app again.": "{name} agora é coach. Peça para fechar e abrir o app de novo."
 };
 export default pt;

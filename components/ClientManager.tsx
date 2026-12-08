@@ -10,8 +10,8 @@ function errorMessage(error: unknown, fallback: string) {
     return (error as { message?: string } | null)?.message || fallback;
 }
 
-export function appLink() {
-    return `${window.location.origin}/login`;
+export function appLink(coachId?: string) {
+    return coachId ? `${window.location.origin}/login?coach=${coachId}` : `${window.location.origin}/login`;
 }
 
 export default function ClientManager({
@@ -27,11 +27,13 @@ export default function ClientManager({
     const [message, setMessage] = useState('');
     const [copied, setCopied] = useState(false);
     const [inPersonName, setInPersonName] = useState('');
+    const [myId, setMyId] = useState('');
 
     async function load() {
         const db = supabase();
         const { data: { user } } = await db.auth.getUser();
         if (!user) return;
+        setMyId(user.id);
 
         const tc = await db.from('trainer_clients').select('client_id,status').eq('trainer_id', user.id).neq('status', 'pending');
         if (tc.error) { setMessage(tc.error.message); return; }
@@ -105,7 +107,7 @@ export default function ClientManager({
         }
     }
 
-    const link = typeof window === 'undefined' ? '' : appLink();
+    const link = typeof window === 'undefined' || !myId ? '' : appLink(myId);
     const whatsappText = encodeURIComponent(
         t('Hi! Create your account on HC Performance to see your training program and log your workouts: {link}', { link })
     );

@@ -18,6 +18,9 @@ export default function Login() {
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
     const [invited, setInvited] = useState(false);
+    const [asCoach, setAsCoach] = useState(false);
+    const [coachId, setCoachId] = useState('');
+    const [coachName, setCoachName] = useState('');
 
     // Invite links look like /login?invite=CODE. Keep the code until the athlete is signed in;
     // the dashboard accepts it automatically.
@@ -27,6 +30,15 @@ export default function Login() {
         try { localStorage.setItem(INVITE_STORAGE_KEY, code.toUpperCase()); } catch { /* ignore */ }
         setInvited(true);
         setMode('signup');
+    }, []);
+
+    // Coach sign-up links look like /login?coach=<id>: the athlete joins that coach.
+    useEffect(() => {
+        const id = new URLSearchParams(window.location.search).get('coach') || '';
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
+        setCoachId(id);
+        setMode('signup');
+        void supabase().rpc('coach_public_name', { p_coach: id }).then(({ data }) => { if (typeof data === 'string' && data) setCoachName(data); });
     }, []);
 
     async function submit(e: React.FormEvent) {
@@ -44,8 +56,11 @@ export default function Login() {
                 return;
             }
             if (mode === 'signup') {
-                // New accounts are always athletes. Coach accounts are promoted by the administrator.
-                const { data, error } = await db.auth.signUp({ email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/login` } });
+                // New accounts are athletes. A coach account waits for the administrator's approval.
+                const meta: Record<string, string> = { full_name: name.trim() };
+                if (asCoach) meta.requested_role = 'coach';
+                else if (coachId) meta.coach = coachId;
+                const { data, error } = await db.auth.signUp({ email, password, options: { data: meta, emailRedirectTo: `${window.location.origin}/login` } });
                 if (error) throw error;
                 if (!data.session) { setMessage(t('Check your email to confirm your account, then sign in.')); return; }
                 router.replace('/student');
@@ -84,10 +99,17 @@ export default function Login() {
             {invited && <p className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-3 text-sm text-teal-200 mb-4">
                 {t('You have been invited by your coach.')} {mode === 'signup' ? t('Create your account to get started.') : t('Sign in to accept the invite.')}
             </p>}
+            {coachName && mode === 'signup' && !asCoach && <p className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-3 text-sm text-teal-200 mb-4">
+                🏋️ {t('You will train with {name}.', { name: coachName })}
+            </p>}
             <form onSubmit={submit} className="space-y-4">
                 {mode === 'signup' && <div><label className="label">{t('Full name')}</label><input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></div>}
                 <div><label className="label">{t('Email')}</label><input type="email" dir="ltr" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required /></div>
                 {mode !== 'reset' && <div><label className="label">{t('Password')}</label><input type="password" dir="ltr" minLength={8} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required /></div>}
+                {mode === 'signup' && !coachId && <label className="flex items-start gap-2 text-sm">
+                    <input className="!w-auto mt-1" type="checkbox" checked={asCoach} onChange={e => setAsCoach(e.target.checked)} />
+                    <span>{t("I'm a coach")}<span className="block text-xs text-slate-400">{t('Your coach account will be active after approval by HC Performance.')}</span></span>
+                </label>}
                 <button className="btn w-full" disabled={busy}>{busy ? t('Please wait...') : action}</button>
             </form>
             {message && <p role="status" className="text-amber-200 text-sm mt-4">{message}</p>}

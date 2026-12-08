@@ -19,6 +19,17 @@ export default function JoinCoach({
     const [message, setMessage] = useState('');
     const [success, setSuccess] = useState('');
     const autoTried = useRef(false);
+    const [coachRequest, setCoachRequest] = useState<'pending' | 'approved' | 'declined' | ''>('');
+
+    useEffect(() => {
+        void (async () => {
+            const db = supabase();
+            const { data: { user } } = await db.auth.getUser();
+            if (!user) return;
+            const { data } = await db.from('coach_requests').select('status').eq('user_id', user.id).maybeSingle();
+            if (data?.status) setCoachRequest(data.status as 'pending' | 'approved' | 'declined');
+        })();
+    }, []);
 
     async function accept(value: string) {
         const clean = value.trim().toUpperCase();
@@ -61,6 +72,21 @@ export default function JoinCoach({
             </div>
         );
     }
+
+    if (coachRequest === 'pending' || coachRequest === 'approved') return (
+        <div className="card space-y-3">
+            <h2 className="text-xl font-bold">⏳ {t('Coach account waiting for approval')}</h2>
+            <p className="muted text-sm">{coachRequest === 'approved'
+                ? t('Your coach account was approved. Close and open the app again to enter the coach area.')
+                : t('HC Performance will review your coach account. After approval, close and open the app again to enter the coach area.')}</p>
+        </div>
+    );
+    if (coachRequest === 'declined') return (
+        <div className="card space-y-3">
+            <h2 className="text-xl font-bold">{t('Coach account not approved')}</h2>
+            <p className="muted text-sm">{t('Contact HC Performance for more information.')}</p>
+        </div>
+    );
 
     if (hasCoach && !busy && !message) return null;
 

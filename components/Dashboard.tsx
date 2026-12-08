@@ -18,6 +18,7 @@ import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
 import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
+import CoachTeam from './CoachTeam';
 import ClientLevel from './ClientLevel';
 import TemplatePicker from './TemplatePicker';
 import Nutrition, { NutritionPrompt } from './Nutrition';
@@ -440,6 +441,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {tab === 'Overview' && (isTrainer
                     ? <div className="space-y-4">
+                        <CoachTeam compact />
                         <PendingApprovals onChanged={() => void load()} />
                         <PushToggle variant="card" />
                         {students.length
@@ -479,6 +481,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 />}
 
                 {isTrainer && tab === 'Clients' && <PendingApprovals onChanged={() => void load()} />}
+                {isTrainer && tab === 'Clients' && <CoachTeam />}
                 {isTrainer && tab === 'Clients' && <ClientManager
                     onChanged={() => void load()}
                     onOpenClient={id => openClient(id)}

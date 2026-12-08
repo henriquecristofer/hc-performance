@@ -851,6 +851,24 @@ const ar: Record<string, string> = {
     "Only you can see this information.": "أنت فقط من يرى هذه المعلومات.",
     "Phone / WhatsApp": "الهاتف / واتساب",
     "The login email ({email}) does not change here: it is the email the client uses to sign in.": "بريد الدخول ({email}) لا يتغير هنا: هو البريد الذي يستخدمه العميل لتسجيل الدخول.",
-    "{age} years": "{age} سنة"
+    "{age} years": "{age} سنة",
+    "Coach account not approved": "لم تتم الموافقة على حساب المدرب",
+    "Coach account waiting for approval": "حساب المدرب بانتظار الموافقة",
+    "Coach team": "فريق المدربين",
+    "Coaches": "المدربون",
+    "Contact HC Performance for more information.": "تواصل مع HC Performance لمزيد من المعلومات.",
+    "Decline {name} as a coach?": "رفض {name} كمدرب؟",
+    "HC Performance will review your coach account. After approval, close and open the app again to enter the coach area.": "ستراجع HC Performance حساب المدرب الخاص بك. بعد الموافقة، أغلق التطبيق وافتحه مجددًا لدخول منطقة المدرب.",
+    "Hi! Create your coach account on HC Performance: open {link}, tap \"Create an account\" and tick \"I'm a coach\".": "مرحبًا! أنشئ حساب المدرب في HC Performance: افتح {link}، اضغط \"إنشاء حساب\" وحدد \"أنا مدرب\".",
+    "I'm a coach": "أنا مدرب",
+    "Invite a coach": "دعوة مدرب",
+    "New coaches waiting for approval": "مدربون جدد بانتظار الموافقة",
+    "Other coaches can use the app with the HC Performance brand. Each coach sees only their own clients.": "يمكن لمدربين آخرين استخدام التطبيق بعلامة HC Performance. كل مدرب يرى عملاءه فقط.",
+    "Send this link. The coach creates an account, ticks \"I'm a coach\" and waits for your approval.": "أرسل هذا الرابط. ينشئ المدرب حسابًا ويحدد \"أنا مدرب\" وينتظر موافقتك.",
+    "You will train with {name}.": "ستتدرب مع {name}.",
+    "Your coach account was approved. Close and open the app again to enter the coach area.": "تمت الموافقة على حساب المدرب. أغلق التطبيق وافتحه مجددًا لدخول منطقة المدرب.",
+    "Your coach account will be active after approval by HC Performance.": "سيصبح حساب المدرب نشطًا بعد موافقة HC Performance.",
+    "{count} active clients": "{count} عملاء نشطون",
+    "{name} is now a coach. Ask them to close and open the app again.": "{name} أصبح مدربًا الآن. اطلب منه إغلاق التطبيق وفتحه مجددًا."
 };
 export default ar;
