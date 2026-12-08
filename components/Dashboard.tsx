@@ -19,6 +19,7 @@ import CoachToday from './CoachToday';
 import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
 import CoachTeam from './CoachTeam';
+import { MyPackageCard } from './CancelSession';
 import ClientLevel from './ClientLevel';
 import TemplatePicker from './TemplatePicker';
 import Nutrition, { NutritionPrompt } from './Nutrition';
@@ -457,6 +458,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
                         {hasCoach && <NutritionPrompt clientId={profile.id} onOpen={() => go('Nutrition')} />}
                         {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
+                        {hasCoach && <MyPackageCard clientId={profile.id} />}
                         {hasCoach && <PushToggle variant="card" />}
                         <div className="text-center"><InstagramLink /></div>
                     </div>)}

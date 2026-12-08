@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { PACKAGE_SELECT, packageUsed, packageLeft, type PackageRow } from './SessionPackages';
+import CancelSession from './CancelSession';
 
 type Program = { id: string; name: string };
 
@@ -12,6 +13,7 @@ type Entry = {
     program_id: string;
     workout_day_id: string;
     scheduled_date: string;
+    start_time: string | null;
     notes: string | null;
     workout_days: { title: string } | null;
     programs: { name: string } | null;
@@ -108,11 +110,27 @@ export default function TrainingCalendar({
     const [planWeeks, setPlanWeeks] = useState(8);
     const [planWeekdays, setPlanWeekdays] = useState<number[]>([1, 3, 5]);
     const [planReplace, setPlanReplace] = useState(true);
+    const [planTime, setPlanTime] = useState('');
+    // Cancel a session (coach or client)
+    const [cancelDate, setCancelDate] = useState('');
+    const [noticeHours, setNoticeHours] = useState(24);
 
     // Coach: add one workout on the selected day
     const [addProgram, setAddProgram] = useState(programs[0]?.id || '');
     const [dayOptions, setDayOptions] = useState<{ id: string; title: string }[]>([]);
     const [addDay, setAddDay] = useState('');
+    const [addTime, setAddTime] = useState('');
+
+    // Client: notice hours of their package (coach: from the loaded packages).
+    useEffect(() => {
+        if (isTrainer) return;
+        void supabase().rpc('my_packages').then(({ data }) => {
+            const first = (data || [])[0] as { cancel_notice_hours?: number } | undefined;
+            if (first?.cancel_notice_hours !== undefined) setNoticeHours(first.cancel_notice_hours);
+        });
+    }, [isTrainer, refresh]);
+    useEffect(() => { if (isTrainer && packages[0]) setNoticeHours(packages[0].cancel_notice_hours ?? 24); }, [isTrainer, packages]);
+    useEffect(() => { setCancelDate(''); }, [selected]);
 
     const gridStart = addDays(month, -((month.getDay() + 6) % 7)); // Monday on or before the 1st
     const gridEnd = addDays(gridStart, 41);
@@ -134,7 +152,7 @@ export default function TrainingCalendar({
             const db = supabase();
             const [sched, sess] = await Promise.all([
                 db.from('scheduled_workouts')
-                    .select('id,program_id,workout_day_id,scheduled_date,notes,workout_days(title),programs(name)')
+                    .select('id,program_id,workout_day_id,scheduled_date,start_time,notes,workout_days(title),programs(name)')
                     .eq('client_id', clientId)
                     .gte('scheduled_date', gridStartKey)
                     .lte('scheduled_date', gridEndKey)
@@ -232,6 +250,10 @@ export default function TrainingCalendar({
             p_replace: planReplace
         });
         if (error) throw error;
+        if (planTime) {
+            await supabase().from('scheduled_workouts').update({ start_time: planTime })
+                .eq('client_id', clientId).eq('program_id', planProgram).gte('scheduled_date', planStart).is('start_time', null);
+        }
         setShowPlanner(false);
         const start = fromKey(planStart);
         setMonth(new Date(start.getFullYear(), start.getMonth(), 1));
@@ -244,10 +266,16 @@ export default function TrainingCalendar({
             client_id: clientId,
             program_id: addProgram,
             workout_day_id: addDay,
-            scheduled_date: selected
+            scheduled_date: selected,
+            start_time: addTime || null
         });
         if (error) throw error;
     }, t('Workout added.'));
+
+    const setTime = (entry: Entry, time: string) => run(async () => {
+        const { error } = await supabase().from('scheduled_workouts').update({ start_time: time || null }).eq('id', entry.id);
+        if (error) throw error;
+    });
 
     const remove = (entry: Entry) => run(async () => {
         const { error } = await supabase().from('scheduled_workouts').delete().eq('id', entry.id);
@@ -321,6 +349,8 @@ export default function TrainingCalendar({
                                 })}
                             </div>
                         </div>
+                        <div className="max-w-[200px]"><label className="label">{t('Session time (optional)')}</label>
+                            <input type="time" value={planTime} onChange={e => setPlanTime(e.target.value)} /></div>
                         <label className="flex gap-2 items-center text-sm">
                             <input className="!w-auto" type="checkbox" checked={planReplace} onChange={e => setPlanReplace(e.target.checked)} />
                             {t("Replace this program's planned workouts from the start date")}
@@ -361,7 +391,7 @@ export default function TrainingCalendar({
                                 <div className="mt-1 space-y-0.5">
                                     {list.slice(0, 2).map(e => (
                                         <div key={e.id} className={`truncate rounded border px-1 text-[10px] md:text-xs ${STATUS_STYLE[statusOf(e, doneDates, todayKey)]}`}>
-                                            {e.workout_days?.title || t('Workout')}
+                                            {e.start_time ? `${e.start_time.slice(0, 5)} ` : ''}{e.workout_days?.title || t('Workout')}
                                         </div>
                                     ))}
                                     {list.length > 2 && <div className="text-[10px] text-slate-400">+{list.length - 2}</div>}
@@ -388,13 +418,15 @@ export default function TrainingCalendar({
                     return (
                         <div key={e.id} className="bg-slate-800 rounded-xl p-3 flex flex-wrap justify-between items-center gap-2">
                             <div>
-                                <p className="font-semibold">{e.workout_days?.title || t('Workout')}</p>
+                                <p className="font-semibold">{e.start_time && <span className="text-teal-300">🕒 {e.start_time.slice(0, 5)} · </span>}{e.workout_days?.title || t('Workout')}</p>
                                 <p className="text-xs text-slate-400">{e.programs?.name || t('Program')} · <span className={status === 'missed' ? 'text-amber-300' : status === 'done' ? 'text-green-300' : 'text-teal-300'}>{t(STATUS_LABEL[status])}</span></p>
                             </div>
                             <div className="flex gap-2">
                                 {onStart && status !== 'done' && e.scheduled_date >= todayKey && (
                                     <button className="btn text-sm" onClick={() => onStart(e.program_id, e.workout_day_id)}>{t('Start workout')}</button>
                                 )}
+                                {isTrainer && <input type="time" aria-label={t('Session time')} className="!w-auto !py-1 text-sm" defaultValue={(e.start_time || '').slice(0, 5)}
+                                    onBlur={ev => { if (ev.target.value !== (e.start_time || '').slice(0, 5)) setTime(e, ev.target.value); }} />}
                                 {isTrainer && <button className="btn2 text-sm" disabled={busy} onClick={() => remove(e)}>{t('Remove')}</button>}
                             </div>
                             <DayExercises dayId={e.workout_day_id} />
@@ -404,6 +436,12 @@ export default function TrainingCalendar({
                 {selectedSessions.map(s => (
                     <p key={s.id} className="text-sm text-green-300">✓ {t('Completed: {name} at {time}', { name: s.name || t('Workout'), time: new Date(s.completed_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}</p>
                 ))}
+
+                {selectedEntries.length > 0 && (isTrainer || selected >= todayKey) && !doneDates.has(selected) && (cancelDate === selected
+                    ? <CancelSession key={selected} clientId={clientId} isCoach={isTrainer} noticeHours={noticeHours} defaultDate={selected}
+                        defaultTime={selectedEntries.find(x => x.start_time)?.start_time || null}
+                        onDone={() => setRefresh(n => n + 1)} onClose={() => setCancelDate('')} />
+                    : <button className="btn2 text-sm" onClick={() => setCancelDate(selected)}>❌ {t('Cancel this session')}</button>)}
 
                 {isTrainer && <ClassLogForm
                     key={`${clientId}:${selected}:${logByDate.get(selected)?.id || 'new'}`}
@@ -419,13 +457,14 @@ export default function TrainingCalendar({
                 {isTrainer && programs.length > 0 && (
                     <div className="border-t border-slate-700 pt-3 space-y-2">
                         <p className="text-sm font-semibold">{t('Add a workout on this day')}</p>
-                        <div className="grid md:grid-cols-3 gap-2">
+                        <div className="grid md:grid-cols-4 gap-2">
                             <select value={addProgram} onChange={e => setAddProgram(e.target.value)}>
                                 {programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                             </select>
                             <select value={addDay} onChange={e => setAddDay(e.target.value)}>
                                 {dayOptions.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}
                             </select>
+                            <input type="time" aria-label={t('Session time')} value={addTime} onChange={e => setAddTime(e.target.value)} />
                             <button className="btn" disabled={busy || !addProgram || !addDay} onClick={addOne}>{t('Add')}</button>
                         </div>
                         {entries.some(e => e.scheduled_date >= selected) && (
@@ -487,7 +526,7 @@ export function TodayWorkout({ clientId, onStart, onOpenCalendar }: {
             const start = new Date(); start.setHours(0, 0, 0, 0);
             const [upcoming, sess] = await Promise.all([
                 db.from('scheduled_workouts')
-                    .select('id,program_id,workout_day_id,scheduled_date,notes,workout_days(title),programs(name)')
+                    .select('id,program_id,workout_day_id,scheduled_date,start_time,notes,workout_days(title),programs(name)')
                     .eq('client_id', clientId)
                     .gte('scheduled_date', todayKey)
                     .order('scheduled_date')
