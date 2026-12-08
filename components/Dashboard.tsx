@@ -265,12 +265,24 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <PushToggle />
             <LanguageSwitcher className="px-3" />
             <InstagramLink className="px-3" />
-            <p className="truncate px-3 text-sm text-slate-300">{profile.full_name}</p>
+            <button type="button" onClick={() => void editMyName()} title={t('Change my name')}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm text-slate-300 hover:bg-slate-800">
+                <span className="min-w-0 truncate">{profile.full_name || t('Add your name')}</span><span className="text-xs text-slate-500">✏️</span>
+            </button>
             <button onClick={signOut} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm text-slate-400 hover:bg-slate-800">
                 <NavIcon name="signout" />{t('Sign out')}
             </button>
         </div>
     </div>;
+
+    async function editMyName() {
+        if (!profile) return;
+        const next = window.prompt(t('Your name (shown to your clients and in the app):'), profile.full_name || '');
+        if (next === null || !next.trim() || next.trim() === profile.full_name) return;
+        const { data, error: e } = await supabase().rpc('update_my_name', { p_name: next });
+        if (e) { setError(e.message); return; }
+        setProfile({ ...profile, full_name: String(data) });
+    }
 
     const hour = new Date().getHours();
     const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');

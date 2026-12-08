@@ -925,6 +925,9 @@ const ar: Record<string, string> = {
     "e.g. 10 personal training sessions of 60 min, valid for 2 months.": "مثال: 10 جلسات تدريب شخصي مدة 60 دقيقة، صالحة لمدة شهرين.",
     "of {total} sessions left": "من {total} جلسات متبقية",
     "{hours}h before": "قبل {hours} ساعة",
-    "{used} of {total} cancellations used": "{used} من {total} إلغاءات مستخدمة"
+    "{used} of {total} cancellations used": "{used} من {total} إلغاءات مستخدمة",
+    "Add your name": "أضف اسمك",
+    "Change my name": "تغيير اسمي",
+    "Your name (shown to your clients and in the app):": "اسمك (يظهر لعملائك وفي التطبيق):"
 };
 export default ar;

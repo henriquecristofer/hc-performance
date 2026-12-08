@@ -925,6 +925,9 @@ const pt: Record<string, string> = {
     "e.g. 10 personal training sessions of 60 min, valid for 2 months.": "ex.: 10 sessões de personal de 60 min, válidas por 2 meses.",
     "of {total} sessions left": "de {total} sessões restantes",
     "{hours}h before": "{hours}h antes",
-    "{used} of {total} cancellations used": "{used} de {total} cancelamentos usados"
+    "{used} of {total} cancellations used": "{used} de {total} cancelamentos usados",
+    "Add your name": "Adicione seu nome",
+    "Change my name": "Mudar meu nome",
+    "Your name (shown to your clients and in the app):": "Seu nome (aparece para seus alunos e no app):"
 };
 export default pt;
