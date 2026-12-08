@@ -3,9 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
+import { sumMacros, suggestTargets, type Activity, type Goal } from '@/lib/foods';
+import { FoodGuide, FoodLog, MacroBars, NutritionTips, ProteinHelper, SupplementList, SupplementPicker, TargetsCard, hasTargets, type FoodItem } from './NutritionPlus';
+import type { ChosenSupplement } from '@/lib/supplements';
 
-type Plan = { client_id: string; water_ml: number; habits: string[]; notes: string | null; updated_at: string };
-type Day = { day: string; water_ml: number; habits_done: string[] };
+type Plan = { client_id: string; water_ml: number; habits: string[]; notes: string | null; updated_at: string;
+    calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; goal: Goal | null; supplements: ChosenSupplement[] };
+type Day = { day: string; water_ml: number; habits_done: string[]; foods?: FoodItem[] };
 
 const GLASS_ML = 250;
 const SUGGESTIONS = [
@@ -39,8 +43,8 @@ export function dayScore(plan: Plan, day?: Day) {
 async function loadPlanAndDays(clientId: string, from: string) {
     const db = supabase();
     const [p, d] = await Promise.all([
-        db.from('nutrition_plans').select('client_id,water_ml,habits,notes,updated_at').eq('client_id', clientId).maybeSingle(),
-        db.from('nutrition_days').select('day,water_ml,habits_done').eq('client_id', clientId).gte('day', from).order('day')
+        db.from('nutrition_plans').select('client_id,water_ml,habits,notes,updated_at,calories,protein_g,carbs_g,fat_g,goal,supplements').eq('client_id', clientId).maybeSingle(),
+        db.from('nutrition_days').select('day,water_ml,habits_done,foods').eq('client_id', clientId).gte('day', from).order('day')
     ]);
     return { plan: (p.data as Plan | null) || null, days: (d.data || []) as Day[], error: p.error || d.error };
 }
@@ -81,7 +85,7 @@ export function NutritionPrompt({ clientId, onOpen }: { clientId: string; onOpen
         <span className="text-2xl" aria-hidden="true">🥗</span>
         <div className="min-w-0 flex-1">
             <p className="font-semibold">{t("Today's nutrition")}</p>
-            <p className="muted text-sm">💧 {liters(today?.water_ml || 0)} / {liters(plan.water_ml)} L · ✓ {done}/{total}</p>
+            <p className="muted text-sm">💧 {liters(today?.water_ml || 0)} / {liters(plan.water_ml)} L · ✓ {done}/{total}{plan.calories ? ` · 🔥 ${Math.round(sumMacros(today?.foods || []).kcal)} / ${plan.calories} kcal` : ''}</p>
         </div>
         <span className="text-teal-300 rtl:rotate-180" aria-hidden="true">›</span>
     </button>;
@@ -100,6 +104,11 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     const [newHabit, setNewHabit] = useState('');
     const [notes, setNotes] = useState('');
     const [saving, setSaving] = useState(false);
+    const [tab, setTab] = useState<'today' | 'foods' | 'tips'>('today');
+    const [macros, setMacros] = useState({ calories: '', protein: '', carbs: '', fat: '' });
+    const [goal, setGoal] = useState<Goal | ''>('');
+    const [supps, setSupps] = useState<ChosenSupplement[]>([]);
+    const [calc, setCalc] = useState({ weight: '', activity: 'moderate' as Activity });
 
     const todayKey = localDay();
     const from = useMemo(() => daysBack(14)[0], []);
@@ -110,8 +119,18 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
         if (r.error) setMessage(r.error.message);
         setPlan(r.plan);
         setDays(r.days);
-        if (r.plan) { setWater(r.plan.water_ml); setHabits(r.plan.habits); setNotes(r.plan.notes || ''); }
+        if (r.plan) {
+            setWater(r.plan.water_ml); setHabits(r.plan.habits); setNotes(r.plan.notes || '');
+            setMacros({ calories: r.plan.calories ? String(r.plan.calories) : '', protein: r.plan.protein_g ? String(r.plan.protein_g) : '', carbs: r.plan.carbs_g ? String(r.plan.carbs_g) : '', fat: r.plan.fat_g ? String(r.plan.fat_g) : '' });
+            setGoal(r.plan.goal || '');
+            setSupps(Array.isArray(r.plan.supplements) ? r.plan.supplements : []);
+        }
         else { setWater(2500); setHabits(SUGGESTIONS.slice(0, 3).map(s => t(s))); setNotes(''); }
+        // Latest body weight, for the calorie calculator.
+        if (isCoach) {
+            const { data: w } = await supabase().from('body_assessments').select('weight_kg').eq('client_id', clientId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle();
+            if (w?.weight_kg) setCalc(c => ({ ...c, weight: String(Math.round(Number(w.weight_kg))) }));
+        }
         setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +141,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     async function saveToday(next: Day) {
         setDays(old => [...old.filter(d => d.day !== next.day), next]);
         const { error } = await supabase().from('nutrition_days').upsert({
-            client_id: clientId, day: next.day, water_ml: next.water_ml, habits_done: next.habits_done, updated_at: new Date().toISOString()
+            client_id: clientId, day: next.day, water_ml: next.water_ml, habits_done: next.habits_done, foods: next.foods || [], updated_at: new Date().toISOString()
         }, { onConflict: 'client_id,day' });
         if (error) setMessage(t('Could not save. Check your connection and try again.'));
     }
@@ -131,21 +150,42 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
         const current = today?.water_ml || 0;
         const target = (index + 1) * GLASS_ML;
         const water_ml = current >= target ? index * GLASS_ML : target; // tap the last full glass to undo it
-        void saveToday({ day: todayKey, water_ml, habits_done: today?.habits_done || [] });
+        void saveToday({ day: todayKey, water_ml, habits_done: today?.habits_done || [], foods: today?.foods || [] });
     }
 
     function toggleHabit(habit: string) {
         const doneList = today?.habits_done || [];
         const habits_done = doneList.includes(habit) ? doneList.filter(h => h !== habit) : [...doneList, habit];
-        void saveToday({ day: todayKey, water_ml: today?.water_ml || 0, habits_done });
+        void saveToday({ day: todayKey, water_ml: today?.water_ml || 0, habits_done, foods: today?.foods || [] });
     }
+
+    function addFood(item: FoodItem) {
+        const foods = [...(today?.foods || []), item].slice(-80);
+        void saveToday({ day: todayKey, water_ml: today?.water_ml || 0, habits_done: today?.habits_done || [], foods });
+        setMessage(t('Added to today.'));
+    }
+    function removeFood(index: number) {
+        const foods = (today?.foods || []).filter((_, i) => i !== index);
+        void saveToday({ day: todayKey, water_ml: today?.water_ml || 0, habits_done: today?.habits_done || [], foods });
+    }
+    function calculate() {
+        const kg = Number(calc.weight);
+        if (!(kg >= 30 && kg <= 300)) { setMessage(t('Enter the body weight (kg) first.')); return; }
+        const s = suggestTargets(kg, (goal || 'maintain') as Goal, calc.activity);
+        if (!goal) setGoal('maintain');
+        setMacros({ calories: String(s.calories), protein: String(s.protein), carbs: String(s.carbs), fat: String(s.fat) });
+        setMessage('');
+    }
+    const num = (v: string, max: number) => { const n = Math.round(Number(v)); return n > 0 && n <= max ? n : null; };
 
     async function savePlan() {
         setSaving(true);
         setMessage('');
         const clean = habits.map(h => h.trim()).filter(Boolean).slice(0, 10);
         const { error } = await supabase().from('nutrition_plans').upsert({
-            client_id: clientId, water_ml: water, habits: clean, notes: notes.trim() || null, updated_at: new Date().toISOString()
+            client_id: clientId, water_ml: water, habits: clean, notes: notes.trim() || null, updated_at: new Date().toISOString(),
+            calories: num(macros.calories, 8000), protein_g: num(macros.protein, 600), carbs_g: num(macros.carbs, 1200), fat_g: num(macros.fat, 400), goal: goal || null,
+            supplements: supps.map(s => ({ id: s.id, ...(s.dose?.trim() ? { dose: s.dose.trim() } : {}), ...(s.timing?.trim() ? { timing: s.timing.trim() } : {}), ...(s.note?.trim() ? { note: s.note.trim() } : {}) }))
         }, { onConflict: 'client_id' });
         setSaving(false);
         if (error) { setMessage(error.message); return; }
@@ -162,12 +202,32 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
 
     if (loading) return <section className="card"><p className="muted">{t('Loading...')}</p></section>;
 
+    const tabs = <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-800 p-1">
+        {([['today', isCoach ? 'Plan' : 'Today', '🎯'], ['foods', 'Foods', '🍽️'], ['tips', 'Tips', '💡']] as const).map(([id, label, icon]) =>
+            <button key={id} type="button" onClick={() => setTab(id)}
+                className={`rounded-lg py-2 text-sm font-semibold ${tab === id ? 'bg-teal-400 text-slate-950' : 'text-slate-300'}`}>{icon} {t(label)}</button>)}
+    </div>;
+    if (tab === 'foods') return <section className="space-y-4">{tabs}<div className="card space-y-3">
+        <h2 className="text-lg font-bold">🍽️ {t('Food guide')}</h2>
+        <FoodGuide onAdd={!isCoach && plan ? addFood : undefined} />
+        {message && <p role="status" className="text-sm text-green-300">{message}</p>}
+    </div></section>;
+    if (tab === 'tips') return <section className="space-y-4">{tabs}<NutritionTips goal={(isCoach ? goal || null : plan?.goal) || null} /></section>;
+
     // ---------- Coach ----------
     if (isCoach) {
         const last7 = daysBack(7).map(k => plan ? dayScore(plan, days.find(d => d.day === k)) : { done: 0, total: 1 });
         const avg = plan ? Math.round(100 * last7.reduce((a, s) => a + s.done / s.total, 0) / 7) : 0;
         const waterOptions = Array.from({ length: 15 }, (_, i) => 1000 + i * 250);
+        const logged = daysBack(7).map(k => days.find(d => d.day === k)).filter(d => d?.foods?.length).map(d => sumMacros(d!.foods!));
+        const avgLog = logged.length ? { kcal: Math.round(logged.reduce((a, m) => a + m.kcal, 0) / logged.length), p: Math.round(logged.reduce((a, m) => a + m.p, 0) / logged.length) } : null;
+        const goalName: Record<Goal, string> = { lose: t('Lose fat'), maintain: t('Maintain'), gain: t('Gain muscle') };
         return <section className="space-y-4">
+            {tabs}
+            {avgLog && <div className="card space-y-1">
+                <h2 className="text-lg font-bold">🍽️ {t('Food log')}</h2>
+                <p className="text-sm text-slate-300">{t('Last 7 days ({count} days logged): average {kcal} kcal and {protein} g protein per day.', { count: logged.length, kcal: avgLog.kcal, protein: avgLog.p })}</p>
+            </div>}
             {plan && <div className="card space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h2 className="text-lg font-bold">{t('Last 14 days')}</h2>
@@ -180,6 +240,36 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                 <div>
                     <h2 className="text-lg font-bold">{plan ? t('Nutrition plan') : t('Create a simple nutrition plan')}</h2>
                     <p className="muted text-sm">{t('A water goal and a few daily habits. The client ticks them every day.')}</p>
+                </div>
+
+                <div className="space-y-3 rounded-xl border border-slate-700 p-3">
+                    <label className="label">🎯 {t('Daily targets (calories and macros)')}</label>
+                    <div className="grid gap-2 md:grid-cols-3">
+                        <label className="text-xs text-slate-400">{t('Goal')}
+                            <select value={goal} onChange={e => setGoal(e.target.value as Goal | '')}>
+                                <option value="">-</option>
+                                {(['lose', 'maintain', 'gain'] as Goal[]).map(g => <option key={g} value={g}>{goalName[g]}</option>)}
+                            </select>
+                        </label>
+                        <label className="text-xs text-slate-400">{t('Body weight (kg)')}
+                            <input type="number" min={30} max={300} value={calc.weight} onChange={e => setCalc({ ...calc, weight: e.target.value })} />
+                        </label>
+                        <label className="text-xs text-slate-400">{t('Activity')}
+                            <select value={calc.activity} onChange={e => setCalc({ ...calc, activity: e.target.value as Activity })}>
+                                <option value="low">{t('Low (desk job, trains 2-3x)')}</option>
+                                <option value="moderate">{t('Moderate (trains 3-5x)')}</option>
+                                <option value="high">{t('High (active job or trains 6x+)')}</option>
+                            </select>
+                        </label>
+                    </div>
+                    <button type="button" className="btn2 text-sm" onClick={calculate}>🧮 {t('Calculate targets')}</button>
+                    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                        <label className="text-xs text-slate-400">🔥 {t('Calories')} (kcal)<input type="number" min={800} max={8000} value={macros.calories} onChange={e => setMacros({ ...macros, calories: e.target.value })} /></label>
+                        <label className="text-xs text-slate-400">🍗 {t('Protein')} (g)<input type="number" min={0} max={600} value={macros.protein} onChange={e => setMacros({ ...macros, protein: e.target.value })} /></label>
+                        <label className="text-xs text-slate-400">🍚 {t('Carbs')} (g)<input type="number" min={0} max={1200} value={macros.carbs} onChange={e => setMacros({ ...macros, carbs: e.target.value })} /></label>
+                        <label className="text-xs text-slate-400">🥑 {t('Fat')} (g)<input type="number" min={0} max={400} value={macros.fat} onChange={e => setMacros({ ...macros, fat: e.target.value })} /></label>
+                    </div>
+                    <p className="text-xs text-slate-400">{t('Starting point from body weight: protein 1.8-2.2 g/kg, fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.')}</p>
                 </div>
 
                 <div>
@@ -211,6 +301,12 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                         placeholder={t('e.g. Breakfast: 3 eggs + fruit. Lunch: rice, chicken and salad.')} />
                 </div>
 
+                <div className="space-y-2">
+                    <label className="label">💊 {t('Supplements')} ({supps.length})</label>
+                    <p className="text-xs text-slate-400">{t('Tick the ones for this client. Tap a name to read what it is for. Dose and time are optional (the usual ones are shown).')}</p>
+                    <SupplementPicker value={supps} onChange={setSupps} />
+                </div>
+
                 <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save plan')}</button>
                 {message && <p role="status" className="text-sm text-teal-300">{message}</p>}
             </div>
@@ -218,15 +314,27 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     }
 
     // ---------- Athlete ----------
-    if (!plan) return <section className="card space-y-2">
+    if (!plan) return <section className="space-y-4">{tabs}<div className="card space-y-2">
         <h2 className="text-lg font-bold">🥗 {t('Nutrition')}</h2>
         <p className="muted">{t('Your coach has not set your nutrition goals yet.')}</p>
-    </section>;
+    </div></section>;
 
     const glasses = Math.ceil(plan.water_ml / GLASS_ML);
     const drank = today?.water_ml || 0;
     const { done, total } = dayScore(plan, today);
+    const eaten = sumMacros(today?.foods || []);
+    const targets = { calories: plan.calories, protein_g: plan.protein_g, carbs_g: plan.carbs_g, fat_g: plan.fat_g, goal: plan.goal };
     return <section className="space-y-4">
+        {tabs}
+        {hasTargets(targets) && <div className="card space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold">🎯 {t('My targets today')}</h2>
+                <button className="btn text-sm" onClick={() => setTab('foods')}>+ {t('Add food')}</button>
+            </div>
+            {(today?.foods || []).length ? <MacroBars eaten={eaten} targets={targets} /> : <TargetsCard targets={targets} />}
+            {plan.protein_g ? <ProteinHelper missing={plan.protein_g - eaten.p} /> : null}
+            <FoodLog items={today?.foods || []} onRemove={removeFood} />
+        </div>}
         <div className="card space-y-1">
             <p className="text-sm text-slate-400">{t('Today')}</p>
             <p className="text-3xl font-bold">{done}<span className="text-lg text-slate-400"> / {total}</span></p>
@@ -260,6 +368,11 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                     <span className={checked ? 'text-green-100' : ''}>{h}</span>
                 </button>;
             })}
+        </div>}
+
+        {(plan.supplements || []).length > 0 && <div className="card space-y-2">
+            <h2 className="text-lg font-bold">💊 {t('My supplements')}</h2>
+            <SupplementList chosen={plan.supplements} />
         </div>}
 
         {plan.notes && <div className="card space-y-2">
