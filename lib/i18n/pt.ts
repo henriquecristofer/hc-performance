@@ -1065,6 +1065,16 @@ const pt: Record<string, string> = {
     "WhatsApp: numbers only, with country code (e.g. 97455551234).": "WhatsApp: só números, com código do país (ex.: 97455551234).",
     "Your logo and Instagram appear on PDFs and reports, and in the app for your clients.": "Sua logo e seu Instagram aparecem nos PDFs e relatórios, e no app para os seus alunos.",
     "e.g. Personal training at home or in the gym": "ex.: Personal em casa ou na academia",
-    "e.g. Private personal training in Doha": "ex.: Personal trainer particular em Doha"
+    "e.g. Private personal training in Doha": "ex.: Personal trainer particular em Doha",
+    "Do one set of each, back to back. Rest after the last one.": "Faça uma série de cada, em sequência. Descanse só depois do último.",
+    "Give the same letter to the exercises that are done together (superset, bi-set, tri-set).": "Dê a mesma letra aos exercícios feitos juntos (supersérie, bi-set, tri-set).",
+    "Next: {name}": "Próximo: {name}",
+    "Same letter (A1, A2...) = superset: do one set of each, back to back, and rest after the last one.": "Mesma letra (A1, A2...) = supersérie: faça uma série de cada, em sequência, e descanse depois do último.",
+    "Single": "Individual",
+    "Single exercise": "Exercício individual",
+    "Superset": "Supersérie",
+    "Superset (optional)": "Supersérie / combinado (opcional)",
+    "Superset {letter}": "Supersérie {letter}",
+    "Superset {letter}: do these exercises back to back, rest after the last one.": "Supersérie {letter}: faça estes exercícios em sequência e descanse depois do último."
 };
 export default pt;

@@ -1065,6 +1065,16 @@ const ar: Record<string, string> = {
     "WhatsApp: numbers only, with country code (e.g. 97455551234).": "واتساب: أرقام فقط مع رمز الدولة (مثال: 97455551234).",
     "Your logo and Instagram appear on PDFs and reports, and in the app for your clients.": "يظهر شعارك وحساب إنستغرام في ملفات PDF والتقارير، وفي التطبيق لمتدربيك.",
     "e.g. Personal training at home or in the gym": "مثال: تدريب شخصي في المنزل أو النادي",
-    "e.g. Private personal training in Doha": "مثال: تدريب شخصي خاص في الدوحة"
+    "e.g. Private personal training in Doha": "مثال: تدريب شخصي خاص في الدوحة",
+    "Do one set of each, back to back. Rest after the last one.": "نفّذ مجموعة من كل تمرين متتالية، واسترح بعد الأخير.",
+    "Give the same letter to the exercises that are done together (superset, bi-set, tri-set).": "أعطِ نفس الحرف للتمارين التي تُنفّذ معًا (سوبرسِت، باي-سِت، تراي-سِت).",
+    "Next: {name}": "التالي: {name}",
+    "Same letter (A1, A2...) = superset: do one set of each, back to back, and rest after the last one.": "نفس الحرف (A1، A2...) = سوبرسِت: نفّذ مجموعة من كل تمرين متتالية واسترح بعد الأخير.",
+    "Single": "فردي",
+    "Single exercise": "تمرين فردي",
+    "Superset": "سوبرسِت",
+    "Superset (optional)": "سوبرسِت (اختياري)",
+    "Superset {letter}": "سوبرسِت {letter}",
+    "Superset {letter}: do these exercises back to back, rest after the last one.": "سوبرسِت {letter}: نفّذ هذه التمارين متتالية واسترح بعد الأخير."
 };
 export default ar;

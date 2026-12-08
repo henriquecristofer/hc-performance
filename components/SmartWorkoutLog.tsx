@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import ExerciseMedia from './ExerciseMedia';
 import InstagramLink from './InstagramLink';
 import { useT } from '@/lib/i18n';
+import { SUPERSET_LETTERS, supersetLabels, supersetMembers } from '@/lib/superset';
 
 type SetRow = {
     weight: string;
@@ -48,6 +49,7 @@ type WorkoutExercise = {
     reps: number | string;
     rest_seconds: number;
     instructions: string | null;
+    superset_group?: string | null;
 };
 
 /** Number field with big − / + buttons (fast logging with sweaty hands). */
@@ -128,6 +130,7 @@ export default function SmartWorkoutLog({
         () => baseExercises.map(x => swaps[x.id] ? { ...x, exercise_id: swaps[x.id] } : x),
         [baseExercises, swaps]
     );
+    const ssLabels = useMemo(() => supersetLabels(workoutExercises), [workoutExercises]);
     const originalExercise = (itemId: string) => baseExercises.find(x => x.id === itemId)?.exercise_id || '';
 
     const [exerciseNames, setExerciseNames] =
@@ -450,7 +453,7 @@ if (
             const { data, error } = await supabase()
                 .from('workout_exercises')
                 .select(
-                    'id, exercise_id, sets, reps, rest_seconds, instructions'
+                    'id, exercise_id, sets, reps, rest_seconds, instructions, superset_group'
                 )
                 .eq('workout_day_id', dayId)
                 .order('position');
@@ -476,14 +479,14 @@ if (
 
     // Coach mode: edit the program during the session.
     const [editingItem, setEditingItem] = useState('');
-    const [editForm, setEditForm] = useState({ exercise_id: '', sets: 3, reps: '', rest_seconds: 90, instructions: '' });
+    const [editForm, setEditForm] = useState({ exercise_id: '', sets: 3, reps: '', rest_seconds: 90, instructions: '', superset_group: '' });
     const [addingExercise, setAddingExercise] = useState(false);
     const [programMessage, setProgramMessage] = useState('');
 
     async function reloadExercises() {
         const { data, error } = await supabase()
             .from('workout_exercises')
-            .select('id, exercise_id, sets, reps, rest_seconds, instructions')
+            .select('id, exercise_id, sets, reps, rest_seconds, instructions, superset_group')
             .eq('workout_day_id', dayId)
             .order('position');
         if (error) throw error;
@@ -500,12 +503,13 @@ if (
                 sets: Number(item.sets) || 3,
                 reps: String(item.reps),
                 rest_seconds: Number(item.rest_seconds) || 0,
-                instructions: item.instructions || ''
+                instructions: item.instructions || '',
+                superset_group: item.superset_group || ''
             });
         } else {
             setEditingItem('');
             setAddingExercise(true);
-            setEditForm({ exercise_id: '', sets: 3, reps: '10', rest_seconds: 90, instructions: '' });
+            setEditForm({ exercise_id: '', sets: 3, reps: '10', rest_seconds: 90, instructions: '', superset_group: '' });
         }
     }
 
@@ -516,7 +520,8 @@ if (
             sets: Math.min(20, Math.max(1, Math.floor(editForm.sets) || 1)),
             reps: editForm.reps.trim(),
             rest_seconds: Math.max(0, Math.floor(editForm.rest_seconds) || 0),
-            instructions: editForm.instructions.trim() || null
+            instructions: editForm.instructions.trim() || null,
+            superset_group: editForm.superset_group || null
         };
         try {
             const db = supabase();
@@ -550,6 +555,7 @@ if (
                 <div><label className="label">{t('Reps / time')}</label><input value={editForm.reps} onChange={e => setEditForm({ ...editForm, reps: e.target.value })} /></div>
                 <div><label className="label">{t('Rest (s)')}</label><input type="number" min="0" value={editForm.rest_seconds} onChange={e => setEditForm({ ...editForm, rest_seconds: Number(e.target.value) })} /></div>
             </div>
+            <div><label className="label">{t('Superset (optional)')}</label><select value={editForm.superset_group} onChange={e => setEditForm({ ...editForm, superset_group: e.target.value })}><option value="">{t('Single exercise')}</option>{SUPERSET_LETTERS.map(l => <option key={l} value={l}>{t('Superset {letter}', { letter: l })}</option>)}</select></div>
             <div><label className="label">{t('Coaching cues')}</label><textarea value={editForm.instructions} onChange={e => setEditForm({ ...editForm, instructions: e.target.value })} /></div>
             <div className="flex gap-2">
                 <button type="button" className="btn" disabled={!editForm.exercise_id || !editForm.reps.trim()} onClick={() => void saveProgramChange()}>{t('Save change')}</button>
@@ -2079,7 +2085,7 @@ onClick={() => void saveWorkout()}
                                         <button key={x.id} type="button" onClick={() => goToExercise(i)} aria-current={active ? 'true' : undefined}
                                             className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start text-sm ${active ? 'border-teal-400 bg-teal-400/15 text-teal-100' : done ? 'border-green-500/30 bg-green-500/10 text-green-200' : 'border-slate-700 bg-slate-800/60 text-slate-200'}`}>
                                             <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? 'bg-teal-400 text-slate-950' : done ? 'bg-green-500/30 text-green-200' : 'bg-slate-700 text-slate-300'}`}>
-                                                {done ? '✓' : i + 1}
+                                                {done ? '✓' : (ssLabels[x.id] || i + 1)}
                                             </span>
                                             <span className="min-w-0 flex-1 truncate font-semibold">{exerciseNames[x.exercise_id] || t('Exercise')}</span>
                                             <span className="shrink-0 text-xs text-slate-400">{doneSets}/{rows.length}</span>
@@ -2131,7 +2137,7 @@ onClick={() => void saveWorkout()}
 
                         <summary className="cursor-pointer font-bold text-lg">
 
-                            {exerciseIndex + 1} ·{' '}
+                            {ssLabels[item.id] || exerciseIndex + 1} ·{' '}
                             {exerciseNames[item.exercise_id] || t('Exercise')}
 
                         </summary>
@@ -2193,6 +2199,13 @@ onClick={() => void saveWorkout()}
                                 {' · '}
                                 {t('{seconds}s rest', { seconds: item.rest_seconds })}
                             </p>
+
+                            {ssLabels[item.id] && (
+                                <p className="rounded-lg border border-teal-500/40 bg-teal-500/10 px-3 py-2 text-sm text-teal-200">
+                                    🔗 {t('Superset {letter}', { letter: item.superset_group || '' })}: {supersetMembers(workoutExercises, item).map(x => `${ssLabels[x.id]} ${exerciseNames[x.exercise_id] || t('Exercise')}`).join(' → ')}
+                                    <span className="block text-xs text-teal-300/80">{t('Do one set of each, back to back. Rest after the last one.')}</span>
+                                </p>
+                            )}
 
                             {item.instructions && (
                                 <p className="text-sm">
@@ -2389,13 +2402,33 @@ onClick={() => void saveWorkout()}
                                                                 try { navigator.vibrate?.([80, 40, 160]); } catch { /* not supported */ }
                                                             }
 
-                                                            startRest(
-                                                                item.rest_seconds,
-                                                                exerciseNames[item.exercise_id] || t('Exercise'),
-                                                                index + 1 < exerciseSets.length
-                                                                    ? t('Next: Set {n} of {total}', { n: index + 2, total: exerciseSets.length })
-                                                                    : t('Exercise recovery')
-                                                            );
+                                                            const members = supersetMembers(workoutExercises, item);
+                                                            const pos = members.findIndex(x => x.id === item.id);
+                                                            if (members.length > 1 && pos < members.length - 1) {
+                                                                // Superset: go straight to the next exercise of the group, no rest.
+                                                                stopRest();
+                                                                if (focusMode) goToExercise(workoutExercises.findIndex(x => x.id === members[pos + 1].id));
+                                                            } else if (members.length > 1) {
+                                                                // Last exercise of the superset: rest, then back to the first one.
+                                                                const first = members[0];
+                                                                const roundLeft = (setsByExercise[first.id] || []).some(s => !s.completed);
+                                                                startRest(
+                                                                    item.rest_seconds,
+                                                                    t('Superset {letter}', { letter: item.superset_group || '' }),
+                                                                    roundLeft
+                                                                        ? t('Next: {name}', { name: exerciseNames[first.exercise_id] || t('Exercise') })
+                                                                        : t('Exercise recovery')
+                                                                );
+                                                                if (focusMode && roundLeft) goToExercise(workoutExercises.findIndex(x => x.id === first.id));
+                                                            } else {
+                                                                startRest(
+                                                                    item.rest_seconds,
+                                                                    exerciseNames[item.exercise_id] || t('Exercise'),
+                                                                    index + 1 < exerciseSets.length
+                                                                        ? t('Next: Set {n} of {total}', { n: index + 2, total: exerciseSets.length })
+                                                                        : t('Exercise recovery')
+                                                                );
+                                                            }
                                                         }
                                                     }}
                                                 >
