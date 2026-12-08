@@ -36,6 +36,7 @@ import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
 import ClientInfo from './ClientInfo';
 import CoachBrand from './CoachBrand';
+import SupplementLibrary from './SupplementLibrary';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
 const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes', 'Welcome', 'Info'] as const;
@@ -243,6 +244,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 ...(isAdmin ? [{ id: 'Coaches', label: 'Coaches', icon: 'coach' }] : []),
                 { id: 'Workout Library', label: 'Workout Library', icon: 'library' },
                 { id: 'Exercise Library', label: 'Exercise Library', icon: 'exercises' },
+                { id: 'Supplement library', label: 'Supplement library', icon: 'pill' },
                 { id: 'Insights', label: 'Client insights', icon: 'analytics' },
                 { id: 'My brand', label: 'My brand', icon: 'brand' }
             ] }
@@ -543,6 +545,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                     </div>)}
 
                 {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
+                {isTrainer && tab === 'Supplement library' && <SupplementLibrary />}
 
                 {isTrainer && tab === 'My brand' && <CoachBrand coachId={profile.id} />}
                 {isTrainer && tab === 'Insights' && <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />}

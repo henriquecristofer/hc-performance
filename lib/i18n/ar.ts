@@ -1169,6 +1169,21 @@ const ar: Record<string, string> = {
     "portion": "حصة",
     "{count} g of protein left today. For example:": "تبقى {count} غ بروتين اليوم. على سبيل المثال:",
     "Foods": "الأطعمة",
-    "Plan": "الخطة"
+    "Plan": "الخطة",
+    "Caution (optional)": "تحذير (اختياري)",
+    "Delete \"{name}\" from your library?": "حذف \"{name}\" من مكتبتك؟",
+    "Icon": "أيقونة",
+    "Mine": "خاص بي",
+    "Name, e.g. \"ZMA\"": "الاسم، مثل \"ZMA\"",
+    "New supplement": "مكمل جديد",
+    "Save supplements": "حفظ المكملات",
+    "Search supplement...": "ابحث عن مكمل...",
+    "Supplement library": "مكتبة المكملات",
+    "Supplement saved.": "تم حفظ المكمل.",
+    "Usual dose": "الجرعة المعتادة",
+    "What each supplement is for, usual dose and when to take it. Choose them for a client in Nutrition → Supplements.": "فائدة كل مكمل والجرعة المعتادة ووقت تناوله. اخترها لمتدرب من التغذية ← المكملات.",
+    "What it is for (the client reads this)": "ما فائدته (يقرأ المتدرب هذا)",
+    "When to take it": "متى يؤخذ",
+    "Your coach has not recommended supplements.": "لم يوصِ مدربك بمكملات بعد."
 };
 export default ar;

@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n';
 import { sumMacros, suggestTargets, type Activity, type Goal } from '@/lib/foods';
 import { FoodGuide, FoodLog, MacroBars, NutritionTips, ProteinHelper, SupplementList, SupplementPicker, TargetsCard, hasTargets, type FoodItem } from './NutritionPlus';
 import type { ChosenSupplement } from '@/lib/supplements';
+import { useSupplementLibrary } from './SupplementLibrary';
 
 type Plan = { client_id: string; water_ml: number; habits: string[]; notes: string | null; updated_at: string;
     calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; goal: Goal | null; supplements: ChosenSupplement[] };
@@ -104,7 +105,8 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     const [newHabit, setNewHabit] = useState('');
     const [notes, setNotes] = useState('');
     const [saving, setSaving] = useState(false);
-    const [tab, setTab] = useState<'today' | 'foods' | 'tips'>('today');
+    const [tab, setTab] = useState<'today' | 'foods' | 'supps' | 'tips'>('today');
+    const { all: supplementLibrary } = useSupplementLibrary();
     const [macros, setMacros] = useState({ calories: '', protein: '', carbs: '', fat: '' });
     const [goal, setGoal] = useState<Goal | ''>('');
     const [supps, setSupps] = useState<ChosenSupplement[]>([]);
@@ -202,8 +204,8 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
 
     if (loading) return <section className="card"><p className="muted">{t('Loading...')}</p></section>;
 
-    const tabs = <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-800 p-1">
-        {([['today', isCoach ? 'Plan' : 'Today', '🎯'], ['foods', 'Foods', '🍽️'], ['tips', 'Tips', '💡']] as const).map(([id, label, icon]) =>
+    const tabs = <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-800 p-1 md:grid-cols-4">
+        {([['today', isCoach ? 'Plan' : 'Today', '🎯'], ['foods', 'Foods', '🍽️'], ['supps', 'Supplements', '💊'], ['tips', 'Tips', '💡']] as const).map(([id, label, icon]) =>
             <button key={id} type="button" onClick={() => setTab(id)}
                 className={`rounded-lg py-2 text-sm font-semibold ${tab === id ? 'bg-teal-400 text-slate-950' : 'text-slate-300'}`}>{icon} {t(label)}</button>)}
     </div>;
@@ -211,6 +213,20 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
         <h2 className="text-lg font-bold">🍽️ {t('Food guide')}</h2>
         <FoodGuide onAdd={!isCoach && plan ? addFood : undefined} />
         {message && <p role="status" className="text-sm text-green-300">{message}</p>}
+    </div></section>;
+    if (tab === 'supps') return <section className="space-y-4">{tabs}<div className="card space-y-3">
+        {isCoach ? <>
+            <h2 className="text-lg font-bold">💊 {t('Supplements')} ({supps.length})</h2>
+            <p className="text-xs text-slate-400">{t('Tick the ones for this client. Tap a name to read what it is for. Dose and time are optional (the usual ones are shown).')}</p>
+            <SupplementPicker value={supps} onChange={setSupps} library={supplementLibrary} />
+            <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save supplements')}</button>
+        </> : <>
+            <h2 className="text-lg font-bold">💊 {t('My supplements')}</h2>
+            {(plan?.supplements || []).length
+                ? <SupplementList chosen={plan!.supplements} library={supplementLibrary} />
+                : <p className="muted text-sm">{t('Your coach has not recommended supplements.')}</p>}
+        </>}
+        {message && <p role="status" className="text-sm text-teal-300">{message}</p>}
     </div></section>;
     if (tab === 'tips') return <section className="space-y-4">{tabs}<NutritionTips goal={(isCoach ? goal || null : plan?.goal) || null} /></section>;
 
@@ -301,12 +317,6 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                         placeholder={t('e.g. Breakfast: 3 eggs + fruit. Lunch: rice, chicken and salad.')} />
                 </div>
 
-                <div className="space-y-2">
-                    <label className="label">💊 {t('Supplements')} ({supps.length})</label>
-                    <p className="text-xs text-slate-400">{t('Tick the ones for this client. Tap a name to read what it is for. Dose and time are optional (the usual ones are shown).')}</p>
-                    <SupplementPicker value={supps} onChange={setSupps} />
-                </div>
-
                 <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save plan')}</button>
                 {message && <p role="status" className="text-sm text-teal-300">{message}</p>}
             </div>
@@ -370,10 +380,11 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
             })}
         </div>}
 
-        {(plan.supplements || []).length > 0 && <div className="card space-y-2">
-            <h2 className="text-lg font-bold">💊 {t('My supplements')}</h2>
-            <SupplementList chosen={plan.supplements} />
-        </div>}
+        {(plan.supplements || []).length > 0 && <button type="button" onClick={() => setTab('supps')} className="card flex w-full items-center gap-3 text-start hover:border-teal-500/50">
+            <span className="text-2xl" aria-hidden="true">💊</span>
+            <span className="min-w-0 flex-1 font-semibold">{t('My supplements')} ({plan.supplements.length})</span>
+            <span className="text-teal-300 rtl:rotate-180" aria-hidden="true">›</span>
+        </button>}
 
         {plan.notes && <div className="card space-y-2">
             <h2 className="text-lg font-bold">📝 {t('Guidance from your coach')}</h2>

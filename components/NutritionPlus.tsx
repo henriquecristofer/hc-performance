@@ -6,7 +6,7 @@ import {
     CATEGORIES, EXAMPLE_DAYS, FOOD_BY_ID, FOODS, PLATE, TIPS, macrosFor, sumMacros,
     type Food, type FoodCategory, type Goal, type Lang3, type Macros
 } from '@/lib/foods';
-import { SUPPLEMENTS, SUPPLEMENT_BY_ID, type ChosenSupplement } from '@/lib/supplements';
+import type { ChosenSupplement, Supplement } from '@/lib/supplements';
 
 export type Targets = { calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; goal: Goal | null };
 export type FoodItem = { id: string; g: number };
@@ -235,14 +235,15 @@ export function NutritionTips({ goal }: { goal: Goal | null }) {
 // ---------------------------------------------------------------------------
 
 /** Client (and coach preview): the supplements the coach chose, with what each one is for. */
-export function SupplementList({ chosen }: { chosen: ChosenSupplement[] }) {
+export function SupplementList({ chosen, library }: { chosen: ChosenSupplement[]; library: Supplement[] }) {
     const { t, L } = useLang();
-    const list = chosen.map(c => ({ c, s: SUPPLEMENT_BY_ID.get(c.id) })).filter(x => x.s);
+    const byId = new Map(library.map(s => [s.id, s]));
+    const list = chosen.map(c => ({ c, s: byId.get(c.id) })).filter(x => x.s);
     if (!list.length) return null;
     return <div className="space-y-2">
         {list.map(({ c, s }) => <div key={c.id} className="rounded-xl bg-slate-800 p-3 space-y-1">
             <p className="font-semibold"><span className="text-xl" aria-hidden="true">{s!.emoji}</span> {L(s!.name)}</p>
-            <p className="text-sm">{L(s!.what)}</p>
+            {L(s!.what) && <p className="text-sm">{L(s!.what)}</p>}
             <p className="text-sm"><span className="text-slate-400">{t('Dose')}:</span> {c.dose || L(s!.dose)}</p>
             <p className="text-sm"><span className="text-slate-400">{t('When')}:</span> {c.timing || L(s!.timing)}</p>
             {c.note && <p className="text-sm text-teal-300">📝 {c.note}</p>}
@@ -253,7 +254,7 @@ export function SupplementList({ chosen }: { chosen: ChosenSupplement[] }) {
 }
 
 /** Coach: choose supplements for this client and adjust dose, timing or add a note. */
-export function SupplementPicker({ value, onChange }: { value: ChosenSupplement[]; onChange: (v: ChosenSupplement[]) => void }) {
+export function SupplementPicker({ value, onChange, library }: { value: ChosenSupplement[]; onChange: (v: ChosenSupplement[]) => void; library: Supplement[] }) {
     const { t, L } = useLang();
     const [open, setOpen] = useState('');
     const chosen = new Map(value.map(v => [v.id, v]));
@@ -261,7 +262,7 @@ export function SupplementPicker({ value, onChange }: { value: ChosenSupplement[
     const patch = (id: string, p: Partial<ChosenSupplement>) => onChange(value.map(v => v.id === id ? { ...v, ...p } : v));
 
     return <div className="space-y-2">
-        {SUPPLEMENTS.map(s => {
+        {library.map(s => {
             const c = chosen.get(s.id);
             return <div key={s.id} className={`rounded-xl border p-3 ${c ? 'border-teal-400/60 bg-teal-400/5' : 'border-slate-700'}`}>
                 <div className="flex items-start gap-3">

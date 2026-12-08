@@ -1169,6 +1169,21 @@ const pt: Record<string, string> = {
     "portion": "porção",
     "{count} g of protein left today. For example:": "Faltam {count} g de proteína hoje. Por exemplo:",
     "Foods": "Alimentos",
-    "Plan": "Plano"
+    "Plan": "Plano",
+    "Caution (optional)": "Cuidados (opcional)",
+    "Delete \"{name}\" from your library?": "Apagar \"{name}\" da sua biblioteca?",
+    "Icon": "Ícone",
+    "Mine": "Meu",
+    "Name, e.g. \"ZMA\"": "Nome, ex.: \"ZMA\"",
+    "New supplement": "Novo suplemento",
+    "Save supplements": "Salvar suplementos",
+    "Search supplement...": "Buscar suplemento...",
+    "Supplement library": "Biblioteca de suplementos",
+    "Supplement saved.": "Suplemento salvo.",
+    "Usual dose": "Dose usual",
+    "What each supplement is for, usual dose and when to take it. Choose them for a client in Nutrition → Supplements.": "Para que serve cada suplemento, dose usual e quando tomar. Escolha para um aluno em Nutrição → Suplementos.",
+    "What it is for (the client reads this)": "Para que serve (o aluno lê este texto)",
+    "When to take it": "Quando tomar",
+    "Your coach has not recommended supplements.": "Seu coach ainda não recomendou suplementos."
 };
 export default pt;
