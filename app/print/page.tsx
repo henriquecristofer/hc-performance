@@ -1,19 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useBrand } from '@/lib/useBrand';
 import { useT } from '@/lib/i18n';
 import { supersetLabels } from '@/lib/superset';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null };
-type Day = { id: string; title: string; position: number; rows: Row[] };
+type Day = { id: string; title: string; title_pt?: string | null; position: number; rows: Row[] };
 type Load = { last: string; date: string; best: number };
 type Doc = {
     kind: 'Program' | 'Template';
     name: string;
     subtitle: { text: string; vars?: Record<string, number> }[];
     description: string | null;
+    name_pt?: string | null;
+    description_pt?: string | null;
     clientName: string | null;
     clientId: string | null;
     days: Day[];
@@ -27,8 +29,17 @@ function sortDays(days: Day[]) {
 }
 
 export default function PrintPage() {
-    const { t, locale } = useT();
-    const [doc, setDoc] = useState<Doc | null>(null);
+    const { t, locale, lang } = useT();
+    const [rawDoc, setDoc] = useState<Doc | null>(null);
+    const doc = useMemo(() => {
+        if (!rawDoc || lang !== 'pt') return rawDoc;
+        return {
+            ...rawDoc,
+            name: rawDoc.name_pt || rawDoc.name,
+            description: rawDoc.description_pt || rawDoc.description,
+            days: rawDoc.days.map(d => ({ ...d, title: d.title_pt || d.title }))
+        };
+    }, [rawDoc, lang]);
     const [names, setNames] = useState<Record<string, string>>({});
     const [loads, setLoads] = useState<Record<string, Load> | null>(null);
     const [error, setError] = useState('');
@@ -47,12 +58,13 @@ export default function PrintPage() {
                 let result: Doc;
                 if (templateId) {
                     const { data, error } = await db.from('workout_templates')
-                        .select('name,goal,level,days_per_week,duration_weeks,description,template_days(id,title,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
+                        .select('name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
                         .eq('id', templateId).single();
                     if (error) throw error;
                     const t = data as unknown as {
                         name: string; goal: string; level: string; days_per_week: number | null; duration_weeks: number | null; description: string | null;
-                        template_days: { id: string; title: string; position: number; template_exercises: Row[] }[];
+                        name_pt: string | null; description_pt: string | null;
+                        template_days: { id: string; title: string; title_pt: string | null; position: number; template_exercises: Row[] }[];
                     };
                     result = {
                         kind: 'Template',
@@ -63,9 +75,11 @@ export default function PrintPage() {
                             ...(t.duration_weeks ? [{ text: '{count} weeks', vars: { count: t.duration_weeks } }] : [])
                         ],
                         description: t.description,
+                        name_pt: t.name_pt,
+                        description_pt: t.description_pt,
                         clientName: null,
                         clientId: null,
-                        days: sortDays((t.template_days || []).map(d => ({ id: d.id, title: d.title, position: d.position, rows: d.template_exercises || [] })))
+                        days: sortDays((t.template_days || []).map(d => ({ id: d.id, title: d.title, title_pt: d.title_pt, position: d.position, rows: d.template_exercises || [] })))
                     };
                 } else if (programId) {
                     const { data, error } = await db.from('programs')

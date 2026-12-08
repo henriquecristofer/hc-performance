@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { loadClientTraining } from './ClientLevel';
@@ -21,6 +21,7 @@ type TemplateExercise = {
 type TemplateDay = {
     id: string;
     title: string;
+    title_pt?: string | null;
     position: number;
     template_exercises: TemplateExercise[];
 };
@@ -34,6 +35,10 @@ type Template = {
     days_per_week: number | null;
     duration_weeks: number | null;
     description: string | null;
+    name_pt?: string | null;
+    description_pt?: string | null;
+    /** Original (English) name, used for the client's program. */
+    name_en?: string;
     template_days: TemplateDay[];
 };
 
@@ -65,9 +70,20 @@ export default function WorkoutLibrary({
     initialClientId: string;
     onApplied: (clientId: string) => void;
 }) {
-    const { t } = useT();
+    const { t, lang } = useT();
     const [userId, setUserId] = useState('');
-    const [templates, setTemplates] = useState<Template[]>([]);
+    const [rawTemplates, setTemplates] = useState<Template[]>([]);
+    // Portuguese names, descriptions and day titles when the app is in Portuguese.
+    const templates = useMemo(() => {
+        const pt = lang === 'pt';
+        return rawTemplates.map(x => ({
+            ...x,
+            name_en: x.name,
+            name: (pt && x.name_pt) || x.name,
+            description: (pt && x.description_pt) || x.description,
+            template_days: x.template_days.map(d => ({ ...d, title: (pt && d.title_pt) || d.title }))
+        })).sort((a, b) => a.name.localeCompare(b.name));
+    }, [rawTemplates, lang]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
     const [busy, setBusy] = useState(false);
@@ -106,7 +122,7 @@ export default function WorkoutLibrary({
             setUserId(user?.id || '');
             const { data, error } = await db
                 .from('workout_templates')
-                .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,template_days(id,title,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions))')
+                .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions))')
                 .order('name');
             if (error) throw error;
             const list = ((data || []) as unknown as Template[]).map(sortTemplate);
@@ -160,7 +176,7 @@ export default function WorkoutLibrary({
 
     function open(t: Template) {
         setSelectedId(t.id);
-        setProgramName(t.name);
+        setProgramName(t.name_en || t.name);
         setEditing(false);
         setMessage('');
         setAddTo(t.template_days[0]?.id || '');
@@ -220,7 +236,9 @@ export default function WorkoutLibrary({
             level: form.level,
             days_per_week: days,
             duration_weeks: weeks,
-            description: form.description.trim() || null
+            description: form.description.trim() || null,
+            name_pt: null,
+            description_pt: null
         }).eq('id', selected.id);
         if (error) throw error;
         await load();
