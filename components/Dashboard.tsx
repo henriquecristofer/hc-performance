@@ -63,6 +63,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [tab, setTab] = useState('Overview');
     const [calendarFocus, setCalendarFocus] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [isAdmin, setIsAdmin] = useState(false);
     const [hasCoach, setHasCoach] = useState(true);
     const [blocked, setBlocked] = useState<{ coach: string } | null>(null);
     // Workout chosen from the calendar ("Start workout"); opens it pre-selected.
@@ -120,6 +121,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => { void load(); }, []);
+    // The administrator (first coach) also manages the coach team.
+    useEffect(() => { void supabase().rpc('is_admin').then(({ data }) => setIsAdmin(data === true)); }, []);
 
     async function deleteProgram(id: string, name: string) {
         if (!window.confirm(t('Delete the program "{name}"? Its workouts and calendar days will be removed. Workouts already done stay in the history.', { name }))) return;
@@ -236,6 +239,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             ] },
             { group: 'Manage', items: [
                 { id: 'Clients', label: 'Manage clients', icon: 'clients' },
+                ...(isAdmin ? [{ id: 'Coaches', label: 'Coaches', icon: 'coach' }] : []),
                 { id: 'Workout Library', label: 'Workout Library', icon: 'library' },
                 { id: 'Exercise Library', label: 'Exercise Library', icon: 'exercises' },
                 { id: 'Insights', label: 'Client insights', icon: 'analytics' },
@@ -557,7 +561,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 />}
 
                 {isTrainer && tab === 'Clients' && <PendingApprovals onChanged={() => void load()} />}
-                {isTrainer && tab === 'Clients' && <CoachTeam />}
+                {isTrainer && tab === 'Coaches' && <CoachTeam />}
                 {isTrainer && tab === 'Clients' && <ClientManager
                     onChanged={() => void load()}
                     onOpenClient={id => openClient(id)}

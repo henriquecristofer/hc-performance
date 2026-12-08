@@ -28,6 +28,9 @@ export default function ClientManager({
     const [copied, setCopied] = useState(false);
     const [inPersonName, setInPersonName] = useState('');
     const [myId, setMyId] = useState('');
+    const [adding, setAdding] = useState<'' | 'app' | 'inperson'>('');
+    const [search, setSearch] = useState('');
+    const [showInactive, setShowInactive] = useState(false);
 
     async function load() {
         const db = supabase();
@@ -112,51 +115,70 @@ export default function ClientManager({
         t('Hi! Create your account on HC Performance to see your training program and log your workouts: {link}', { link })
     );
 
+    const q = search.trim().toLowerCase();
+    const match = (l: Link) => !q || l.full_name.toLowerCase().includes(q);
+    const active = links.filter(l => l.status === 'active' && match(l));
+    const inactive = links.filter(l => l.status !== 'active' && match(l));
+
+    const row = (l: Link) => (
+        <div key={l.client_id} className="flex flex-wrap justify-between items-center gap-2 py-3 border-b border-slate-700 last:border-0">
+            <div>
+                {l.status === 'active'
+                    ? <button className="font-semibold hover:text-mint text-start" onClick={() => onOpenClient(l.client_id)}>{l.full_name}</button>
+                    : <p className="font-semibold text-slate-500">{l.full_name}</p>}
+                <p className="text-xs text-slate-500">{l.is_managed ? t('In-person (no account)') : t('App account')}</p>
+            </div>
+            <div className="flex gap-2">
+                {l.is_managed && <button className="btn2 text-sm" disabled={busy} onClick={() => void rename(l)}>{t('Rename')}</button>}
+                {l.status === 'active'
+                    ? <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'inactive')}>{t('Deactivate')}</button>
+                    : <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'active')}>{t('Reactivate')}</button>}
+            </div>
+        </div>
+    );
+
     return (
-        <section className="space-y-5">
+        <section className="space-y-4">
             <div className="card space-y-3">
-                <h2 className="text-xl font-bold">{t('Add a client with the app')}</h2>
-                <p className="muted text-sm">{t('Send this link. When the client creates an account, they appear in your client list automatically. No code needed.')}</p>
-                <input readOnly dir="ltr" value={link} onFocus={e => e.target.select()} />
                 <div className="flex flex-wrap gap-2">
-                    <button className="btn" onClick={() => void copy(link)}>{copied ? `✓ ${t('Copied')}` : t('Copy link')}</button>
-                    <a className="btn2 inline-block" href={`https://wa.me/?text=${whatsappText}`} target="_blank" rel="noopener noreferrer">
-                        {t('Send via WhatsApp')}
-                    </a>
+                    <button className={adding === 'app' ? 'btn' : 'btn2'} onClick={() => { setAdding(adding === 'app' ? '' : 'app'); setMessage(''); }}>+ {t('Invite client')}</button>
+                    <button className={adding === 'inperson' ? 'btn' : 'btn2'} onClick={() => { setAdding(adding === 'inperson' ? '' : 'inperson'); setMessage(''); }}>+ {t('In-person client')}</button>
                 </div>
+
+                {adding === 'app' && <div className="space-y-3 rounded-xl bg-slate-800 p-3">
+                    <p className="muted text-sm">{t('Send this link. When the client creates an account, they appear in your client list automatically. No code needed.')}</p>
+                    <input readOnly dir="ltr" value={link} onFocus={e => e.target.select()} />
+                    <div className="flex flex-wrap gap-2">
+                        <button className="btn" onClick={() => void copy(link)}>{copied ? `✓ ${t('Copied')}` : t('Copy link')}</button>
+                        <a className="btn2 inline-block" href={`https://wa.me/?text=${whatsappText}`} target="_blank" rel="noopener noreferrer">{t('Send via WhatsApp')}</a>
+                    </div>
+                </div>}
+
+                {adding === 'inperson' && <div className="space-y-3 rounded-xl bg-slate-800 p-3">
+                    <p className="muted text-sm">{t('For clients who will not use the app. You run and log their workouts from your account.')}</p>
+                    <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void addInPerson(); }}>
+                        <input placeholder={t('Client full name')} value={inPersonName} maxLength={120} onChange={e => setInPersonName(e.target.value)} />
+                        <button className="btn whitespace-nowrap" disabled={busy || !inPersonName.trim()}>{t('Add client')}</button>
+                    </form>
+                </div>}
                 {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
             </div>
 
             <div className="card space-y-3">
-                <h2 className="text-xl font-bold">{t('Add an in-person client')}</h2>
-                <p className="muted text-sm">{t('For clients who will not use the app. You run and log their workouts from your account.')}</p>
-                <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void addInPerson(); }}>
-                    <input placeholder={t('Client full name')} value={inPersonName} maxLength={120} onChange={e => setInPersonName(e.target.value)} />
-                    <button className="btn whitespace-nowrap" disabled={busy || !inPersonName.trim()}>{t('Add client')}</button>
-                </form>
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-bold">{t('Clients')} <span className="text-base font-normal text-slate-400">({links.filter(l => l.status === 'active').length})</span></h2>
+                    {links.length > 6 && <input className="!w-auto md:!w-64" placeholder={t('Search client...')} value={search} onChange={e => setSearch(e.target.value)} />}
+                </div>
+                {!links.length && <p className="muted">{t('No clients yet. Tap "Invite client" to add your first client.')}</p>}
+                {active.map(row)}
+                {links.length > 0 && !active.length && <p className="muted text-sm">{t('No active clients found.')}</p>}
 
-            <div className="card space-y-3">
-                <h2 className="text-xl font-bold">{t('Clients')}</h2>
-                {!links.length && <p className="muted">{t('No clients yet. Send the app link above to add your first client.')}</p>}
-                {links.map(l => (
-                    <div key={l.client_id} className="flex flex-wrap justify-between items-center gap-2 py-3 border-b border-slate-700 last:border-0">
-                        <div>
-                            {l.status === 'active'
-                                ? <button className="font-semibold hover:text-mint text-start" onClick={() => onOpenClient(l.client_id)}>{l.full_name}</button>
-                                : <p className="font-semibold text-slate-500">{l.full_name}</p>}
-                            <p className={`text-xs ${l.status === 'active' ? 'text-teal-400' : 'text-slate-500'}`}>
-                                {l.status === 'active' ? t('Active') : t('Inactive')} · {l.is_managed ? t('In-person (no account)') : t('App account')}
-                            </p>
-                        </div>
-                        <div className="flex gap-2">
-                            {l.is_managed && <button className="btn2 text-sm" disabled={busy} onClick={() => void rename(l)}>{t('Rename')}</button>}
-                            {l.status === 'active'
-                                ? <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'inactive')}>{t('Deactivate')}</button>
-                                : <button className="btn2 text-sm" disabled={busy} onClick={() => void setStatus(l, 'active')}>{t('Reactivate')}</button>}
-                        </div>
-                    </div>
-                ))}
+                {inactive.length > 0 && <div className="pt-2">
+                    <button className="text-sm text-slate-400 underline" onClick={() => setShowInactive(!showInactive)}>
+                        {showInactive ? t('Hide inactive clients') : t('Show inactive clients ({count})', { count: inactive.length })}
+                    </button>
+                    {showInactive && <div className="mt-2">{inactive.map(row)}</div>}
+                </div>}
             </div>
         </section>
     );

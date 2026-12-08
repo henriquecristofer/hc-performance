@@ -1107,6 +1107,12 @@ const ar: Record<string, string> = {
     "Only coaches can use this.": "هذه الميزة للمدربين فقط.",
     "Dark": "داكن",
     "Light": "فاتح",
-    "Screen": "الشاشة"
+    "Screen": "الشاشة",
+    "Hide inactive clients": "إخفاء المتدربين غير النشطين",
+    "In-person client": "متدرب حضوري",
+    "Invite client": "دعوة متدرب",
+    "No active clients found.": "لا يوجد متدربون نشطون.",
+    "No clients yet. Tap \"Invite client\" to add your first client.": "لا يوجد متدربون بعد. اضغط \"دعوة متدرب\" لإضافة أول متدرب.",
+    "Show inactive clients ({count})": "إظهار المتدربين غير النشطين ({count})"
 };
 export default ar;

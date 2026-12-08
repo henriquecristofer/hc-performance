@@ -19,6 +19,7 @@ export default function CoachTeam({ compact = false }: { compact?: boolean }) {
     const [busy, setBusy] = useState('');
     const [message, setMessage] = useState('');
     const [copied, setCopied] = useState(false);
+    const [inviting, setInviting] = useState(false);
 
     async function load() {
         const db = supabase();
@@ -77,14 +78,14 @@ export default function CoachTeam({ compact = false }: { compact?: boolean }) {
             <h2 className="text-xl font-bold">🧑‍🏫 {t('Coach team')}</h2>
             <p className="muted text-sm">{t('Other coaches can use the app with the HC Performance brand. Each coach sees only their own clients.')}</p>
         </div>
-        <div className="rounded-xl border border-slate-700 p-3 space-y-2">
-            <p className="text-sm font-semibold">{t('Invite a coach')}</p>
+        <button className={inviting ? 'btn' : 'btn2'} onClick={() => setInviting(!inviting)}>+ {t('Invite a coach')}</button>
+        {inviting && <div className="rounded-xl bg-slate-800 p-3 space-y-2">
             <p className="text-xs text-slate-400">{t('Send this link. The coach creates an account, ticks "I\'m a coach" and waits for your approval.')}</p>
             <div className="flex flex-wrap gap-2">
                 <button className="btn2 text-sm" onClick={() => void copy()}>{copied ? `✓ ${t('Copied')}` : t('Copy link')}</button>
                 <a className="btn2 text-sm" href={`https://wa.me/?text=${waText}`} target="_blank" rel="noopener noreferrer">{t('Send via WhatsApp')}</a>
             </div>
-        </div>
+        </div>}
         {requestList}
         {message && <p role="status" className="text-sm text-teal-300">{message}</p>}
         <div className="space-y-2">

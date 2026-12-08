@@ -1107,6 +1107,12 @@ const pt: Record<string, string> = {
     "Only coaches can use this.": "Só coaches podem usar isto.",
     "Dark": "Escuro",
     "Light": "Claro",
-    "Screen": "Tela"
+    "Screen": "Tela",
+    "Hide inactive clients": "Esconder alunos inativos",
+    "In-person client": "Aluno presencial",
+    "Invite client": "Convidar aluno",
+    "No active clients found.": "Nenhum aluno ativo encontrado.",
+    "No clients yet. Tap \"Invite client\" to add your first client.": "Ainda não há alunos. Toque em \"Convidar aluno\" para adicionar o primeiro.",
+    "Show inactive clients ({count})": "Mostrar alunos inativos ({count})"
 };
 export default pt;
