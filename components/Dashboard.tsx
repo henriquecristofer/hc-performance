@@ -26,9 +26,10 @@ import InstagramLink from './InstagramLink';
 import ProgramImport from './ProgramImport';
 import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
+import ClientInfo from './ClientInfo';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
-const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes'] as const;
+const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes', 'Info'] as const;
 type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
@@ -217,7 +218,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const current = tab === 'Client Hub'
         ? { id: 'Client Hub', label: clientName || t('Client'), icon: 'clients' }
         : nav.flatMap(g => g.items).find(i => i.id === tab);
-    const hubLabel = (h: HubTab) => h === 'Session' ? `▶ ${t('Session')}` : h === 'InBody' ? 'InBody' : t(h);
+    const hubLabel = (h: HubTab) => h === 'Session' ? `▶ ${t('Session')}` : h === 'InBody' ? 'InBody' : h === 'Info' ? `👤 ${t('Info')}` : t(h);
     const navActive = tab === 'Client Hub' ? 'My Clients' : tab;
     const bottomTabs: NavItem[] = isTrainer
         ? [
@@ -382,6 +383,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         {hubTab === 'Nutrition' && <Nutrition key={clientId} clientId={clientId} isCoach />}
         {hubTab === 'Package' && <SessionPackages key={clientId} clientId={clientId} clientName={clientName} />}
         {hubTab === 'Notes' && notesView}
+        {hubTab === 'Info' && <ClientInfo key={clientId} clientId={clientId} onSaved={() => void load()} />}
     </div>;
 
     const noClient = <section className="card space-y-3">
@@ -423,7 +425,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <div className="mx-auto max-w-5xl p-4 md:p-8 space-y-5">
                 <div className="flex flex-wrap items-end justify-between gap-2">
                     <div>
-                        <h1 className="text-2xl md:text-3xl font-bold">{pageTitle}</h1>
+                        {tab === 'Client Hub' && isTrainer
+                            ? <button type="button" className="text-start text-2xl md:text-3xl font-bold hover:text-teal-300" title={t('Client info')} onClick={() => setHubTab('Info')}>{pageTitle} <span className="align-middle text-base text-slate-400">✏️</span></button>
+                            : <h1 className="text-2xl md:text-3xl font-bold">{pageTitle}</h1>}
                         {needsClient && tab !== 'Client Hub' && clientName && <p className="text-sm text-slate-400 mt-1">{t('Client')}: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
                     </div>
                 </div>

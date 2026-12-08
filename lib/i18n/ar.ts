@@ -835,6 +835,22 @@ const ar: Record<string, string> = {
     "Class": "حصة",
     "Energy today": "الطاقة اليوم",
     "Delete the program \"{name}\"? Its workouts and calendar days will be removed. Workouts already done stay in the history.": "حذف البرنامج \"{name}\"؟ ستتم إزالة تمارينه وأيامه في التقويم. التمارين المنجزة تبقى في السجل.",
-    "Programs of {name}": "برامج {name}"
+    "Programs of {name}": "برامج {name}",
+    "Birth date": "تاريخ الميلاد",
+    "Call": "اتصال",
+    "Client info": "بيانات العميل",
+    "Client since": "عميل منذ",
+    "Edit client": "تعديل العميل",
+    "Emergency contact": "جهة اتصال للطوارئ",
+    "Health notes (injuries, medication, restrictions)": "ملاحظات صحية (إصابات، أدوية، قيود)",
+    "Info": "البيانات",
+    "Login": "تسجيل الدخول",
+    "Name and phone": "الاسم والهاتف",
+    "Name is required": "الاسم مطلوب",
+    "No app login (managed by you)": "بدون حساب في التطبيق (تديره أنت)",
+    "Only you can see this information.": "أنت فقط من يرى هذه المعلومات.",
+    "Phone / WhatsApp": "الهاتف / واتساب",
+    "The login email ({email}) does not change here: it is the email the client uses to sign in.": "بريد الدخول ({email}) لا يتغير هنا: هو البريد الذي يستخدمه العميل لتسجيل الدخول.",
+    "{age} years": "{age} سنة"
 };
 export default ar;

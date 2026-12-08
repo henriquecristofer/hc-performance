@@ -835,6 +835,22 @@ const pt: Record<string, string> = {
     "Class": "Aula",
     "Energy today": "Energia de hoje",
     "Delete the program \"{name}\"? Its workouts and calendar days will be removed. Workouts already done stay in the history.": "Apagar o programa \"{name}\"? Os treinos e os dias no calendário serão removidos. Os treinos já feitos continuam no histórico.",
-    "Programs of {name}": "Programas de {name}"
+    "Programs of {name}": "Programas de {name}",
+    "Birth date": "Data de nascimento",
+    "Call": "Ligar",
+    "Client info": "Dados do aluno",
+    "Client since": "Aluno desde",
+    "Edit client": "Editar aluno",
+    "Emergency contact": "Contato de emergência",
+    "Health notes (injuries, medication, restrictions)": "Saúde (lesões, medicamentos, restrições)",
+    "Info": "Dados",
+    "Login": "Login",
+    "Name and phone": "Nome e telefone",
+    "Name is required": "O nome é obrigatório",
+    "No app login (managed by you)": "Sem login no app (gerenciado por você)",
+    "Only you can see this information.": "Só você vê essas informações.",
+    "Phone / WhatsApp": "Telefone / WhatsApp",
+    "The login email ({email}) does not change here: it is the email the client uses to sign in.": "O e-mail de login ({email}) não muda aqui: é o e-mail que o aluno usa para entrar no app.",
+    "{age} years": "{age} anos"
 };
 export default pt;
