@@ -1018,6 +1018,16 @@ const ar: Record<string, string> = {
     "What to expect, your focus and the rules of our training.": "ما يمكن توقعه وتركيزك وقواعد تدريبنا.",
     "Your welcome guide": "دليل الترحيب الخاص بك",
     "Your welcome guide is not ready yet.": "دليل الترحيب الخاص بك غير جاهز بعد.",
-    "unsaved changes": "تغييرات غير محفوظة"
+    "unsaved changes": "تغييرات غير محفوظة",
+    "1 week": "أسبوع واحد",
+    "Book {count} sessions": "حجز {count} جلسات",
+    "Choose at least one day of the week.": "اختر يومًا واحدًا على الأقل من الأسبوع.",
+    "Days of the week": "أيام الأسبوع",
+    "For how long": "لأي مدة",
+    "No time chosen. The cancellation deadline needs the session time. Book anyway?": "لم يتم اختيار وقت. تحتاج مهلة الإلغاء إلى وقت الجلسة. هل تريد الحجز على أي حال؟",
+    "Time": "الوقت",
+    "Title (optional)": "العنوان (اختياري)",
+    "e.g. Personal training": "مثال: تدريب شخصي",
+    "{count} sessions from {from} to {to}.": "{count} جلسات من {from} إلى {to}."
 };
 export default ar;

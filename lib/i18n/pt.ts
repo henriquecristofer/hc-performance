@@ -1018,6 +1018,16 @@ const pt: Record<string, string> = {
     "What to expect, your focus and the rules of our training.": "O que esperar, o seu foco e as regras do nosso acompanhamento.",
     "Your welcome guide": "Seu guia de boas-vindas",
     "Your welcome guide is not ready yet.": "Seu guia de boas-vindas ainda não está pronto.",
-    "unsaved changes": "alterações não salvas"
+    "unsaved changes": "alterações não salvas",
+    "1 week": "1 semana",
+    "Book {count} sessions": "Reservar {count} sessões",
+    "Choose at least one day of the week.": "Escolha pelo menos um dia da semana.",
+    "Days of the week": "Dias da semana",
+    "For how long": "Por quanto tempo",
+    "No time chosen. The cancellation deadline needs the session time. Book anyway?": "Nenhum horário escolhido. O prazo de cancelamento precisa do horário da sessão. Reservar mesmo assim?",
+    "Time": "Horário",
+    "Title (optional)": "Título (opcional)",
+    "e.g. Personal training": "ex.: Personal training",
+    "{count} sessions from {from} to {to}.": "{count} sessões de {from} até {to}."
 };
 export default pt;

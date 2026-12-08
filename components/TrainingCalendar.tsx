@@ -124,7 +124,11 @@ export default function TrainingCalendar({
     // Coach: book a session without a workout
     const [bookTime, setBookTime] = useState('');
     const [bookTitle, setBookTitle] = useState('');
-    const [bookWeeks, setBookWeeks] = useState(1);
+    const [bookWeeks, setBookWeeks] = useState(4);
+    const [bookDays, setBookDays] = useState<number[]>([]); // 1 = Monday ... 7 = Sunday
+    const weekdayOf = (key: string) => ((fromKey(key).getDay() + 6) % 7) + 1;
+    // Start with the weekday of the selected day.
+    useEffect(() => { setBookDays(prev => prev.length ? prev : [weekdayOf(selected)]); }, [selected]);
 
     // Client: notice hours of their package (coach: from the loaded packages).
     useEffect(() => {
@@ -277,17 +281,34 @@ export default function TrainingCalendar({
         if (error) throw error;
     }, t('Workout added.'));
 
-    const book = () => run(async () => {
-        const rows = Array.from({ length: bookWeeks }, (_, i) => ({
+    // Every chosen weekday from the selected day, for the chosen number of weeks.
+    const bookDates = (() => {
+        const out: string[] = [];
+        const start = fromKey(selected);
+        for (let i = 0; i < bookWeeks * 7; i++) {
+            const d = addDays(start, i);
+            if (bookDays.includes(((d.getDay() + 6) % 7) + 1)) out.push(dateKey(d));
+        }
+        return out;
+    })();
+
+    const book = () => {
+        if (!bookTime && !window.confirm(t('No time chosen. The cancellation deadline needs the session time. Book anyway?'))) return;
+        return bookNow();
+    };
+    const bookNow = () => run(async () => {
+        const taken = new Set(entries.filter(e => !e.program_id && e.start_time?.slice(0, 5) === (bookTime || undefined)).map(e => e.scheduled_date));
+        const rows = bookDates.filter(d => !taken.has(d)).map(d => ({
             client_id: clientId,
-            scheduled_date: dateKey(addDays(fromKey(selected), i * 7)),
+            scheduled_date: d,
             start_time: bookTime || null,
             title: bookTitle.trim() || null
         }));
+        if (!rows.length) return;
         const { error } = await supabase().from('scheduled_workouts').insert(rows);
         if (error) throw error;
         setBookTitle('');
-    }, bookWeeks > 1 ? t('{count} sessions booked.', { count: bookWeeks }) : t('Session booked.'));
+    }, bookDates.length > 1 ? t('{count} sessions booked.', { count: bookDates.length }) : t('Session booked.'));
 
     const setTime = (entry: Entry, time: string) => run(async () => {
         const { error } = await supabase().from('scheduled_workouts').update({ start_time: time || null }).eq('id', entry.id);
@@ -474,14 +495,31 @@ export default function TrainingCalendar({
                 {isTrainer && (
                     <div className="border-t border-slate-700 pt-3 space-y-2">
                         <p className="text-sm font-semibold">📅 {t('Book a session (no workout needed)')}</p>
-                        <div className="grid gap-2 md:grid-cols-[120px_1fr_150px_auto]">
-                            <input type="time" aria-label={t('Session time')} value={bookTime} onChange={e => setBookTime(e.target.value)} />
-                            <input placeholder={t('Title (optional), e.g. Personal training')} maxLength={120} value={bookTitle} onChange={e => setBookTitle(e.target.value)} />
-                            <select value={bookWeeks} onChange={e => setBookWeeks(Number(e.target.value))} aria-label={t('Repeat')}>
-                                {[1, 2, 3, 4, 6, 8, 10, 12].map(n => <option key={n} value={n}>{n === 1 ? t('Only this day') : t('Every week × {count}', { count: n })}</option>)}
-                            </select>
-                            <button className="btn" disabled={busy} onClick={book}>{t('Book')}</button>
+                        <div>
+                            <label className="label">{t('Days of the week')}</label>
+                            <div className="grid grid-cols-7 gap-1">
+                                {WEEKDAYS.map((label, i) => {
+                                    const value = i + 1;
+                                    const on = bookDays.includes(value);
+                                    return <button key={label} type="button" aria-pressed={on}
+                                        onClick={() => setBookDays(prev => on ? prev.filter(x => x !== value) : [...prev, value])}
+                                        className={`rounded-lg py-2 text-sm font-semibold border ${on ? 'bg-teal-400 text-slate-950 border-teal-300' : 'bg-slate-800 text-slate-400 border-slate-700'}`}>{label}</button>;
+                                })}
+                            </div>
                         </div>
+                        <div className="grid gap-2 grid-cols-2 md:grid-cols-[120px_1fr_170px]">
+                            <div><label className="label">{t('Time')}</label><input type="time" value={bookTime} onChange={e => setBookTime(e.target.value)} /></div>
+                            <div><label className="label">{t('For how long')}</label>
+                                <select value={bookWeeks} onChange={e => setBookWeeks(Number(e.target.value))}>
+                                    {[1, 2, 3, 4, 6, 8, 10, 12, 16, 26].map(n => <option key={n} value={n}>{n === 1 ? t('1 week') : t('{count} weeks', { count: n })}</option>)}
+                                </select>
+                            </div>
+                            <div className="col-span-2 md:col-span-1"><label className="label">{t('Title (optional)')}</label><input placeholder={t('e.g. Personal training')} maxLength={120} value={bookTitle} onChange={e => setBookTitle(e.target.value)} /></div>
+                        </div>
+                        <p className="text-xs text-slate-400">{bookDates.length
+                            ? t('{count} sessions from {from} to {to}.', { count: bookDates.length, from: fromKey(bookDates[0]).toLocaleDateString(locale, { day: 'numeric', month: 'short' }), to: fromKey(bookDates[bookDates.length - 1]).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })
+                            : t('Choose at least one day of the week.')}</p>
+                        <button className="btn w-full sm:w-auto" disabled={busy || !bookDates.length} onClick={book}>📅 {t('Book {count} sessions', { count: bookDates.length })}</button>
                     </div>
                 )}
 
