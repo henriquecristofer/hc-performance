@@ -20,6 +20,7 @@ import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
 import CoachTeam from './CoachTeam';
 import { MyPackageCard } from './CancelSession';
+import SkinfoldAssessments from './SkinfoldAssessments';
 import ClientLevel from './ClientLevel';
 import TemplatePicker from './TemplatePicker';
 import Nutrition, { NutritionPrompt } from './Nutrition';
@@ -63,6 +64,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [startTarget, setStartTarget] = useState<{ programId: string; dayId: string } | null>(null);
     // Section shown inside one client's page (My Clients → client).
     const [hubTab, setHubTab] = useState<HubTab>('Session');
+    const [bodyMode, setBodyMode] = useState<'inbody' | 'skinfold'>('inbody');
 
     async function load() {
         try {
@@ -363,12 +365,16 @@ export default function Dashboard({ expected }: { expected: Role }) {
         <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />
     </div>;
 
-    const inbodyView = <BodyAssessments
-        key={isTrainer ? clientId : profile.id}
-        clientId={isTrainer ? clientId : profile.id}
-        canEdit={isTrainer}
-        clientName={clientName}
-    />;
+    const inbodyView = <div className="space-y-4">
+        <div className="inline-flex gap-1 rounded-xl border border-slate-700 bg-slate-900 p-1">
+            {([['inbody', '📊 InBody'], ['skinfold', `📏 ${t('Skinfolds & measurements')}`]] as const).map(([k, label]) =>
+                <button key={k} onClick={() => setBodyMode(k)} aria-pressed={bodyMode === k}
+                    className={`rounded-lg px-3 py-1.5 text-sm ${bodyMode === k ? 'bg-teal-400/20 text-teal-200 font-semibold' : 'text-slate-300 hover:bg-slate-800'}`}>{label}</button>)}
+        </div>
+        {bodyMode === 'inbody'
+            ? <BodyAssessments key={isTrainer ? clientId : profile.id} clientId={isTrainer ? clientId : profile.id} canEdit={isTrainer} clientName={clientName} />
+            : <SkinfoldAssessments key={`sf:${isTrainer ? clientId : profile.id}`} clientId={isTrainer ? clientId : profile.id} canEdit={isTrainer} />}
+    </div>;
 
     const hubView = <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
