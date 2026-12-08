@@ -30,6 +30,7 @@ import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
 import CoachWhatsApp from './CoachWhatsApp';
 import ThemeSwitcher from './ThemeSwitcher';
+import BrandTheme from './BrandTheme';
 import ProgramImport from './ProgramImport';
 import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
@@ -313,6 +314,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             <PushToggle />
             <LanguageSwitcher className="px-3" />
             <ThemeSwitcher className="px-3" />
+            <BrandTheme />
             <InstagramLink className="px-3" coach />
             {!isTrainer && <CoachWhatsApp variant="link" className="px-3" />}
             <button type="button" onClick={() => void editMyName()} title={t('Change my name')}

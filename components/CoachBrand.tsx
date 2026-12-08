@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { DEFAULT_LOGO, logoUrl } from '@/lib/useBrand';
+import { applyBrandColor, colorFromImage, HC_GOLD, isHexColor } from '@/lib/brandColor';
 
 type Form = {
     instagram: string; slug: string; headline: string; bio: string; services: string; whatsapp: string;
-    published: boolean; logo_path: string | null;
+    published: boolean; logo_path: string | null; brand_color: string | null;
 };
-const EMPTY: Form = { instagram: '', slug: '', headline: '', bio: '', services: '', whatsapp: '', published: false, logo_path: null };
+const EMPTY: Form = { instagram: '', slug: '', headline: '', bio: '', services: '', whatsapp: '', published: false, logo_path: null, brand_color: null };
 
 /** The coach's logo and Instagram (used on PDFs and in the app for their clients) and their public page. */
 export default function CoachBrand({ coachId }: { coachId: string }) {
@@ -22,13 +23,13 @@ export default function CoachBrand({ coachId }: { coachId: string }) {
 
     useEffect(() => {
         let active = true;
-        void supabase().from('coach_brand').select('instagram,slug,headline,bio,services,whatsapp,published,logo_path')
+        void supabase().from('coach_brand').select('instagram,slug,headline,bio,services,whatsapp,published,logo_path,brand_color')
             .eq('trainer_id', coachId).maybeSingle().then(({ data, error }) => {
                 if (!active) return;
                 if (error) setMessage(error.message);
                 if (data) setForm({
                     instagram: data.instagram || '', slug: data.slug || '', headline: data.headline || '', bio: data.bio || '',
-                    services: data.services || '', whatsapp: data.whatsapp || '', published: !!data.published, logo_path: data.logo_path
+                    services: data.services || '', whatsapp: data.whatsapp || '', published: !!data.published, logo_path: data.logo_path, brand_color: data.brand_color || null
                 });
                 setLoaded(true);
             });
@@ -50,7 +51,7 @@ export default function CoachBrand({ coachId }: { coachId: string }) {
         const { error } = await supabase().from('coach_brand').upsert({
             trainer_id: coachId, instagram: instagram || null, slug: slug || null,
             headline: next.headline.trim() || null, bio: next.bio.trim() || null, services: next.services.trim() || null,
-            whatsapp: whatsapp || null, published: next.published, logo_path: next.logo_path, updated_at: new Date().toISOString()
+            whatsapp: whatsapp || null, published: next.published, logo_path: next.logo_path, brand_color: isHexColor(next.brand_color) ? next.brand_color.toLowerCase() : null, updated_at: new Date().toISOString()
         });
         setBusy(false);
         if (error) {
@@ -58,6 +59,7 @@ export default function CoachBrand({ coachId }: { coachId: string }) {
             return;
         }
         setForm({ ...next, instagram, slug, whatsapp });
+        applyBrandColor(next.brand_color);
         setMessage(t('Saved successfully'));
     }
 
@@ -71,7 +73,10 @@ export default function CoachBrand({ coachId }: { coachId: string }) {
         const up = await db.storage.from('brand-logos').upload(path, file, { contentType: file.type });
         if (up.error) { setBusy(false); setMessage(up.error.message); return; }
         const old = form.logo_path;
-        await save({ ...form, logo_path: path });
+        // New logo: suggest its main colour when the coach has not chosen one yet.
+        const suggested = form.brand_color ? null : await colorFromImage(logoUrl(path));
+        await save({ ...form, logo_path: path, brand_color: suggested || form.brand_color });
+        if (suggested) setMessage(t('Saved. The app colour now follows your logo. You can change it below.'));
         if (old) await db.storage.from('brand-logos').remove([old]);
     }
 
@@ -103,6 +108,22 @@ export default function CoachBrand({ coachId }: { coachId: string }) {
                     </label>
                     {form.logo_path && <button className="btn2 block text-sm" disabled={busy} onClick={() => void removeLogo()}>{t('Use the HC Performance logo')}</button>}
                     <p className="text-xs text-slate-400">{t('PNG with transparent background works best. Max 2 MB.')}</p>
+                </div>
+            </div>
+            <div className="space-y-2">
+                <label className={field}>{t('App colour')}</label>
+                <p className="text-xs text-slate-400">{t('Buttons and highlights in the app, for you and your clients.')}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                    <input type="color" className="!h-11 !w-16 !p-1" value={form.brand_color || HC_GOLD} disabled={busy}
+                        onChange={e => { setForm(f => ({ ...f, brand_color: e.target.value })); applyBrandColor(e.target.value); }} />
+                    <button className="btn text-sm" disabled={busy} onClick={() => void save()}>{t('Save colour')}</button>
+                    {form.logo_path && <button className="btn2 text-sm" disabled={busy} onClick={() => void (async () => {
+                        const c = await colorFromImage(logoUrl(form.logo_path));
+                        if (!c) { setMessage(t('Could not find a clear colour in the logo. Choose one by hand.')); return; }
+                        setForm(f => ({ ...f, brand_color: c })); applyBrandColor(c);
+                        setMessage(t('Colour taken from your logo. Tap "Save colour" to keep it.'));
+                    })()}>{t('Take from my logo')}</button>}
+                    {form.brand_color && <button className="btn2 text-sm" disabled={busy} onClick={() => void save({ ...form, brand_color: null })}>{t('HC gold')}</button>}
                 </div>
             </div>
             <div>

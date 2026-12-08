@@ -1113,6 +1113,14 @@ const ar: Record<string, string> = {
     "Invite client": "دعوة متدرب",
     "No active clients found.": "لا يوجد متدربون نشطون.",
     "No clients yet. Tap \"Invite client\" to add your first client.": "لا يوجد متدربون بعد. اضغط \"دعوة متدرب\" لإضافة أول متدرب.",
-    "Show inactive clients ({count})": "إظهار المتدربين غير النشطين ({count})"
+    "Show inactive clients ({count})": "إظهار المتدربين غير النشطين ({count})",
+    "App colour": "لون التطبيق",
+    "Buttons and highlights in the app, for you and your clients.": "الأزرار والعناصر المميزة في التطبيق، لك ولمتدربيك.",
+    "Colour taken from your logo. Tap \"Save colour\" to keep it.": "تم أخذ اللون من شعارك. اضغط \"حفظ اللون\" للاحتفاظ به.",
+    "Could not find a clear colour in the logo. Choose one by hand.": "لم أجد لونا واضحا في الشعار. اختر لونا يدويا.",
+    "HC gold": "ذهبي HC",
+    "Save colour": "حفظ اللون",
+    "Saved. The app colour now follows your logo. You can change it below.": "تم الحفظ. لون التطبيق الآن يتبع شعارك. يمكنك تغييره أدناه.",
+    "Take from my logo": "خذ اللون من شعاري"
 };
 export default ar;

@@ -1113,6 +1113,14 @@ const pt: Record<string, string> = {
     "Invite client": "Convidar aluno",
     "No active clients found.": "Nenhum aluno ativo encontrado.",
     "No clients yet. Tap \"Invite client\" to add your first client.": "Ainda não há alunos. Toque em \"Convidar aluno\" para adicionar o primeiro.",
-    "Show inactive clients ({count})": "Mostrar alunos inativos ({count})"
+    "Show inactive clients ({count})": "Mostrar alunos inativos ({count})",
+    "App colour": "Cor do app",
+    "Buttons and highlights in the app, for you and your clients.": "Botões e destaques do app, para você e seus alunos.",
+    "Colour taken from your logo. Tap \"Save colour\" to keep it.": "Cor tirada da sua logo. Toque em \"Salvar cor\" para manter.",
+    "Could not find a clear colour in the logo. Choose one by hand.": "Não encontrei uma cor clara na logo. Escolha uma manualmente.",
+    "HC gold": "Dourado HC",
+    "Save colour": "Salvar cor",
+    "Saved. The app colour now follows your logo. You can change it below.": "Salvo. A cor do app agora segue a sua logo. Você pode mudar abaixo.",
+    "Take from my logo": "Usar cor da logo"
 };
 export default pt;
