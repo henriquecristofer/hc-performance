@@ -1777,7 +1777,7 @@ onClick={() => void saveWorkout()}
         <p className="text-xs font-semibold uppercase tracking-wider text-teal-400">
             {t("HC Performance · Session Report")}
         </p>
-        <InstagramLink />
+        <InstagramLink coach />
     </div>
 
     <div className="grid grid-cols-2 gap-3">

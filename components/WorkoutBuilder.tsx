@@ -23,6 +23,7 @@ export default function WorkoutBuilder({ programs, exercises, trainer, clientId 
         {!visible.length && <p className="muted">{t('No programs available for this client.')}</p>}
         {!!programId && <div className="flex flex-wrap gap-2">
             <a className="btn2 inline-block text-sm" href={`/print?program=${programId}`} target="_blank" rel="noopener noreferrer">{t('Export PDF')}</a>
+            <a className="btn2 inline-block text-sm" href={`/print?program=${programId}&loads=1`} target="_blank" rel="noopener noreferrer">{t('PDF with loads')}</a>
             {trainer && <button className="btn2 text-sm" disabled={busy} onClick={() => {
                 const current = visible.find(p => p.id === programId);
                 const name = window.prompt(t('Template name'), current?.name || t('My template'));

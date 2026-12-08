@@ -2,17 +2,19 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { INSTAGRAM_HANDLE } from '@/lib/brand';
+import { useBrand } from '@/lib/useBrand';
 import { useT } from '@/lib/i18n';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null };
 type Day = { id: string; title: string; position: number; rows: Row[] };
+type Load = { last: string; date: string; best: number };
 type Doc = {
     kind: 'Program' | 'Template';
     name: string;
     subtitle: { text: string; vars?: Record<string, number> }[];
     description: string | null;
     clientName: string | null;
+    clientId: string | null;
     days: Day[];
 };
 
@@ -27,7 +29,9 @@ export default function PrintPage() {
     const { t, locale } = useT();
     const [doc, setDoc] = useState<Doc | null>(null);
     const [names, setNames] = useState<Record<string, string>>({});
+    const [loads, setLoads] = useState<Record<string, Load> | null>(null);
     const [error, setError] = useState('');
+    const brand = useBrand(doc?.clientId, !!doc);
 
     useEffect(() => {
         async function load() {
@@ -59,6 +63,7 @@ export default function PrintPage() {
                         ],
                         description: t.description,
                         clientName: null,
+                        clientId: null,
                         days: sortDays((t.template_days || []).map(d => ({ id: d.id, title: d.title, position: d.position, rows: d.template_exercises || [] })))
                     };
                 } else if (programId) {
@@ -78,6 +83,7 @@ export default function PrintPage() {
                         subtitle: [{ text: '{count} training days', vars: { count: days.length } }],
                         description: null,
                         clientName: person?.full_name || null,
+                        clientId: p.client_id,
                         days
                     };
                 } else {
@@ -91,6 +97,28 @@ export default function PrintPage() {
                     const map: Record<string, string> = {};
                     for (const e of ex || []) map[e.id] = e.name;
                     setNames(map);
+                }
+                if (params.get('loads') === '1' && result.clientId && ids.length) {
+                    const { data: sess } = await db.from('workout_sessions')
+                        .select('completed_at,set_logs(exercise_id,weight_kg,reps)')
+                        .eq('client_id', result.clientId).not('completed_at', 'is', null)
+                        .order('completed_at', { ascending: false }).limit(500);
+                    const map: Record<string, Load> = {};
+                    const wanted = new Set(ids);
+                    for (const s of (sess || []) as { completed_at: string; set_logs: { exercise_id: string; weight_kg: number; reps: number }[] }[]) {
+                        const byEx: Record<string, { weight_kg: number; reps: number }> = {};
+                        for (const l of s.set_logs || []) {
+                            if (!wanted.has(l.exercise_id)) continue;
+                            const cur = byEx[l.exercise_id];
+                            if (!cur || Number(l.weight_kg) > Number(cur.weight_kg) || (Number(l.weight_kg) === Number(cur.weight_kg) && l.reps > cur.reps)) byEx[l.exercise_id] = l;
+                        }
+                        for (const [ex, top] of Object.entries(byEx)) {
+                            const w = Number(top.weight_kg);
+                            if (!map[ex]) map[ex] = { last: `${w} kg × ${top.reps}`, date: s.completed_at, best: w };
+                            else map[ex].best = Math.max(map[ex].best, w);
+                        }
+                    }
+                    setLoads(map);
                 }
                 setDoc(result);
             } catch (e) {
@@ -108,6 +136,8 @@ export default function PrintPage() {
     if (!doc) return <main className="p-8">{t('Loading...')}</main>;
 
     const today = new Date().toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
+    const shortDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: '2-digit', month: 'short' });
+    const cols = loads ? 8 : 6;
 
     return (
         <div className="print-page">
@@ -119,7 +149,7 @@ export default function PrintPage() {
             <article className="print-sheet">
                 <header className="print-header">
                     <div>
-                        <img className="print-logo" src="/brand/wordmark.png" alt="HC Performance" />
+                        <img className="print-logo" src={brand.logoUrl} alt="HC Performance" />
                         <h1>{doc.name}</h1>
                         <p className="print-meta">{doc.subtitle.map(s => t(s.text, s.vars)).join(' · ')}</p>
                     </div>
@@ -138,10 +168,12 @@ export default function PrintPage() {
                             <thead>
                                 <tr>
                                     <th style={{ width: '5%' }}>#</th>
-                                    <th style={{ width: '35%' }}>{t('Exercise')}</th>
+                                    <th style={{ width: loads ? '27%' : '35%' }}>{t('Exercise')}</th>
                                     <th style={{ width: '9%' }}>{t('Sets')}</th>
                                     <th style={{ width: '14%' }}>{t('Reps / time')}</th>
                                     <th style={{ width: '10%' }}>{t('Rest')}</th>
+                                    {loads && <th style={{ width: '15%' }}>{t('Last load')}</th>}
+                                    {loads && <th style={{ width: '8%' }}>{t('Best')}</th>}
                                     <th>{t('Notes')}</th>
                                 </tr>
                             </thead>
@@ -153,17 +185,19 @@ export default function PrintPage() {
                                         <td>{r.sets}</td>
                                         <td dir="ltr">{r.reps}</td>
                                         <td>{r.rest_seconds ? `${r.rest_seconds}s` : '—'}</td>
+                                        {loads && <td dir="ltr">{loads[r.exercise_id] ? <>{loads[r.exercise_id].last}<br /><small>{shortDate(loads[r.exercise_id].date)}</small></> : '—'}</td>}
+                                        {loads && <td dir="ltr">{loads[r.exercise_id] ? `${loads[r.exercise_id].best} kg` : '—'}</td>}
                                         <td>{r.instructions || ''}</td>
                                     </tr>
                                 ))}
-                                {!day.rows.length && <tr><td colSpan={6}>{t('No exercises added to this day yet.')}</td></tr>}
+                                {!day.rows.length && <tr><td colSpan={cols}>{t('No exercises added to this day yet.')}</td></tr>}
                             </tbody>
                         </table>
                     </section>
                 ))}
 
                 <footer className="print-footer">
-                    <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
+                    {brand.instagram && <p className="print-instagram">Instagram: <strong>@{brand.instagram}</strong></p>}
                     HC Performance · {t('Train with good technique and stop if you feel pain.')}
                 </footer>
             </article>

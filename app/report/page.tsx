@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { authHeaders } from '@/lib/apiAuth';
-import { INSTAGRAM_HANDLE } from '@/lib/brand';
+import { useBrand } from '@/lib/useBrand';
 
 type SetLog = { exercise_id: string; weight_kg: number; reps: number };
 type Session = { id: string; completed_at: string; name: string | null; set_logs: SetLog[] };
@@ -80,6 +80,7 @@ export default function ReportPage() {
     const [names, setNames] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const brand = useBrand(clientId, !!clientId);
     const [message, setMessage] = useState('');
     const [aiBusy, setAiBusy] = useState(false);
 
@@ -258,7 +259,7 @@ export default function ReportPage() {
             <article className="print-sheet report-sheet">
                 <header className="print-header">
                     <div>
-                        <img className="print-logo" src="/brand/wordmark.png" alt="HC Performance" />
+                        <img className="print-logo" src={brand.logoUrl} alt="HC Performance" />
                         <h1>{t('Monthly report')} · <span className="capitalize">{monthLabel}</span></h1>
                         <p className="print-meta">{clientName}</p>
                     </div>
@@ -351,7 +352,7 @@ export default function ReportPage() {
                 </>}
 
                 <footer className="print-footer">
-                    <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
+                    {brand.instagram && <p className="print-instagram">Instagram: <strong>@{brand.instagram}</strong></p>}
                     HC Performance · Private personal training · Strength &amp; performance
                 </footer>
             </article>

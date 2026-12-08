@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
-import { INSTAGRAM_HANDLE } from '@/lib/brand';
+import { useBrand } from '@/lib/useBrand';
 import { FIELD_LIST, type MetricKey } from '@/lib/inbody';
 
 type Test = { id: string; measured_on: string; notes: string | null } & Partial<Record<MetricKey, number | null>>;
@@ -46,6 +46,7 @@ export default function InbodyReportPage() {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const brand = useBrand(clientId, !!clientId);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -156,7 +157,7 @@ export default function InbodyReportPage() {
             <article className="print-sheet report-sheet">
                 <header className="print-header">
                     <div>
-                        <img className="print-logo" src="/brand/wordmark.png" alt="HC Performance" />
+                        <img className="print-logo" src={brand.logoUrl} alt="HC Performance" />
                         <h1>{t('InBody report')}</h1>
                         <p className="print-meta">{clientName}</p>
                     </div>
@@ -209,7 +210,7 @@ export default function InbodyReportPage() {
                 </>}
 
                 <footer className="print-footer">
-                    <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
+                    {brand.instagram && <p className="print-instagram">Instagram: <strong>@{brand.instagram}</strong></p>}
                     HC Performance · Private personal training · Strength &amp; performance
                 </footer>
             </article>

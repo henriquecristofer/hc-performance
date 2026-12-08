@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
-import { INSTAGRAM_HANDLE } from '@/lib/brand';
+import { useBrand } from '@/lib/useBrand';
 import { WelcomeBody } from '@/components/WelcomeGuide';
 import type { WelcomeSection } from '@/lib/welcomeTemplate';
 
@@ -16,6 +16,8 @@ export default function WelcomePage() {
     const { t } = useT();
     const [guide, setGuide] = useState<Guide | null | undefined>(undefined);
     const [error, setError] = useState('');
+    const [clientId, setClientId] = useState('');
+    const brand = useBrand(clientId, !!clientId);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -24,6 +26,7 @@ export default function WelcomePage() {
             const { data: { user } } = await db.auth.getUser();
             if (!user) { setError(t('Sign in again.')); return; }
             const id = params.get('client') || user.id;
+            setClientId(id);
             const { data, error: e } = await db.from('welcome_guides').select('title,subtitle,sections').eq('client_id', id).maybeSingle();
             if (e) { setError(e.message); return; }
             setGuide((data as Guide | null) || null);
@@ -43,7 +46,7 @@ export default function WelcomePage() {
             <article className="print-sheet wg-sheet">
                 {guide === undefined ? <p>{t('Loading...')}</p> : !guide ? <p className="wg-empty">{t('Your welcome guide is not ready yet.')}</p> : <>
                     <header className="wg-header">
-                        <img className="wg-logo" src="/brand/wordmark.png" alt="HC Performance" />
+                        <img className="wg-logo" src={brand.logoUrl} alt="HC Performance" />
                         <h1>{guide.title}</h1>
                         {guide.subtitle && <p>{guide.subtitle}</p>}
                     </header>
@@ -54,7 +57,7 @@ export default function WelcomePage() {
                         </section>)}
                     </div>
                     <footer className="print-footer">
-                        <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
+                        {brand.instagram && <p className="print-instagram">Instagram: <strong>@{brand.instagram}</strong></p>}
                         HC Performance · Private personal training · Strength &amp; performance
                     </footer>
                 </>}

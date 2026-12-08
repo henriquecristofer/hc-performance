@@ -31,6 +31,7 @@ import ProgramImport from './ProgramImport';
 import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
 import ClientInfo from './ClientInfo';
+import CoachBrand from './CoachBrand';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
 const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes', 'Welcome', 'Info'] as const;
@@ -202,7 +203,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 { id: 'Clients', label: 'Manage clients', icon: 'clients' },
                 { id: 'Workout Library', label: 'Workout Library', icon: 'library' },
                 { id: 'Exercise Library', label: 'Exercise Library', icon: 'exercises' },
-                { id: 'Insights', label: 'Client insights', icon: 'analytics' }
+                { id: 'Insights', label: 'Client insights', icon: 'analytics' },
+                { id: 'My brand', label: 'My brand', icon: 'brand' }
             ] }
         ]
         : [
@@ -271,7 +273,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         <div className="mt-auto border-t border-slate-800 pt-4 space-y-2">
             <PushToggle />
             <LanguageSwitcher className="px-3" />
-            <InstagramLink className="px-3" />
+            <InstagramLink className="px-3" coach />
             <button type="button" onClick={() => void editMyName()} title={t('Change my name')}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm text-slate-300 hover:bg-slate-800">
                 <span className="min-w-0 truncate">{profile.full_name || t('Add your name')}</span><span className="text-xs text-slate-500">✏️</span>
@@ -489,11 +491,12 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         {hasCoach && <WelcomeCard clientId={profile.id} />}
                         {hasCoach && <MyPackageCard clientId={profile.id} />}
                         {hasCoach && <PushToggle variant="card" />}
-                        <div className="text-center"><InstagramLink /></div>
+                        <div className="text-center"><InstagramLink coach /></div>
                     </div>)}
 
                 {isTrainer && tab === 'Exercise Library' && <ExerciseLibrary />}
 
+                {isTrainer && tab === 'My brand' && <CoachBrand coachId={profile.id} />}
                 {isTrainer && tab === 'Insights' && <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />}
 
                 {isTrainer && tab === 'My Clients' && <ClientRoster students={students} onOpen={id => openClient(id)} onManage={() => go('Clients')} />}

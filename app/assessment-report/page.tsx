@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
-import { INSTAGRAM_HANDLE } from '@/lib/brand';
+import { useBrand } from '@/lib/useBrand';
 import { SKINFOLDS, CIRCUMFERENCES, SKINFOLD_COLUMNS, computeSkinfolds, type SkinfoldAssessment } from '@/lib/skinfolds';
 
 const GOLD = '#bf9140';
@@ -21,6 +21,7 @@ export default function AssessmentReportPage() {
     const [message, setMessage] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const brand = useBrand(clientId, !!clientId);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -130,7 +131,7 @@ export default function AssessmentReportPage() {
             <article className="print-sheet report-sheet">
                 <header className="print-header">
                     <div>
-                        <img className="print-logo" src="/brand/wordmark.png" alt="HC Performance" />
+                        <img className="print-logo" src={brand.logoUrl} alt="HC Performance" />
                         <h1>{t('BODY COMPOSITION')}</h1>
                         <p className="print-meta">{clientName}</p>
                     </div>
@@ -168,7 +169,7 @@ export default function AssessmentReportPage() {
                 </>}
 
                 <footer className="print-footer">
-                    <p className="print-instagram">Instagram: <strong>@{INSTAGRAM_HANDLE}</strong></p>
+                    {brand.instagram && <p className="print-instagram">Instagram: <strong>@{brand.instagram}</strong></p>}
                     HC Performance · Private personal training · Strength &amp; performance
                 </footer>
             </article>
