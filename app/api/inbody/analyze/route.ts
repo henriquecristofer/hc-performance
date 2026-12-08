@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { requireCoachOf, errorResponse, HttpError } from '@/lib/server/coachAuth';
+import { requireCoachOf, requireAdmin, errorResponse, HttpError } from '@/lib/server/coachAuth';
 import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA, outputLanguage } from '@/lib/server/claude';
 import { INBODY_FIELDS, METRIC_KEYS, type InbodyInsight } from '@/lib/inbody';
 
@@ -36,6 +36,7 @@ export async function POST(request: Request) {
     try {
         const body = await request.json().catch(() => null) as { clientId?: unknown; lang?: unknown } | null;
         const { db, userId, clientId } = await requireCoachOf(request, body?.clientId);
+        await requireAdmin(db);
 
         const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
         const { count } = await db.from('body_assessment_insights').select('id', { count: 'exact', head: true })

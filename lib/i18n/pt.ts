@@ -869,6 +869,16 @@ const pt: Record<string, string> = {
     "Your coach account was approved. Close and open the app again to enter the coach area.": "Sua conta de coach foi aprovada. Feche e abra o app de novo para entrar na área do coach.",
     "Your coach account will be active after approval by HC Performance.": "Sua conta de coach fica ativa depois da aprovação da HC Performance.",
     "{count} active clients": "{count} alunos ativos",
-    "{name} is now a coach. Ask them to close and open the app again.": "{name} agora é coach. Peça para fechar e abrir o app de novo."
+    "{name} is now a coach. Ask them to close and open the app again.": "{name} agora é coach. Peça para fechar e abrir o app de novo.",
+    "Bioimpedance readings can vary with hydration, food and time of day. Compare tests done under similar conditions.": "As medidas de bioimpedância variam com hidratação, alimentação e horário. Compare testes feitos em condições parecidas.",
+    "Body composition": "Composição corporal",
+    "Compared with": "Comparado com",
+    "Evolution": "Evolução",
+    "InBody report": "Relatório InBody",
+    "No InBody assessment yet.": "Ainda não há avaliação InBody.",
+    "No comparison": "Sem comparação",
+    "Other values": "Outros valores",
+    "Type the values from the InBody sheet. Leave blank anything the machine did not measure.": "Digite os valores da folha do InBody. Deixe em branco o que a máquina não mediu.",
+    "e.g. Great progress! You gained 0.8 kg of muscle and lost 1.2 kg of fat...": "ex.: Ótima evolução! Você ganhou 0,8 kg de músculo e perdeu 1,2 kg de gordura..."
 };
 export default pt;

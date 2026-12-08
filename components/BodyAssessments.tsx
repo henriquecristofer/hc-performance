@@ -108,6 +108,12 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
     const [baselineId, setBaselineId] = useState('');
     const [reading, setReading] = useState(false);
     const [readNotes, setReadNotes] = useState<string[]>([]);
+    // AI reading and AI analysis: HC Performance (administrator) only. Other coaches type the values.
+    const [aiAllowed, setAiAllowed] = useState(false);
+    useEffect(() => {
+        if (!canEdit) return;
+        void supabase().rpc('is_admin').then(({ data }) => setAiAllowed(data === true));
+    }, [canEdit]);
 
     async function load() {
         setLoading(true);
@@ -254,7 +260,7 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             <h2 className="text-xl font-bold">{form.id ? t('Edit assessment') : `${t('New InBody assessment')}${clientName ? ` · ${clientName}` : ''}`}</h2>
             <button className="text-sm text-slate-400 underline" onClick={() => setForm(null)}>{t('Cancel')}</button>
         </div>
-        {canEdit && <div className="rounded-xl border border-teal-500/30 bg-teal-400/5 p-4 space-y-2">
+        {canEdit && aiAllowed && <div className="rounded-xl border border-teal-500/30 bg-teal-400/5 p-4 space-y-2">
             <label className={`btn inline-flex cursor-pointer items-center gap-2 ${reading ? 'pointer-events-none opacity-60' : ''}`}>
                 {reading ? t('Reading the sheet...') : `📷 ${t('Read sheet from photo (AI)')}`}
                 <input type="file" accept="image/*,application/pdf" className="sr-only" disabled={reading}
@@ -263,7 +269,7 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             <p className="text-xs text-slate-400">{t('Take a straight, well-lit photo of the whole sheet. The AI fills in the values below; always check them before saving.')}</p>
             {readNotes.length > 0 && <ul className="list-disc ps-5 text-sm text-amber-200 space-y-0.5">{readNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
         </div>}
-        <p className="muted text-sm">{t('Or type the values from the InBody sheet. Leave blank anything the machine did not measure.')}</p>
+        <p className="muted text-sm">{aiAllowed ? t('Or type the values from the InBody sheet. Leave blank anything the machine did not measure.') : t('Type the values from the InBody sheet. Leave blank anything the machine did not measure.')}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div><label className="label">{t('Test date')}</label><input type="date" value={form.measured_on} max={dateKey(new Date())} onChange={e => setForm(old => old && { ...old, measured_on: e.target.value })} /></div>
             <div><label className="label">{t('Sex')}</label>
@@ -297,10 +303,13 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
         {error && <div role="alert" className="card text-amber-200">{error}</div>}
         {message && <p role="status" className="text-sm text-emerald-300">{message}</p>}
 
-        {canEdit && !form && <button className="btn" onClick={() => openForm()}>+ {t('Add InBody assessment')}</button>}
+        {!form && (canEdit || rows.length > 0) && <div className="flex flex-wrap gap-2">
+            {canEdit && <button className="btn" onClick={() => openForm()}>+ {t('Add InBody assessment')}</button>}
+            {rows.length > 0 && <a className="btn2 inline-flex items-center gap-2" href={`/inbody-report${canEdit ? `?client=${clientId}` : ''}`} target="_blank" rel="noopener">📄 {t('InBody report')}</a>}
+        </div>}
         {editor}
 
-        {canEdit && latest && !form && <InbodyInsights clientId={clientId} latestAssessmentId={latest.id} />}
+        {canEdit && aiAllowed && latest && !form && <InbodyInsights clientId={clientId} latestAssessmentId={latest.id} />}
 
         {!rows.length && !form && <section className="card">
             <h2 className="text-xl font-bold">{t('No assessments yet')}</h2>

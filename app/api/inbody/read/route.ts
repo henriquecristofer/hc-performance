@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { requireCoachOf, errorResponse, HttpError } from '@/lib/server/coachAuth';
+import { requireCoachOf, requireAdmin, errorResponse, HttpError } from '@/lib/server/coachAuth';
 import { claudeClient, claudeError, CLAUDE_MODEL, FALLBACK_BETA, outputLanguage } from '@/lib/server/claude';
 import { INBODY_FIELDS, METRIC_KEYS, cleanValue, type InbodyReading, type MetricKey } from '@/lib/inbody';
 
@@ -37,7 +37,8 @@ ${fieldGuide}`;
 export async function POST(request: Request) {
     try {
         const body = await request.json().catch(() => null) as { clientId?: unknown; mediaType?: unknown; data?: unknown; lang?: unknown } | null;
-        await requireCoachOf(request, body?.clientId);
+        const { db } = await requireCoachOf(request, body?.clientId);
+        await requireAdmin(db);
 
         const mediaType = String(body?.mediaType || '');
         const data = typeof body?.data === 'string' ? body.data : '';

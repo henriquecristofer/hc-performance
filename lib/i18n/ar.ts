@@ -869,6 +869,16 @@ const ar: Record<string, string> = {
     "Your coach account was approved. Close and open the app again to enter the coach area.": "تمت الموافقة على حساب المدرب. أغلق التطبيق وافتحه مجددًا لدخول منطقة المدرب.",
     "Your coach account will be active after approval by HC Performance.": "سيصبح حساب المدرب نشطًا بعد موافقة HC Performance.",
     "{count} active clients": "{count} عملاء نشطون",
-    "{name} is now a coach. Ask them to close and open the app again.": "{name} أصبح مدربًا الآن. اطلب منه إغلاق التطبيق وفتحه مجددًا."
+    "{name} is now a coach. Ask them to close and open the app again.": "{name} أصبح مدربًا الآن. اطلب منه إغلاق التطبيق وفتحه مجددًا.",
+    "Bioimpedance readings can vary with hydration, food and time of day. Compare tests done under similar conditions.": "قد تختلف قراءات المعاوقة الحيوية حسب الترطيب والطعام ووقت اليوم. قارن الاختبارات التي أُجريت في ظروف متشابهة.",
+    "Body composition": "تكوين الجسم",
+    "Compared with": "مقارنة مع",
+    "Evolution": "التطور",
+    "InBody report": "تقرير InBody",
+    "No InBody assessment yet.": "لا يوجد تقييم InBody بعد.",
+    "No comparison": "بدون مقارنة",
+    "Other values": "قيم أخرى",
+    "Type the values from the InBody sheet. Leave blank anything the machine did not measure.": "اكتب القيم من ورقة InBody. اترك فارغًا ما لم يقسه الجهاز.",
+    "e.g. Great progress! You gained 0.8 kg of muscle and lost 1.2 kg of fat...": "مثال: تقدم رائع! اكتسبت 0.8 كغ عضلات وخسرت 1.2 كغ دهون..."
 };
 export default ar;

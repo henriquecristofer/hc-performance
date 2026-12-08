@@ -35,6 +35,12 @@ export async function requireCoachOf(request: Request, clientId: unknown): Promi
     return { db, userId: user.id, clientId };
 }
 
+/** AI InBody features are for the administrator (HC Performance) only. */
+export async function requireAdmin(db: SupabaseClient) {
+    const { data, error } = await db.rpc('is_admin');
+    if (error || data !== true) throw new HttpError(403, 'This AI feature is only available for HC Performance.');
+}
+
 export function errorResponse(e: unknown) {
     if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
     console.error(e);
