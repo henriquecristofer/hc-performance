@@ -928,6 +928,16 @@ const pt: Record<string, string> = {
     "{used} of {total} cancellations used": "{used} de {total} cancelamentos usados",
     "Add your name": "Adicione seu nome",
     "Change my name": "Mudar meu nome",
-    "Your name (shown to your clients and in the app):": "Seu nome (aparece para seus alunos e no app):"
+    "Your name (shown to your clients and in the app):": "Seu nome (aparece para seus alunos e no app):",
+    "Access paused": "Acesso pausado",
+    "App access active": "Acesso ao app liberado",
+    "App access blocked": "Acesso ao app bloqueado",
+    "Block access": "Bloquear acesso",
+    "Block {name}? The client will not be able to use the app until you unblock. Their data is kept.": "Bloquear {name}? O aluno não poderá usar o app até você desbloquear. Os dados dele continuam salvos.",
+    "Blocked since {date}. The client sees a message to contact you.": "Bloqueado desde {date}. O aluno vê uma mensagem para falar com você.",
+    "Unblock access": "Desbloquear acesso",
+    "Use this if the monthly fee is not paid. You keep all the client data.": "Use se a mensalidade não for paga. Você continua com todos os dados do aluno.",
+    "Your access to the app is paused. Please contact {name} to reactivate it.": "Seu acesso ao app está pausado. Fale com {name} para reativar.",
+    "your coach": "seu coach"
 };
 export default pt;

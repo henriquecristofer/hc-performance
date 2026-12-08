@@ -13,6 +13,8 @@ type Info = {
     birth_date: string | null;
     emergency_contact: string | null;
     health_notes: string | null;
+    access_blocked: boolean | null;
+    blocked_at: string | null;
 };
 
 function ageFrom(birth: string | null) {
@@ -60,6 +62,15 @@ export default function ClientInfo({ clientId, onSaved }: { clientId: string; on
         });
         setError('');
         setEditing(true);
+    }
+
+    async function setAccess(block: boolean) {
+        if (block && !window.confirm(t('Block {name}? The client will not be able to use the app until you unblock. Their data is kept.', { name: info?.full_name || t('this client') }))) return;
+        setBusy(true); setError('');
+        const { error: e } = await supabase().rpc('set_client_access', { p_client: clientId, p_blocked: block });
+        setBusy(false);
+        if (e) { setError(e.message); return; }
+        setRefresh(n => n + 1);
     }
 
     async function save() {
@@ -136,6 +147,16 @@ export default function ClientInfo({ clientId, onSaved }: { clientId: string; on
                 {info.health_notes ? <p className="whitespace-pre-wrap">{info.health_notes}</p> : empty}
             </Row>
         </div>
+        {!info.is_managed && <div className={`space-y-2 rounded-xl border p-3 ${info.access_blocked ? 'border-red-500/60 bg-red-500/10' : 'border-slate-700'}`}>
+            <p className="font-semibold">{info.access_blocked ? `🔒 ${t('App access blocked')}` : `✅ ${t('App access active')}`}</p>
+            <p className="text-sm text-slate-400">{info.access_blocked
+                ? t('Blocked since {date}. The client sees a message to contact you.', { date: info.blocked_at ? new Date(info.blocked_at).toLocaleDateString(locale) : '—' })
+                : t('Use this if the monthly fee is not paid. You keep all the client data.')}</p>
+            {info.access_blocked
+                ? <button className="btn" disabled={busy} onClick={() => void setAccess(false)}>🔓 {t('Unblock access')}</button>
+                : <button className="rounded-lg border border-red-500/60 px-4 py-2 text-sm font-semibold text-red-300" disabled={busy} onClick={() => void setAccess(true)}>🔒 {t('Block access')}</button>}
+            {error && <p className="text-sm text-amber-300">{error}</p>}
+        </div>}
         <p className="text-xs text-slate-500">🔒 {t('Only you can see this information.')}</p>
     </section>;
 }

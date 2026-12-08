@@ -58,6 +58,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [calendarFocus, setCalendarFocus] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [hasCoach, setHasCoach] = useState(true);
+    const [blocked, setBlocked] = useState<{ coach: string } | null>(null);
     // Workout chosen from the calendar ("Start workout"); opens it pre-selected.
     const [startTarget, setStartTarget] = useState<{ programId: string; dayId: string } | null>(null);
     // Section shown inside one client's page (My Clients → client).
@@ -100,6 +101,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 const { count, error: ce } = await db.from('trainer_clients').select('trainer_id', { count: 'exact', head: true }).eq('client_id', user.id).eq('status', 'active');
                 if (ce) throw ce;
                 setHasCoach((count ?? 0) > 0);
+                const { data: access } = await db.rpc('my_access');
+                const a = access as { blocked?: boolean; coach_name?: string } | null;
+                setBlocked(a?.blocked ? { coach: a.coach_name || '' } : null);
             }
         } catch (e) {
             setError((e as { message?: string } | null)?.message || 'Unable to load dashboard');
@@ -450,7 +454,11 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {error && <div role="status" className="card text-amber-200">{error}<button className="ms-3 underline" onClick={() => setError('')}>{t('Dismiss')}</button></div>}
 
-                {needsClient && !clientId ? noClient : <>
+                {!isTrainer && blocked ? <section className="card space-y-3 border-red-500/50 text-center">
+                    <p className="text-4xl">🔒</p>
+                    <h2 className="text-xl font-bold">{t('Access paused')}</h2>
+                    <p className="muted">{t('Your access to the app is paused. Please contact {name} to reactivate it.', { name: blocked.coach || t('your coach') })}</p>
+                </section> : needsClient && !clientId ? noClient : <>
 
                 {tab === 'Overview' && (isTrainer
                     ? <div className="space-y-4">

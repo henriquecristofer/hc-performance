@@ -928,6 +928,16 @@ const ar: Record<string, string> = {
     "{used} of {total} cancellations used": "{used} من {total} إلغاءات مستخدمة",
     "Add your name": "أضف اسمك",
     "Change my name": "تغيير اسمي",
-    "Your name (shown to your clients and in the app):": "اسمك (يظهر لعملائك وفي التطبيق):"
+    "Your name (shown to your clients and in the app):": "اسمك (يظهر لعملائك وفي التطبيق):",
+    "Access paused": "تم إيقاف الوصول مؤقتًا",
+    "App access active": "الوصول إلى التطبيق نشط",
+    "App access blocked": "الوصول إلى التطبيق محظور",
+    "Block access": "حظر الوصول",
+    "Block {name}? The client will not be able to use the app until you unblock. Their data is kept.": "حظر {name}؟ لن يتمكن العميل من استخدام التطبيق حتى تلغي الحظر. تبقى بياناته محفوظة.",
+    "Blocked since {date}. The client sees a message to contact you.": "محظور منذ {date}. يرى العميل رسالة للتواصل معك.",
+    "Unblock access": "إلغاء الحظر",
+    "Use this if the monthly fee is not paid. You keep all the client data.": "استخدم هذا إذا لم تُدفع الرسوم الشهرية. تحتفظ بجميع بيانات العميل.",
+    "Your access to the app is paused. Please contact {name} to reactivate it.": "تم إيقاف وصولك إلى التطبيق مؤقتًا. تواصل مع {name} لإعادة التفعيل.",
+    "your coach": "مدربك"
 };
 export default ar;
