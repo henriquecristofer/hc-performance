@@ -21,6 +21,7 @@ import PendingApprovals from './PendingApprovals';
 import CoachTeam from './CoachTeam';
 import { MyPackageCard } from './CancelSession';
 import SkinfoldAssessments from './SkinfoldAssessments';
+import WelcomeGuide, { WelcomeCard } from './WelcomeGuide';
 import ClientLevel from './ClientLevel';
 import TemplatePicker from './TemplatePicker';
 import Nutrition, { NutritionPrompt } from './Nutrition';
@@ -32,7 +33,7 @@ import SessionPackages from './SessionPackages';
 import ClientInfo from './ClientInfo';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
-const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes', 'Info'] as const;
+const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes', 'Welcome', 'Info'] as const;
 type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
@@ -226,7 +227,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const current = tab === 'Client Hub'
         ? { id: 'Client Hub', label: clientName || t('Client'), icon: 'clients' }
         : nav.flatMap(g => g.items).find(i => i.id === tab);
-    const hubLabel = (h: HubTab) => h === 'Session' ? `▶ ${t('Session')}` : h === 'InBody' ? 'InBody' : h === 'Info' ? `👤 ${t('Info')}` : t(h);
+    const hubLabel = (h: HubTab) => h === 'Session' ? `▶ ${t('Session')}` : h === 'InBody' ? 'InBody' : h === 'Info' ? `👤 ${t('Info')}` : h === 'Welcome' ? `📘 ${t('Welcome guide')}` : t(h);
     const navActive = tab === 'Client Hub' ? 'My Clients' : tab;
     const bottomTabs: NavItem[] = isTrainer
         ? [
@@ -407,6 +408,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         {hubTab === 'Nutrition' && <Nutrition key={clientId} clientId={clientId} isCoach />}
         {hubTab === 'Package' && <SessionPackages key={clientId} clientId={clientId} clientName={clientName} />}
         {hubTab === 'Notes' && notesView}
+        {hubTab === 'Welcome' && <WelcomeGuide key={clientId} clientId={clientId} clientName={clientName} />}
         {hubTab === 'Info' && <ClientInfo key={clientId} clientId={clientId} onSaved={() => void load()} />}
     </div>;
 
@@ -484,6 +486,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
                         {hasCoach && <NutritionPrompt clientId={profile.id} onOpen={() => go('Nutrition')} />}
                         {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
+                        {hasCoach && <WelcomeCard clientId={profile.id} />}
                         {hasCoach && <MyPackageCard clientId={profile.id} />}
                         {hasCoach && <PushToggle variant="card" />}
                         <div className="text-center"><InstagramLink /></div>
