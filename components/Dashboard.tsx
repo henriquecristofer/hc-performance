@@ -426,7 +426,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 <NavIcon name="menu" className="h-6 w-6" />
                 <span className="font-semibold">{current ? (tab === 'Client Hub' ? current.label : t(current.label)) : t('Menu')}</span>
             </button>
-            {isTrainer && clientName && <span className="truncate text-xs text-teal-300">{clientName}</span>}
+            {isTrainer && clientName && tab === 'Client Hub' && <span className="truncate text-xs text-teal-300">{clientName}</span>}
         </header>
 
         {menuOpen && <div className="md:hidden fixed inset-0 z-50">
