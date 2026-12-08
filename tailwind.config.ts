@@ -1,18 +1,25 @@
 import type { Config } from 'tailwindcss';
-import colors from 'tailwindcss/colors';
 
 // HC Performance brand: black + gold. "teal" is remapped to the brand gold and
 // "slate" to neutral greys, so every existing class follows the brand.
-const gold = {
-    50: '#fbf6e9', 100: '#f6eacb', 200: '#eed596', 300: '#e5c06a', 400: '#d4a84f',
-    500: '#bf9140', 600: '#9c7333', 700: '#7a592a', 800: '#5c4322', 900: '#45331b', 950: '#281d0e'
-};
+// Both scales come from CSS variables (app/globals.css) so the light theme can swap them.
+const scale = (prefix: string) => Object.fromEntries(
+    ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950']
+        .map(step => [step, `rgb(var(--${prefix}-${step}) / <alpha-value>)`])
+);
+const gold = scale('g');
 
 export default {
     content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
     theme: {
         extend: {
-            colors: { teal: gold, gold, slate: colors.neutral, ink: '#0a0a0a', panel: '#141414', mint: '#e5c06a' }
+            colors: {
+                teal: gold, gold, slate: scale('s'),
+                ink: 'rgb(var(--ink) / <alpha-value>)',
+                side: 'rgb(var(--side) / <alpha-value>)',
+                panel: 'rgb(var(--panel) / <alpha-value>)',
+                mint: 'rgb(var(--g-300) / <alpha-value>)'
+            }
         }
     },
     plugins: []

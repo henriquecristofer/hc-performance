@@ -89,7 +89,7 @@ export default function Login() {
     return <main className="min-h-screen">
         <div className="relative h-56 md:h-80 overflow-hidden">
             <img src="/brand/banner.jpg" alt="Henrique Cristofer · Private personal training · Doha, Qatar" className="h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#0a0a0a]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-ink" />
             <div className="absolute top-3 end-3 rounded-lg bg-black/60 px-2 py-1 backdrop-blur"><LanguageSwitcher /></div>
         </div>
         <div className="relative max-w-md mx-auto px-6 pb-10 -mt-8">

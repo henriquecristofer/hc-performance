@@ -29,6 +29,7 @@ import Nutrition, { NutritionPrompt } from './Nutrition';
 import BodyAssessments from './BodyAssessments';
 import InstagramLink from './InstagramLink';
 import CoachWhatsApp from './CoachWhatsApp';
+import ThemeSwitcher from './ThemeSwitcher';
 import ProgramImport from './ProgramImport';
 import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
@@ -307,6 +308,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         <div className="mt-auto border-t border-slate-800 pt-4 space-y-2">
             <PushToggle />
             <LanguageSwitcher className="px-3" />
+            <ThemeSwitcher className="px-3" />
             <InstagramLink className="px-3" coach />
             {!isTrainer && <CoachWhatsApp variant="link" className="px-3" />}
             <button type="button" onClick={() => void editMyName()} title={t('Change my name')}
@@ -456,9 +458,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
     </section>;
 
     return <div className="min-h-screen md:flex">
-        <aside className="hidden md:block w-64 shrink-0 border-e border-slate-800 bg-[#0f0f0f] p-4 h-screen sticky top-0 overflow-y-auto">{sidebar}</aside>
+        <aside className="hidden md:block w-64 shrink-0 border-e border-slate-800 bg-side p-4 h-screen sticky top-0 overflow-y-auto">{sidebar}</aside>
 
-        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800 bg-[#0a0a0a]/95 px-4 py-3 backdrop-blur">
+        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-800 bg-ink/95 px-4 py-3 backdrop-blur">
             <button className="flex items-center gap-2" onClick={() => setMenuOpen(true)} aria-label={t('Open menu')}>
                 <NavIcon name="menu" className="h-6 w-6" />
                 <span className="font-semibold">{current ? (tab === 'Client Hub' ? current.label : t(current.label)) : t('Menu')}</span>
@@ -468,13 +470,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
         {menuOpen && <div className="md:hidden fixed inset-0 z-50">
             <div className="absolute inset-0 bg-black/60" onClick={() => setMenuOpen(false)} />
-            <aside className="absolute start-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-[#0f0f0f] p-4">
+            <aside className="absolute start-0 top-0 h-full w-72 max-w-[85vw] overflow-y-auto bg-side p-4">
                 <button className="mb-3 ms-auto flex text-slate-400" onClick={() => setMenuOpen(false)} aria-label={t('Close menu')}><NavIcon name="close" className="h-6 w-6" /></button>
                 {sidebar}
             </aside>
         </div>}
 
-        <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-[#0a0a0a]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label={t('Menu')}>
+        <nav className="md:hidden fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-800 bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label={t('Menu')}>
             {bottomTabs.map(b => <button key={b.id} onClick={() => go(b.id)} aria-current={navActive === b.id ? 'page' : undefined}
                 className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${navActive === b.id ? 'text-teal-300 font-semibold' : 'text-slate-400'}`}>
                 <NavIcon name={b.icon} className="h-6 w-6" />{t(b.label)}

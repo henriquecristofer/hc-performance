@@ -1104,6 +1104,9 @@ const ar: Record<string, string> = {
     "{count} files: each one becomes a template, reviewed one by one.": "{count} ملفات: كل ملف يصبح نموذجا، تراجعه واحدا تلو الآخر.",
     "{count} templates saved in My templates.": "تم حفظ {count} نماذج في نماذجي.",
     "{current} of {total}": "{current} من {total}",
-    "Only coaches can use this.": "هذه الميزة للمدربين فقط."
+    "Only coaches can use this.": "هذه الميزة للمدربين فقط.",
+    "Dark": "داكن",
+    "Light": "فاتح",
+    "Screen": "الشاشة"
 };
 export default ar;

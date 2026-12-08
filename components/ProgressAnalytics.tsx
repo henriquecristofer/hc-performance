@@ -664,14 +664,14 @@ export default function ProgressAnalytics({
                           y1={y}
                           x2="550"
                           y2={y}
-                          stroke="#525252"
+                          className="stroke-slate-600"
                           strokeDasharray="4 4"
                         />
 
                         <text
                           x="40"
                           y={y + 4}
-                          fill="#a3a3a3"
+                          className="fill-slate-400"
                           fontSize="11"
                           textAnchor="end"
                         >
@@ -716,7 +716,7 @@ export default function ProgressAnalytics({
                           <text
                             x={point.x}
                             y={point.y - 12}
-                            fill="#e5e5e5"
+                            className="fill-slate-200"
                             fontSize="12"
                             textAnchor="middle"
                           >
@@ -726,7 +726,7 @@ export default function ProgressAnalytics({
                           <text
                             x={point.x}
                             y="195"
-                            fill="#a3a3a3"
+                            className="fill-slate-400"
                             fontSize="11"
                             textAnchor="middle"
                           >

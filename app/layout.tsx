@@ -29,8 +29,8 @@ export const viewport: Viewport = {
     initialScale: 1
 };
 
-// Applies the saved language direction before the page paints (no flash for Arabic).
-const LANG_BOOT = `try{var l=localStorage.getItem('hc-performance-lang');if(!l){var n=(navigator.language||'').toLowerCase();l=n.indexOf('pt')===0?'pt':n.indexOf('ar')===0?'ar':'en'}document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}catch(e){}`;
+// Applies the saved language direction and screen theme before the page paints (no flash).
+const LANG_BOOT = `try{var l=localStorage.getItem('hc-performance-lang');if(!l){var n=(navigator.language||'').toLowerCase();l=n.indexOf('pt')===0?'pt':n.indexOf('ar')===0?'ar':'en'}document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr'}catch(e){}try{if(localStorage.getItem('hc-performance-theme')==='light'){document.documentElement.dataset.theme='light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#f5f4f1')}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     return <html lang="en" className={`${brand.variable} ${arabic.variable}`} suppressHydrationWarning>

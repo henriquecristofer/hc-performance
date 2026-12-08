@@ -71,14 +71,14 @@ function TrendChart({ points, metric }: { points: { date: string; value: number 
             aria-label={t('{metric} over time', { metric: t(fieldOf(metric).label) })}
             onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)}>
             {ticks.map((tick, i) => <g key={i}>
-                <line x1={L} x2={W - R} y1={y(tick)} y2={y(tick)} stroke="#262626" strokeWidth="1" />
-                <text x={L - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#a3a3a3">{tick.toFixed(1)}</text>
+                <line x1={L} x2={W - R} y1={y(tick)} y2={y(tick)} className="stroke-slate-800" strokeWidth="1" />
+                <text x={L - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" className="fill-slate-400">{tick.toFixed(1)}</text>
             </g>)}
             {points.map((p, i) => (i === 0 || i === points.length - 1 || points.length <= 6) &&
-                <text key={p.date} x={x(i)} y={H - 10} textAnchor={points.length === 1 ? 'middle' : i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'} fontSize="11" fill="#a3a3a3">{fmtDate(p.date, { day: 'numeric', month: 'short' })}</text>)}
-            {h && <line x1={x(hover!)} x2={x(hover!)} y1={T} y2={H - B} stroke="#525252" strokeWidth="1" strokeDasharray="3 3" />}
+                <text key={p.date} x={x(i)} y={H - 10} textAnchor={points.length === 1 ? 'middle' : i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'} fontSize="11" className="fill-slate-400">{fmtDate(p.date, { day: 'numeric', month: 'short' })}</text>)}
+            {h && <line x1={x(hover!)} x2={x(hover!)} y1={T} y2={H - B} className="stroke-slate-600" strokeWidth="1" strokeDasharray="3 3" />}
             <path d={path} fill="none" stroke="#e5c06a" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-            {points.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.value)} r={hover === i ? 6 : 4.5} fill="#e5c06a" stroke="#171717" strokeWidth="2" />)}
+            {points.map((p, i) => <circle key={p.date} cx={x(i)} cy={y(p.value)} r={hover === i ? 6 : 4.5} fill="#e5c06a" className="stroke-slate-900" strokeWidth="2" />)}
         </svg>
         {h && <div className="pointer-events-none absolute top-0 rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-xs shadow-lg"
             style={{ left: `${(x(hover!) / W) * 100}%`, transform: `translateX(${hover! > points.length / 2 ? '-105%' : '5%'})` }}>

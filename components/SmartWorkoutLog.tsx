@@ -1312,7 +1312,7 @@ try {
         <section className="card space-y-5">
             {prToast && (
                 <div role="status" onClick={() => setPrToast(null)}
-                    className="fixed inset-x-4 top-20 z-50 mx-auto max-w-sm rounded-2xl border border-teal-400 bg-gradient-to-br from-teal-500/40 via-black to-black p-6 text-center shadow-2xl">
+                    className="fixed inset-x-4 top-20 z-50 mx-auto max-w-sm rounded-2xl border border-teal-400 bg-gradient-to-br from-teal-500/40 via-ink to-ink p-6 text-center shadow-2xl">
                     <div className="text-6xl animate-bounce">🏆</div>
                     <p className="mt-2 text-2xl font-extrabold text-teal-200">{t('New Personal Record!')}</p>
                     <p className="mt-1 text-lg font-semibold">{prToast.name}: <span dir="ltr">{prToast.weight} kg</span></p>
@@ -1360,7 +1360,7 @@ try {
             {t("Pre-Workout Check-in")}
         </p>
 
-        <h3 className="mt-2 text-lg font-semibold text-white">
+        <h3 className="mt-2 text-lg font-semibold text-slate-50">
             {t("How is your energy today?")}
         </h3>
 
@@ -1466,7 +1466,7 @@ setShowFatigueCheck(false);
             {t("Post-Workout Check-in")}
         </p>
 
-        <h3 className="mt-2 text-lg font-semibold text-white">
+        <h3 className="mt-2 text-lg font-semibold text-slate-50">
             {t("How fatigued do you feel?")}
         </h3>
 
@@ -1587,7 +1587,7 @@ onClick={() => void saveWorkout()}
                         {t("Current Exercise")}
                     </p>
 
-                    <h3 className="mt-2 text-xl font-bold text-white">
+                    <h3 className="mt-2 text-xl font-bold text-slate-50">
                         {exerciseNames[currentExercise.exercise_id] || t('Exercise')}
                     </h3>
 
@@ -1622,7 +1622,7 @@ onClick={() => void saveWorkout()}
                         <div className="mt-2 flex items-center justify-between">
 
                             <div>
-                                <h3 className="font-semibold text-white">
+                                <h3 className="font-semibold text-slate-50">
                                     {exerciseNames[nextExercise.exercise_id] || t('Exercise')}
                                 </h3>
 
@@ -1802,7 +1802,7 @@ onClick={() => void saveWorkout()}
                     {label}
                 </p>
 
-                <p className="mt-2 text-2xl font-bold text-white">
+                <p className="mt-2 text-2xl font-bold text-slate-50">
                     {value}
                 </p>
             </div>
@@ -1812,7 +1812,7 @@ onClick={() => void saveWorkout()}
 
     <div className="rounded-xl border border-slate-700 bg-slate-900 p-4">
 
-        <h3 className="mb-3 text-sm font-semibold text-white">
+        <h3 className="mb-3 text-sm font-semibold text-slate-50">
             {t("Session Feedback")}
         </h3>
 
@@ -1953,7 +1953,7 @@ onClick={() => void saveWorkout()}
         key={record.exerciseId}
         className="rounded-xl bg-slate-800 p-4 space-y-3"
       >
-        <p className="font-bold text-white">
+        <p className="font-bold text-slate-50">
           {record.name}
         </p>
 

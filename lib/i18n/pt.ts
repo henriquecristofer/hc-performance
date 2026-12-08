@@ -1104,6 +1104,9 @@ const pt: Record<string, string> = {
     "{count} files: each one becomes a template, reviewed one by one.": "{count} arquivos: cada um vira um modelo, revisado um por um.",
     "{count} templates saved in My templates.": "{count} modelos salvos em Meus modelos.",
     "{current} of {total}": "{current} de {total}",
-    "Only coaches can use this.": "Só coaches podem usar isto."
+    "Only coaches can use this.": "Só coaches podem usar isto.",
+    "Dark": "Escuro",
+    "Light": "Claro",
+    "Screen": "Tela"
 };
 export default pt;
