@@ -1375,6 +1375,17 @@ const pt: Record<string, string> = {
     "Invite to the app": "Convidar para o app",
     "Send a personal link. When the client creates an account with it, everything you recorded (workouts, program, calendar, InBody, notes, package) moves to their account. Then they can follow the program and log workouts done without you.": "Envie um link pessoal. Quando o aluno criar a conta por ele, tudo o que você registrou (treinos, programa, calendário, InBody, notas, pacote) passa para a conta dele. Assim ele acompanha o programa e marca os treinos que fizer sem você.",
     "Valid for 30 days and works once. Creating a new link cancels the old one.": "Vale por 30 dias e funciona uma vez. Criar um link novo cancela o anterior.",
-    "the client": "o aluno"
+    "the client": "o aluno",
+    "Best time for each supplement": "Melhor horário de cada suplemento",
+    "Daily routine": "Rotina diária",
+    "Daily routine and tips": "Rotina diária e dicas",
+    "Guide for clients (PDF)": "Guia para os alunos (PDF)",
+    "Information only. It does not replace the advice of a doctor or dietitian.": "Material informativo. Não substitui a orientação de um médico ou nutricionista.",
+    "Other": "Outros",
+    "Save as PDF": "Salvar em PDF",
+    "Supplements PDF for the client": "PDF dos suplementos para o aluno",
+    "Supplements: benefits and timing": "Suplementos: benefícios e horários",
+    "What it is for": "Para que serve",
+    "When to take them during the day": "Quando tomar durante o dia"
 };
 export default pt;

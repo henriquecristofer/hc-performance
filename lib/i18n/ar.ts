@@ -1375,6 +1375,17 @@ const ar: Record<string, string> = {
     "Invite to the app": "دعوة إلى التطبيق",
     "Send a personal link. When the client creates an account with it, everything you recorded (workouts, program, calendar, InBody, notes, package) moves to their account. Then they can follow the program and log workouts done without you.": "أرسل رابطًا شخصيًا. عندما ينشئ المتدرب حسابه من خلاله، ينتقل كل ما سجّلته (التمارين، البرنامج، التقويم، InBody، الملاحظات، الباقة) إلى حسابه. بعدها يتابع البرنامج ويسجّل التمارين التي يقوم بها بدونك.",
     "Valid for 30 days and works once. Creating a new link cancels the old one.": "صالح لمدة 30 يومًا ويعمل مرة واحدة. إنشاء رابط جديد يلغي الرابط السابق.",
-    "the client": "المتدرب"
+    "the client": "المتدرب",
+    "Best time for each supplement": "أفضل وقت لكل مكمل",
+    "Daily routine": "الروتين اليومي",
+    "Daily routine and tips": "الروتين اليومي والنصائح",
+    "Guide for clients (PDF)": "دليل للمتدربين (PDF)",
+    "Information only. It does not replace the advice of a doctor or dietitian.": "مادة معلوماتية. لا تغني عن استشارة الطبيب أو أخصائي التغذية.",
+    "Other": "أخرى",
+    "Save as PDF": "حفظ كملف PDF",
+    "Supplements PDF for the client": "ملف PDF للمكملات للمتدرب",
+    "Supplements: benefits and timing": "المكملات: الفوائد والتوقيت",
+    "What it is for": "الفائدة",
+    "When to take them during the day": "متى تتناولها خلال اليوم"
 };
 export default ar;

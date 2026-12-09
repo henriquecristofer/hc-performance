@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
-import { SUPPLEMENTS, type Supplement } from '@/lib/supplements';
+import { GOAL_INFO, SUPPLEMENTS, SUPPLEMENT_TIPS, type Supplement, type SuppGoal } from '@/lib/supplements';
+import { DailyRoutine, GoalTags } from './SupplementExtras';
 import type { Lang3 } from '@/lib/foods';
 
 type Row = { id: string; trainer_id: string; emoji: string; name: string; what: string | null; dose: string | null; timing: string | null; caution: string | null };
@@ -42,9 +43,11 @@ export default function SupplementLibrary() {
     const [editing, setEditing] = useState('');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
+    const [goal, setGoal] = useState<SuppGoal | ''>('');
+    const [showRoutine, setShowRoutine] = useState(false);
 
     const needle = q.trim().toLowerCase();
-    const list = all.filter(s => !needle || [s.name.en, s.name.pt, s.name.ar, s.what.en, s.what.pt].some(x => x.toLowerCase().includes(needle)));
+    const list = all.filter(s => (!goal || s.goals?.includes(goal)) && (!needle || [s.name.en, s.name.pt, s.name.ar, s.what.en, s.what.pt].some(x => x.toLowerCase().includes(needle))));
 
     async function save() {
         if (!form || !form.name.trim()) return;
@@ -79,7 +82,10 @@ export default function SupplementLibrary() {
                     <h2 className="text-xl font-bold">💊 {t('Supplement library')}</h2>
                     <p className="muted text-sm">{t('What each supplement is for, usual dose and when to take it. Choose them for a client in Nutrition → Supplements.')}</p>
                 </div>
-                <button className="btn" onClick={() => { setForm({ ...EMPTY }); setEditing(''); setMessage(''); }}>+ {t('New supplement')}</button>
+                <div className="flex flex-wrap gap-2">
+                    <a className="btn2" href="/supplement-guide" target="_blank" rel="noopener">📄 {t('Guide for clients (PDF)')}</a>
+                    <button className="btn" onClick={() => { setForm({ ...EMPTY }); setEditing(''); setMessage(''); }}>+ {t('New supplement')}</button>
+                </div>
             </div>
 
             {form && <div className="space-y-2 rounded-xl border border-teal-400/50 p-3">
@@ -101,6 +107,21 @@ export default function SupplementLibrary() {
             {message && <p role="status" className="text-sm text-teal-300">{message}</p>}
 
             <input placeholder={t('Search supplement...')} value={q} onChange={e => setQ(e.target.value)} />
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Goal')}>
+                <button className={`rounded-full border px-3 py-1 text-sm ${!goal ? 'border-teal-400 bg-teal-400/20 font-semibold text-teal-200' : 'border-slate-700 text-slate-300'}`} aria-pressed={!goal} onClick={() => setGoal('')}>{t('All')}</button>
+                {(Object.keys(GOAL_INFO) as SuppGoal[]).map(g => <button key={g} aria-pressed={goal === g} onClick={() => setGoal(goal === g ? '' : g)}
+                    className={`rounded-full border px-3 py-1 text-sm ${goal === g ? 'border-teal-400 bg-teal-400/20 font-semibold text-teal-200' : 'border-slate-700 text-slate-300'}`}>{GOAL_INFO[g].icon} {L(GOAL_INFO[g].label)}</button>)}
+            </div>
+        </div>
+
+        <div className="card space-y-3">
+            <button type="button" className="flex w-full items-center justify-between text-start" onClick={() => setShowRoutine(v => !v)} aria-expanded={showRoutine}>
+                <span className="font-semibold">🗓️ {t('Daily routine and tips')}</span><span className="text-slate-400">{showRoutine ? '▲' : '▼'}</span>
+            </button>
+            {showRoutine && <>
+                <DailyRoutine list={SUPPLEMENTS} title={t('Best time for each supplement')} />
+                <ul className="list-disc space-y-1 ps-5 text-sm text-slate-300">{SUPPLEMENT_TIPS.map((tip, i) => <li key={i}>{L(tip)}</li>)}</ul>
+            </>}
         </div>
 
         <div className="space-y-2">
@@ -114,6 +135,7 @@ export default function SupplementLibrary() {
                         <span className="min-w-0 flex-1">
                             <span className="block font-semibold">{L(s.name)} {custom && <span className="ms-1 rounded bg-teal-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-teal-200">{t('Mine')}</span>}</span>
                             <span className={`block text-sm text-slate-400 ${isOpen ? '' : 'truncate'}`}>{L(s.what)}</span>
+                            <span className="mt-1 block"><GoalTags goals={s.goals} /></span>
                         </span>
                         <span className="text-slate-400">{isOpen ? '▲' : '▼'}</span>
                     </button>

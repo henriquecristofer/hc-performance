@@ -245,11 +245,15 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
             <h2 className="text-lg font-bold">💊 {t('Supplements')} ({supps.length})</h2>
             <p className="text-xs text-slate-400">{t('Tick the ones for this client. Tap a name to read what it is for. Dose and time are optional (the usual ones are shown).')}</p>
             <SupplementPicker value={supps} onChange={setSupps} library={supplementLibrary} />
-            <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save supplements')}</button>
+            <div className="flex flex-wrap gap-2">
+                <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save supplements')}</button>
+                {(plan?.supplements || []).length > 0 && <a className="btn2" href={`/supplement-guide?client=${clientId}`} target="_blank" rel="noopener">📄 {t('Supplements PDF for the client')}</a>}
+            </div>
         </> : <>
             <h2 className="text-lg font-bold">💊 {t('My supplements')}</h2>
             {(plan?.supplements || []).length
-                ? <SupplementList chosen={plan!.supplements} library={supplementLibrary} />
+                ? <><SupplementList chosen={plan!.supplements} library={supplementLibrary} />
+                    <a className="btn2 inline-flex text-sm" href="/supplement-guide" target="_blank" rel="noopener">📄 {t('Save as PDF')}</a></>
                 : <p className="muted text-sm">{t('Your coach has not recommended supplements.')}</p>}
         </>}
         {message && <p role="status" className="text-sm text-teal-300">{message}</p>}

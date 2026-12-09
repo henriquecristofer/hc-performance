@@ -7,6 +7,7 @@ import {
     type Food, type FoodCategory, type Goal, type Lang3, type Macros
 } from '@/lib/foods';
 import type { ChosenSupplement, Supplement } from '@/lib/supplements';
+import { DailyRoutine, GoalTags } from './SupplementExtras';
 
 export type Targets = { calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; goal: Goal | null };
 export type FoodItem = { id: string; g: number };
@@ -243,12 +244,14 @@ export function SupplementList({ chosen, library }: { chosen: ChosenSupplement[]
     return <div className="space-y-2">
         {list.map(({ c, s }) => <div key={c.id} className="rounded-xl bg-slate-800 p-3 space-y-1">
             <p className="font-semibold"><span className="text-xl" aria-hidden="true">{s!.emoji}</span> {L(s!.name)}</p>
-            {L(s!.what) && <p className="text-sm">{L(s!.what)}</p>}
+            <GoalTags goals={s!.goals} />
+            {L(s!.what) && <p className="text-sm"><span className="text-slate-400">{t('What it is for')}:</span> {L(s!.what)}</p>}
             <p className="text-sm"><span className="text-slate-400">{t('Dose')}:</span> {c.dose || L(s!.dose)}</p>
             <p className="text-sm"><span className="text-slate-400">{t('When')}:</span> {c.timing || L(s!.timing)}</p>
             {c.note && <p className="text-sm text-teal-300">📝 {c.note}</p>}
             {s!.caution && <p className="text-xs text-amber-300">⚠️ {L(s!.caution)}</p>}
         </div>)}
+        <DailyRoutine list={list.filter(x => !x.c.timing).map(x => x.s!)} title={t('When to take them during the day')} />
         <p className="text-xs text-slate-400">{t('Supplements complement a good diet. If you have a health condition, take medicine or are pregnant, check with your doctor first.')}</p>
     </div>;
 }
@@ -269,6 +272,7 @@ export function SupplementPicker({ value, onChange, library }: { value: ChosenSu
                     <input type="checkbox" className="!mt-1 !h-5 !w-5 shrink-0" checked={!!c} onChange={() => toggle(s.id)} aria-label={L(s.name)} />
                     <div className="min-w-0 flex-1">
                         <button type="button" className="text-start font-semibold" onClick={() => setOpen(open === s.id ? '' : s.id)}>{s.emoji} {L(s.name)} <span className="text-xs text-slate-400">{open === s.id ? '▲' : '▼'}</span></button>
+                        <GoalTags goals={s.goals} />
                         {(open === s.id || c) && <p className="text-sm text-slate-300">{L(s.what)}</p>}
                         {open === s.id && <p className="mt-1 text-xs text-slate-400">{t('Dose')}: {L(s.dose)} · {t('When')}: {L(s.timing)}</p>}
                         {open === s.id && s.caution && <p className="text-xs text-amber-300">⚠️ {L(s.caution)}</p>}
