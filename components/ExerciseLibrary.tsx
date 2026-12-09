@@ -3,10 +3,13 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
+import { fetchAllExercises } from '@/lib/exercises';
+import BulkVideoImport from '@/components/BulkVideoImport';
 
 type Exercise = {
   id: string;
   name: string;
+  name_pt?: string | null;
   muscle_group: string | null;
   equipment: string | null;
   instructions: string | null;
@@ -250,18 +253,16 @@ async function loadMedia(exerciseId: string) {
   setMedia(data ?? []);
 }
   async function loadExercises() {
-    const { data, error } = await supabase()
-      .from('exercises')
-      .select('id,name,muscle_group,equipment,instructions')
-      .order('name')
-      .limit(1000);
-
-    if (error) {
-      setMessage(error.message);
-      return;
+    try {
+      setExercises(await fetchAllExercises<Exercise>('id,name,name_pt,muscle_group,equipment,instructions'));
+    } catch {
+      // name_pt column may not exist yet (migration 043 not run)
+      try {
+        setExercises(await fetchAllExercises<Exercise>('id,name,muscle_group,equipment,instructions'));
+      } catch (error) {
+        setMessage(error instanceof Error ? error.message : String(error));
+      }
     }
-
-    setExercises(data || []);
   }
 
   useEffect(() => {
@@ -334,7 +335,8 @@ await loadExercises();
   ).sort();
 
   const filtered = exercises.filter(e =>
-    e.name.toLowerCase().includes(search.toLowerCase()) &&
+    (e.name.toLowerCase().includes(search.toLowerCase()) ||
+      (e.name_pt || '').toLowerCase().includes(search.toLowerCase())) &&
     (!muscle || e.muscle_group === muscle) &&
     (!equipmentFilter || e.equipment === equipmentFilter)
   );
@@ -348,6 +350,8 @@ await loadExercises();
       <p className="muted">
         {t('{count} exercises available', { count: exercises.length })}
       </p>
+
+      <BulkVideoImport onDone={() => { void loadExercises(); }} />
 
       <div className="grid md:grid-cols-3 gap-3">
         <input
@@ -631,6 +635,7 @@ await loadExercises();
           <div key={e.id}
             className="bg-slate-800 rounded-xl p-4 space-y-2">
             <h3 className="font-bold">{e.name}</h3>
+            {e.name_pt && e.name_pt !== e.name && <p className="text-sm muted -mt-2">{e.name_pt}</p>}
             <p className="text-sm muted">
               {[e.muscle_group, e.equipment].filter(Boolean).join(' | ')}
             </p>

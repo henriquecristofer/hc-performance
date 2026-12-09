@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { fetchAllExercises } from '@/lib/exercises';
 import WorkoutBuilder from './WorkoutBuilder';
 import ExerciseLibrary from './ExerciseLibrary';
 import ProgressAnalytics from './ProgressAnalytics';
@@ -95,7 +96,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
             const [ps, ex] = await Promise.all([
                 db.from('programs').select('id,name,client_id').order('created_at', { ascending: false }),
-                db.from('exercises').select('id,name').order('name').limit(1000)
+                fetchAllExercises().then(data => ({ data, error: null }), error => ({ data: null, error }))
             ]);
             if (ps.error) throw ps.error;
             if (ex.error) throw ex.error;

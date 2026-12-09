@@ -1389,6 +1389,17 @@ const pt: Record<string, string> = {
     "When to take them during the day": "Quando tomar durante o dia",
     "Hide password": "Esconder senha",
     "Show password": "Mostrar senha",
-    "Remember me on this device": "Lembrar meu login neste aparelho"
+    "Remember me on this device": "Lembrar meu login neste aparelho",
+    "Choose folder": "Escolher pasta",
+    "Choose the folder with the videos and the manifest.json file. Each video goes to the exercise with the same name; exercises that do not exist yet are created. Exercises that already have a video are skipped, so you can run it again if it stops.": "Escolha a pasta com os vídeos e o arquivo manifest.json. Cada vídeo vai para o exercício com o mesmo nome; exercícios que ainda não existem são criados. Exercícios que já têm vídeo são pulados, então você pode rodar de novo se parar.",
+    "Send many videos": "Enviar vários vídeos",
+    "Sending {done} of {total}... keep this page open.": "Enviando {done} de {total}... mantenha esta página aberta.",
+    "file missing": "arquivo não encontrado",
+    "manifest.json could not be read.": "Não foi possível ler o manifest.json.",
+    "manifest.json not found. Choose the folder prepared for the import.": "manifest.json não encontrado. Escolha a pasta preparada para a importação.",
+    "{count} already had a video": "{count} já tinham vídeo",
+    "{count} failed (run again to retry)": "{count} falharam (rode de novo para tentar outra vez)",
+    "{count} new exercises": "{count} exercícios novos",
+    "{count} videos added": "{count} vídeos adicionados"
 };
 export default pt;

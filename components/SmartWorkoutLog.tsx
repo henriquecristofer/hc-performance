@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
+import { fetchAllExercises } from '@/lib/exercises';
 import ExerciseMedia from './ExerciseMedia';
 import InstagramLink from './InstagramLink';
 import { useT } from '@/lib/i18n';
@@ -581,12 +582,12 @@ if (
         let active = true;
 
         async function loadNames() {
-            const [{ data, error }, vars] = await Promise.all([
-                supabase().from('exercises').select('id, name, muscle_group'),
+            const [data, vars] = await Promise.all([
+                fetchAllExercises<{ id: string; name: string; muscle_group: string | null }>('id,name,muscle_group').catch(() => null),
                 supabase().from('exercise_variations').select('from_exercise, to_exercise')
             ]);
 
-            if (!active || error) return;
+            if (!active || !data) return;
 
             const names: Record<string, string> = {};
             const groups: Record<string, string> = {};

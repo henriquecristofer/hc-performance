@@ -1389,6 +1389,17 @@ const ar: Record<string, string> = {
     "When to take them during the day": "متى تتناولها خلال اليوم",
     "Hide password": "إخفاء كلمة المرور",
     "Show password": "إظهار كلمة المرور",
-    "Remember me on this device": "تذكرني على هذا الجهاز"
+    "Remember me on this device": "تذكرني على هذا الجهاز",
+    "Choose folder": "اختر المجلد",
+    "Choose the folder with the videos and the manifest.json file. Each video goes to the exercise with the same name; exercises that do not exist yet are created. Exercises that already have a video are skipped, so you can run it again if it stops.": "اختر المجلد الذي يحتوي على الفيديوهات وملف manifest.json. يُضاف كل فيديو إلى التمرين الذي يحمل الاسم نفسه، وتُنشأ التمارين غير الموجودة. يتم تخطي التمارين التي لديها فيديو، لذا يمكنك التشغيل مرة أخرى إذا توقف.",
+    "Send many videos": "إرسال فيديوهات متعددة",
+    "Sending {done} of {total}... keep this page open.": "جارٍ إرسال {done} من {total}... أبقِ هذه الصفحة مفتوحة.",
+    "file missing": "الملف مفقود",
+    "manifest.json could not be read.": "تعذّرت قراءة manifest.json.",
+    "manifest.json not found. Choose the folder prepared for the import.": "لم يتم العثور على manifest.json. اختر المجلد المُعد للاستيراد.",
+    "{count} already had a video": "{count} لديها فيديو مسبقاً",
+    "{count} failed (run again to retry)": "{count} فشلت (شغّل مرة أخرى لإعادة المحاولة)",
+    "{count} new exercises": "{count} تمارين جديدة",
+    "{count} videos added": "تمت إضافة {count} فيديو"
 };
 export default ar;
