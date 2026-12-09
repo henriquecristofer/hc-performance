@@ -87,7 +87,9 @@ export const PDF_LANG_STORAGE_KEY = 'hc-performance-pdf-lang';
 export function PdfLanguageProvider({ children }: { children: ReactNode }) {
     const [lang, setLangState] = useState<Lang>('en');
     useEffect(() => {
-        const saved = window.localStorage.getItem(PDF_LANG_STORAGE_KEY);
+        // A link can choose the language (?lang=pt), e.g. the one the coach sent on WhatsApp.
+        const fromUrl = new URLSearchParams(window.location.search).get('lang');
+        const saved = fromUrl || window.localStorage.getItem(PDF_LANG_STORAGE_KEY);
         if (saved === 'en' || saved === 'pt' || saved === 'ar') setLangState(saved);
     }, []);
     useEffect(() => {

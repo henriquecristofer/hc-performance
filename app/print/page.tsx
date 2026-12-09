@@ -52,6 +52,7 @@ export default function PrintPage() {
     const [edited, setEdited] = useState(false);
     const [showMessage, setShowMessage] = useState(true);
     const [copied, setCopied] = useState(false);
+    const [isCoach, setIsCoach] = useState(false);
     const brand = useBrand(doc?.clientId, !!doc);
 
     useEffect(() => {
@@ -62,7 +63,10 @@ export default function PrintPage() {
                 const programId = params.get('program');
                 const db = supabase();
                 const { data: { user } } = await db.auth.getUser();
-                if (!user) { setError('Sign in again.'); return; }
+                if (!user) { window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
+
+                const { data: me } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+                setIsCoach(me?.role === 'trainer');
 
                 let result: Doc;
                 if (templateId) {
@@ -187,7 +191,7 @@ export default function PrintPage() {
                     <button className="btn" onClick={() => window.print()}>{t('Print / Save as PDF')}</button>
                     <span>{t('In the print window, choose "Save as PDF" as the destination.')}</span>
                 </div>
-                <div className="space-y-2 rounded-lg border border-neutral-300 bg-white p-3">
+                {isCoach && <div className="space-y-2 rounded-lg border border-neutral-300 bg-white p-3">
                     <div className="flex flex-wrap items-center gap-2">
                         <strong>💬 {t('Motivational message')}</strong>
                         <select className="!w-auto !border-neutral-300 !bg-white !py-1 !text-neutral-900" value={theme} aria-label={t('Theme')}
@@ -203,7 +207,7 @@ export default function PrintPage() {
                         <button type="button" className="btn !py-1.5 text-sm" onClick={() => void copyMessage()}>📋 {copied ? t('Copied!') : t('Copy message for WhatsApp')}</button>
                         <span className="text-xs text-neutral-500">{t('Paste it in the chat together with the PDF. The message follows the PDF language; you can edit it.')}</span>
                     </div>
-                </div>
+                </div>}
             </div>
 
             <article className="print-sheet">
@@ -221,7 +225,7 @@ export default function PrintPage() {
 
                 {doc.description && <p className="print-description">{doc.description}</p>}
 
-                {showMessage && message.trim() && <section className="print-motivation">
+                {isCoach && showMessage && message.trim() && <section className="print-motivation">
                     <p className="print-motivation-title">💬 {t('Message from your coach')}</p>
                     <p>{message.trim()}</p>
                 </section>}

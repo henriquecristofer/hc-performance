@@ -72,7 +72,9 @@ export default function Login() {
             if (!user) throw new Error(t('Authentication failed'));
             const { data: profile, error: pError } = await db.from('profiles').select('role').eq('id', user.id).single();
             if (pError) throw pError;
-            router.replace(profile.role === 'trainer' ? '/trainer' : '/student');
+            // Back to the page that sent them here (e.g. a workout PDF link), only inside this site.
+            const next = new URLSearchParams(window.location.search).get('next') || '';
+            router.replace(next.startsWith('/') && !next.startsWith('//') && !next.includes('\\') ? next : profile.role === 'trainer' ? '/trainer' : '/student');
         } catch (err) {
             const raw = (err as { message?: string } | null)?.message || '';
             setMessage(raw === 'Invalid login credentials' ? t('Wrong email or password.') : raw || t('Something went wrong'));

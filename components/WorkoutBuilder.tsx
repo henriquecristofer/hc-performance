@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import ExerciseMedia from './ExerciseMedia';
+import SendProgramWhatsApp from './SendProgramWhatsApp';
 import { useT } from '@/lib/i18n';
 import { SUPERSET_LETTERS, supersetLabels } from '@/lib/superset';
 type Program = { id: string; name: string; client_id: string };
@@ -36,6 +37,7 @@ export default function WorkoutBuilder({ programs, exercises, trainer, clientId 
                     if (error) throw error;
                 });
             }}>{t('Save as template')}</button>}
+            {trainer && <SendProgramWhatsApp programId={programId} programName={visible.find(p => p.id === programId)?.name || ''} clientId={clientId} />}
         </div>}
         {!!programId && <><div className="grid md:grid-cols-2 gap-3"><div><label className={field}>{t('Workout day')}</label><select value={dayId} onChange={e => setDayId(e.target.value)}><option value="">{t('Select a day')}</option>{days.map(d => <option key={d.id} value={d.id}>{d.title}</option>)}</select></div>{trainer && <div><label className={field}>{t('New workout day')}</label><div className="flex gap-2"><input value={title} onChange={e => setTitle(e.target.value)} placeholder={t('e.g. Lower Body')} /><button className="btn whitespace-nowrap" disabled={busy || !title.trim()} onClick={() => void run(async () => { const { data, error } = await supabase().from('workout_days').insert({ program_id: programId, title: title.trim(), position: days.length + 1 }).select('id').single(); if (error) throw error; await refreshDays(data.id); setTitle(`${t('Day')} ${days.length + 2}`) })}>{t('Add day')}</button></div></div>}</div>
             {!!dayId && <><div className="space-y-2"><h3 className="font-semibold">{t('Exercises')}</h3>{items.length ? items.map(item => <div key={item.id} className="bg-slate-800 rounded-xl p-3 flex justify-between gap-3 items-center"><div><p className="font-semibold">{labels[item.id] ? <span className="me-2 rounded-md bg-teal-500/20 px-1.5 py-0.5 text-xs font-bold text-teal-200">{labels[item.id]}</span> : <>{item.position}. </>}{exercises.find(x => x.id === item.exercise_id)?.name || t('Exercise')}</p>{labels[item.id] && <p className="text-xs text-teal-300">{t('Superset {letter}: do these exercises back to back, rest after the last one.', { letter: item.superset_group || '' })}</p>}<p className="text-sm muted">{t('{sets} prescribed sets × {reps} reps', { sets: item.sets, reps: item.reps })} · {t('{seconds}s rest', { seconds: item.rest_seconds ?? 0 })}</p>{item.instructions && <p className="text-sm mt-1">{item.instructions}</p>}

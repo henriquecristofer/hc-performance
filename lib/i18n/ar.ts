@@ -1250,6 +1250,11 @@ const ar: Record<string, string> = {
     "Motivational message": "رسالة تحفيزية",
     "Paste it in the chat together with the PDF. The message follows the PDF language; you can edit it.": "الصقها في المحادثة مع ملف PDF. الرسالة بلغة الملف؛ يمكنك تعديلها.",
     "Show on the PDF": "إظهار في ملف PDF",
-    "Theme": "الموضوع"
+    "Theme": "الموضوع",
+    "Open WhatsApp and choose the contact": "افتح واتساب واختر جهة الاتصال",
+    "Open WhatsApp chat": "افتح محادثة واتساب",
+    "Send on WhatsApp": "إرسال عبر واتساب",
+    "The link opens the workout PDF after the client signs in. To send the PDF file itself, use \"Export PDF\", save it and attach it in the chat.": "الرابط يفتح ملف PDF للتمرين بعد تسجيل دخول المتدرب. لإرسال الملف نفسه، استخدم \"تصدير PDF\" واحفظه وأرفقه في المحادثة.",
+    "This client has no phone number. Add it in the client details to open the chat directly.": "لا يوجد رقم هاتف لهذا المتدرب. أضفه في بيانات المتدرب لفتح المحادثة مباشرة."
 };
 export default ar;

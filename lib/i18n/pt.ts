@@ -1250,6 +1250,11 @@ const pt: Record<string, string> = {
     "Motivational message": "Mensagem motivacional",
     "Paste it in the chat together with the PDF. The message follows the PDF language; you can edit it.": "Cole na conversa junto com o PDF. A mensagem segue o idioma do PDF; você pode editar.",
     "Show on the PDF": "Mostrar no PDF",
-    "Theme": "Tema"
+    "Theme": "Tema",
+    "Open WhatsApp and choose the contact": "Abrir WhatsApp e escolher o contato",
+    "Open WhatsApp chat": "Abrir conversa no WhatsApp",
+    "Send on WhatsApp": "Enviar pelo WhatsApp",
+    "The link opens the workout PDF after the client signs in. To send the PDF file itself, use \"Export PDF\", save it and attach it in the chat.": "O link abre o PDF do treino depois que o aluno entra no app. Para mandar o arquivo PDF em si, use \"Exportar PDF\", salve e anexe na conversa.",
+    "This client has no phone number. Add it in the client details to open the chat directly.": "Este aluno não tem telefone cadastrado. Adicione em Dados para abrir a conversa direto."
 };
 export default pt;
