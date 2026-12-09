@@ -1293,6 +1293,7 @@ const pt: Record<string, string> = {
     "Ramadan": "Ramadã",
     "Sport": "Esporte",
     "Longevity": "Longevidade",
-    "Recovery": "Recuperação"
+    "Recovery": "Recuperação",
+    "Replace the text with the example in {lang}? Your changes to this guide will be lost.": "Trocar o texto pelo exemplo em {lang}? As alterações feitas neste guia serão perdidas."
 };
 export default pt;

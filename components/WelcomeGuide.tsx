@@ -38,7 +38,7 @@ export function WelcomeBody({ text, className = '' }: { text: string; className?
 
 /** Coach: create and edit the client's welcome guide. */
 export default function WelcomeGuide({ clientId, clientName }: { clientId: string; clientName: string }) {
-    const { t, lang } = useT();
+    const { t } = useT();
     const [guide, setGuide] = useState<Guide | null | undefined>(undefined);
     const [myTemplate, setMyTemplate] = useState<{ subtitle: string | null; sections: WelcomeSection[] } | null>(null);
     const [coachName, setCoachName] = useState('');
@@ -46,6 +46,7 @@ export default function WelcomeGuide({ clientId, clientName }: { clientId: strin
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [dirty, setDirty] = useState(false);
+    const [guideLang, setGuideLang] = useState<'en' | 'pt'>('en');
     const firstName = (clientName || '').trim().split(' ')[0] || t('Client');
 
     useEffect(() => {
@@ -62,7 +63,9 @@ export default function WelcomeGuide({ clientId, clientName }: { clientId: strin
             ]);
             if (!active) return;
             if (g.error) { setMessage(g.error.message.includes('welcome') ? t('This feature is not set up yet.') : g.error.message); setGuide(null); return; }
-            setGuide((g.data as Guide | null) || null);
+            const loaded = (g.data as Guide | null) || null;
+            if (loaded && /Bem-vind|Olá|Guia de|Parabéns/i.test(`${loaded.title} ${loaded.subtitle || ''} ${loaded.sections[0]?.body || ''}`)) setGuideLang('pt');
+            setGuide(loaded);
             setMyTemplate(tpl.data as { subtitle: string | null; sections: WelcomeSection[] } | null);
             setCoachName(me.data?.full_name || '');
             setDays(link.data?.days_per_week ? String(link.data.days_per_week) : '3');
@@ -73,16 +76,18 @@ export default function WelcomeGuide({ clientId, clientName }: { clientId: strin
 
     const vars = { name: firstName, coach: coachName || 'HC Performance', days };
 
-    function startFrom(source: 'hc' | 'mine') {
-        const tpl = source === 'mine' && myTemplate ? { subtitle: myTemplate.subtitle || '', sections: myTemplate.sections } : defaultWelcomeTemplate(lang);
-        setGuide({
+    function startFrom(source: 'hc' | 'mine', exampleLang: string = guideLang) {
+        const tpl = source === 'mine' && myTemplate ? { subtitle: myTemplate.subtitle || '', sections: myTemplate.sections } : defaultWelcomeTemplate(exampleLang);
+        const title = source === 'mine' ? t('Welcome, {name}!', { name: firstName })
+            : exampleLang === 'pt' ? `Bem-vindo(a), ${firstName}!` : `Welcome, ${firstName}!`;
+        setGuide(g => ({
             client_id: clientId,
-            title: t('Welcome, {name}!', { name: firstName }),
+            title,
             subtitle: fillWelcome(tpl.subtitle, vars),
             sections: tpl.sections.map(s => ({ title: fillWelcome(s.title, vars), body: fillWelcome(s.body, vars) })),
-            published: false,
-            updated_at: ''
-        });
+            published: g?.published ?? false,
+            updated_at: g?.updated_at ?? ''
+        }));
         setDirty(true);
         setMessage('');
     }
@@ -147,7 +152,11 @@ export default function WelcomeGuide({ clientId, clientName }: { clientId: strin
     if (!guide) return <section className="card space-y-3">
         <h2 className="text-xl font-bold">📘 {t('Welcome guide')}</h2>
         <p className="muted text-sm">{t('A personal guide for {name}: what to expect, their focus, the first assessment and your rules. Edit it, share it in the app and print it as PDF.', { name: firstName })}</p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+            <select className="!w-auto" aria-label={t('Language')} value={guideLang} onChange={e => setGuideLang(e.target.value as 'en' | 'pt')}>
+                <option value="en">English</option>
+                <option value="pt">Português</option>
+            </select>
             <button className="btn" onClick={() => startFrom('hc')}>✨ {t('Start from the example')}</button>
             {myTemplate && <button className="btn2" onClick={() => startFrom('mine')}>📄 {t('Start from my template')}</button>}
         </div>
@@ -191,6 +200,12 @@ export default function WelcomeGuide({ clientId, clientName }: { clientId: strin
             {!guide.published
                 ? <button className="btn2" disabled={busy} onClick={() => void save(true)}>👁 {t('Save and share with the client')}</button>
                 : <button className="btn2" disabled={busy} onClick={() => void save(false)}>{t('Hide from the client')}</button>}
+            <button className="btn2" disabled={busy} onClick={() => {
+                const next = guideLang === 'en' ? 'pt' : 'en';
+                if (!window.confirm(t('Replace the text with the example in {lang}? Your changes to this guide will be lost.', { lang: next === 'en' ? 'English' : 'Português' }))) return;
+                setGuideLang(next);
+                startFrom('hc', next);
+            }}>🌐 {guideLang === 'en' ? 'Português' : 'English'}</button>
             <button className="btn2" disabled={busy} onClick={() => void saveAsTemplate()}>⭐ {t('Save as my template')}</button>
             <button className="rounded-lg border border-red-500/50 px-4 py-2 text-sm text-red-400" disabled={busy} onClick={() => void remove()}>{t('Delete')}</button>
         </div>

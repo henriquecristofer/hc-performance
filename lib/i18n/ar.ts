@@ -1293,6 +1293,7 @@ const ar: Record<string, string> = {
     "Ramadan": "رمضان",
     "Sport": "رياضة",
     "Longevity": "طول العمر",
-    "Recovery": "التعافي"
+    "Recovery": "التعافي",
+    "Replace the text with the example in {lang}? Your changes to this guide will be lost.": "استبدال النص بالمثال باللغة {lang}؟ ستفقد التعديلات التي أجريتها على هذا الدليل."
 };
 export default ar;
