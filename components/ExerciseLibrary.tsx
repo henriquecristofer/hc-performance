@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { fetchAllExercises } from '@/lib/exercises';
 import BulkVideoImport from '@/components/BulkVideoImport';
+import ExerciseMediaView from '@/components/ExerciseMedia';
 
 type Exercise = {
   id: string;
@@ -640,6 +641,7 @@ await loadExercises();
               {[e.muscle_group, e.equipment].filter(Boolean).join(' | ')}
             </p>
             <p className="text-sm">{e.instructions}</p>
+            <ExerciseMediaView exerciseId={e.id} />
             <button
   type="button"
   className="btn"
