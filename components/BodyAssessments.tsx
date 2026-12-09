@@ -16,7 +16,7 @@ const ESSENTIAL: MetricKey[] = ['age_years', 'height_cm', 'weight_kg', 'body_fat
 const columns = ['id', 'measured_on', 'notes', 'report_path', 'sex', 'created_by', ...FIELDS.map(f => f.key)].join(',');
 
 /** Shrinks a photo so the upload to the AI stays small (max 2000 px, JPEG). */
-const CHART_METRICS: MetricKey[] = ['weight_kg', 'skeletal_muscle_kg', 'body_fat_pct', 'body_fat_kg', 'visceral_fat_level', 'inbody_score'];
+const CHART_METRICS: MetricKey[] = ['weight_kg', 'skeletal_muscle_kg', 'body_fat_pct', 'body_fat_kg', 'fat_free_mass_kg', 'bmr_kcal', 'visceral_fat_area_cm2', 'visceral_fat_level', 'inbody_score'];
 
 function fmt(value: number | null | undefined, key: MetricKey) {
     if (value === null || value === undefined) return '—';
@@ -371,7 +371,7 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-lg font-bold">{t('{metric} over time', { metric: t(fieldOf(metric).label) })}</h2>
                     <select className="!w-auto" value={metric} onChange={e => setMetric(e.target.value as MetricKey)} aria-label={t('Metric')}>
-                        {CHART_METRICS.map(k => <option key={k} value={k}>{t(fieldOf(k).label)}</option>)}
+                        {CHART_METRICS.filter(k => k === metric || rows.some(r => r[k] !== null)).map(k => <option key={k} value={k}>{t(fieldOf(k).label)}</option>)}
                     </select>
                 </div>
                 {chartPoints.length >= 2

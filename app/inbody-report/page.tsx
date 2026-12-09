@@ -191,6 +191,9 @@ export default function InbodyReportPage() {
                             {series('weight_kg').length >= 2 && <div><p className="report-small">{t('Weight')} (kg)</p><LineChart points={series('weight_kg')} /></div>}
                             {series('skeletal_muscle_kg').length >= 2 && <div><p className="report-small">{t('Skeletal muscle mass')} (kg)</p><LineChart points={series('skeletal_muscle_kg')} /></div>}
                             {series('body_fat_pct').length >= 2 && <div><p className="report-small">{t('Body fat')} (%)</p><LineChart points={series('body_fat_pct')} /></div>}
+                            {series('fat_free_mass_kg').length >= 2 && <div><p className="report-small">{t('Fat-free mass')} (kg)</p><LineChart points={series('fat_free_mass_kg')} /></div>}
+                            {series('visceral_fat_area_cm2').length >= 2 && <div><p className="report-small">{t('Visceral fat area')} (cm²)</p><LineChart points={series('visceral_fat_area_cm2')} /></div>}
+                            {series('bmr_kcal').length >= 2 && <div><p className="report-small">{t('Basal metabolic rate')} (kcal)</p><LineChart points={series('bmr_kcal')} /></div>}
                         </div>
                         <p className="report-small">{t('{count} tests in total', { count: history.length })}</p>
                     </section>}
