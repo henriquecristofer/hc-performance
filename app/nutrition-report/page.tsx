@@ -72,7 +72,7 @@ export default function NutritionReportPage() {
 
     const fmtDate = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
     const num = (v: number | null | undefined) => v == null ? null : Number(v);
-    const lean = body ? num(body.fat_free_mass_kg) ?? (body.weight_kg && body.body_fat_pct != null ? Math.round(Number(body.weight_kg) * (1 - Number(body.body_fat_pct) / 100) * 10) / 10 : null) : null;
+    const lean = body ? num(body.fat_free_mass_kg) : null;
     const fatKg = body ? num(body.body_fat_kg) ?? (body.weight_kg && body.body_fat_pct != null ? Math.round(Number(body.weight_kg) * Number(body.body_fat_pct) / 10) / 10 : null) : null;
     const bodyItems: [string, number | null, string][] = body ? [
         [t('Age'), num(body.age_years), t('years')],

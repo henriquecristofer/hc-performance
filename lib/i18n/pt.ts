@@ -1213,6 +1213,9 @@ const pt: Record<string, string> = {
     "Your body today": "Seu corpo hoje",
     "Your daily targets": "Suas metas diárias",
     "e.g. Focus on protein at every meal this month...": "ex.: Este mês, foco em proteína em todas as refeições...",
-    "per day": "por dia"
+    "per day": "por dia",
+    "Calculated automatically when left blank: muscle %, fat in kg or % and BMI. Lean mass is typed by you (it is not estimated). These values fill in the nutrition calculator.": "Calculados automaticamente se ficarem em branco: % de músculo, gordura em kg ou % e IMC. A massa magra é digitada por você (o app não estima). Esses dados preenchem a calculadora de nutrição.",
+    "Calculated from body weight only. Add the lean mass for a more precise result.": "Calculado só pelo peso. Adicione a massa magra para um resultado mais preciso.",
+    "Filled in from the latest InBody/assessment when there is one. Lean mass is typed by you; the targets use it when filled in.": "Preenchido com o último InBody/avaliação, quando houver. A massa magra é digitada por você; as metas usam esse valor quando preenchido."
 };
 export default pt;

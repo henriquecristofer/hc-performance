@@ -1213,6 +1213,9 @@ const ar: Record<string, string> = {
     "Your body today": "جسمك اليوم",
     "Your daily targets": "أهدافك اليومية",
     "e.g. Focus on protein at every meal this month...": "مثال: ركّز هذا الشهر على البروتين في كل وجبة...",
-    "per day": "يوميا"
+    "per day": "يوميا",
+    "Calculated automatically when left blank: muscle %, fat in kg or % and BMI. Lean mass is typed by you (it is not estimated). These values fill in the nutrition calculator.": "تُحسب تلقائيا إذا تُركت فارغة: نسبة العضلات، الدهون بالكغ أو النسبة ومؤشر كتلة الجسم. الكتلة الخالية من الدهون تكتبها أنت (لا يقدّرها التطبيق). هذه القيم تملأ حاسبة التغذية.",
+    "Calculated from body weight only. Add the lean mass for a more precise result.": "محسوب من الوزن فقط. أضف الكتلة الخالية من الدهون لنتيجة أدق.",
+    "Filled in from the latest InBody/assessment when there is one. Lean mass is typed by you; the targets use it when filled in.": "تُملأ من آخر InBody/تقييم إن وجد. الكتلة الخالية من الدهون تكتبها أنت؛ وتستخدمها الأهداف عند إدخالها."
 };
 export default ar;

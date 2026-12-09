@@ -136,7 +136,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
             if (w?.weight_kg) {
                 const kg = Number(w.weight_kg);
                 const pct = w.body_fat_pct != null ? Number(w.body_fat_pct) : null;
-                const lean = w.fat_free_mass_kg != null ? Number(w.fat_free_mass_kg) : pct != null ? kg * (1 - pct / 100) : null;
+                const lean = w.fat_free_mass_kg != null ? Number(w.fat_free_mass_kg) : null;
                 setCalc(c => ({ ...c, weight: String(Math.round(kg * 10) / 10), fat: pct != null ? String(Math.round(pct * 10) / 10) : '',
                     lean: lean != null ? String(Math.round(lean * 10) / 10) : '', bmr: w.bmr_kcal ? String(w.bmr_kcal) : '' }));
                 const parts = [
@@ -197,7 +197,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
         } else {
             const s = suggestTargets(kg, g, calc.activity);
             setMacros({ calories: String(s.calories), protein: String(s.protein), carbs: String(s.carbs), fat: String(s.fat) });
-            setCalcInfo(t('Calculated from body weight only. Add body fat % or lean mass for a more precise result.'));
+            setCalcInfo(t('Calculated from body weight only. Add the lean mass for a more precise result.'));
         }
         setMessage('');
     }
@@ -295,8 +295,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                         </label>
                         <label className="text-xs text-slate-400">{t('Body weight (kg)')}
                             <input type="number" min={30} max={300} step="0.1" value={calc.weight} onChange={e => {
-                                const kg = Number(e.target.value), pct = Number(calc.fat);
-                                setCalc({ ...calc, weight: e.target.value, lean: kg > 0 && pct > 0 ? String(Math.round(kg * (1 - pct / 100) * 10) / 10) : calc.lean });
+                                setCalc({ ...calc, weight: e.target.value });
                             }} />
                         </label>
                         <label className="text-xs text-slate-400">{t('Activity')}
@@ -310,14 +309,12 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                     <div className="grid gap-2 md:grid-cols-3">
                         <label className="text-xs text-slate-400">{t('Body fat (%)')}
                             <input type="number" min={3} max={70} step="0.1" value={calc.fat} placeholder={t('optional')} onChange={e => {
-                                const pct = Number(e.target.value), kg = Number(calc.weight);
-                                setCalc({ ...calc, fat: e.target.value, lean: kg > 0 && pct > 0 ? String(Math.round(kg * (1 - pct / 100) * 10) / 10) : '' });
+                                setCalc({ ...calc, fat: e.target.value });
                             }} />
                         </label>
                         <label className="text-xs text-slate-400">{t('Lean mass (kg)')}
                             <input type="number" min={20} max={200} step="0.1" value={calc.lean} placeholder={t('optional')} onChange={e => {
-                                const lean = Number(e.target.value), kg = Number(calc.weight);
-                                setCalc({ ...calc, lean: e.target.value, fat: kg > 0 && lean > 0 && lean < kg ? String(Math.round((1 - lean / kg) * 1000) / 10) : calc.fat });
+                                setCalc({ ...calc, lean: e.target.value });
                             }} />
                         </label>
                         <label className="text-xs text-slate-400">{t('Basal metabolism - BMR (kcal)')}
@@ -325,7 +322,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                         </label>
                     </div>
                     {bodyInfo && <p className="text-xs text-slate-300">{bodyInfo}</p>}
-                    <p className="text-xs text-slate-400">{t('Filled in from the latest InBody/assessment when there is one. Fat % and lean mass update each other.')}</p>
+                    <p className="text-xs text-slate-400">{t('Filled in from the latest InBody/assessment when there is one. Lean mass is typed by you; the targets use it when filled in.')}</p>
                     <button type="button" className="btn2 text-sm" onClick={calculate}>🧮 {t('Calculate targets')}</button>
                     {calcInfo && <p className="text-xs text-teal-300">{calcInfo}</p>}
                     <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
