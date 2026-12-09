@@ -356,7 +356,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
     const pageTitle = tab === 'Overview'
-        ? `${greeting}, ${profile.full_name.split(' ')[0] || (isTrainer ? t('Coach') : t('Athlete'))}`
+        ? `${greeting}, ${isTrainer ? t('Coach') : profile.full_name.split(' ')[0] || t('Athlete')}`
         : tab === 'Client Hub' ? current?.label || '' : t(current?.label || tab);
 
     // ---- Views for the selected client (shared by the menu pages and the client hub) ----
