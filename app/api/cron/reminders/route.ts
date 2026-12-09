@@ -7,7 +7,9 @@ type Row = PushTarget & { kind: 'workout' | 'checkin' | 'coach'; data: Record<st
 
 function messageFor(row: Row): PushMessage {
     if (row.kind === 'workout') {
-        return { title: pushText('workoutTitle', row.lang), body: pushText('workoutBody', row.lang, { day: String(row.data.day || '') }), url: '/' };
+        return { title: pushText('workoutTitle', row.lang), body: row.data.time
+            ? pushText('workoutBodyTime', row.lang, { day: String(row.data.day || ''), time: String(row.data.time) })
+            : pushText('workoutBody', row.lang, { day: String(row.data.day || '') }), url: '/' };
     }
     if (row.kind === 'checkin') {
         return { title: pushText('checkinTitle', row.lang), body: pushText('checkinBody', row.lang), url: '/' };
@@ -21,7 +23,7 @@ function messageFor(row: Row): PushMessage {
     return { title: pushText('coachTitle', row.lang), body: parts.join(' · '), url: '/' };
 }
 
-// Runs once a day (vercel.json). Vercel sends "Authorization: Bearer <CRON_SECRET>".
+// Runs once a day at 17:00 UTC = 20:00 Qatar (vercel.json): reminders for tomorrow. Vercel sends "Authorization: Bearer <CRON_SECRET>".
 export async function GET(request: Request) {
     const secret = process.env.CRON_SECRET;
     if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
