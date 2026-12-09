@@ -583,7 +583,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                 {isTrainer && tab === 'My brand' && <CoachBrand coachId={profile.id} />}
                 {isTrainer && tab === 'Insights' && <CoachIntelligence students={students} onOpenClient={id => openClient(id, 'Progress')} />}
 
-                {isTrainer && tab === 'My Clients' && <ClientRoster students={students} onOpen={id => openClient(id)} onManage={() => go('Clients')} onChanged={() => void load()} />}
+                {isTrainer && tab === 'My Clients' && <ClientRoster students={students} onOpen={(id, section) => openClient(id, section)} onManage={() => go('Clients')} onChanged={() => void load()} />}
 
                 {isTrainer && tab === 'Client Hub' && hubView}
 

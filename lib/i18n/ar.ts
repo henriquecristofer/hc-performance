@@ -1365,6 +1365,16 @@ const ar: Record<string, string> = {
     "{count}/7 days": "{count}/7 أيام",
     "{date} · in {count} days · turns {age}": "{date} · بعد {count} أيام · يبلغ {age} عامًا",
     "{month} reports for your clients": "تقارير {month} لمتدربيك",
-    "{name} moved to {date}.": "تم نقل {name} إلى {date}."
+    "{name} moved to {date}.": "تم نقل {name} إلى {date}.",
+    "Choose contact on WhatsApp": "اختر جهة الاتصال في واتساب",
+    "Copy message": "نسخ الرسالة",
+    "Create invite link": "إنشاء رابط الدعوة",
+    "Creating...": "جارٍ الإنشاء...",
+    "Give {name} access to the app": "منح {name} الوصول إلى التطبيق",
+    "Invite link": "رابط الدعوة",
+    "Invite to the app": "دعوة إلى التطبيق",
+    "Send a personal link. When the client creates an account with it, everything you recorded (workouts, program, calendar, InBody, notes, package) moves to their account. Then they can follow the program and log workouts done without you.": "أرسل رابطًا شخصيًا. عندما ينشئ المتدرب حسابه من خلاله، ينتقل كل ما سجّلته (التمارين، البرنامج، التقويم، InBody، الملاحظات، الباقة) إلى حسابه. بعدها يتابع البرنامج ويسجّل التمارين التي يقوم بها بدونك.",
+    "Valid for 30 days and works once. Creating a new link cancels the old one.": "صالح لمدة 30 يومًا ويعمل مرة واحدة. إنشاء رابط جديد يلغي الرابط السابق.",
+    "the client": "المتدرب"
 };
 export default ar;

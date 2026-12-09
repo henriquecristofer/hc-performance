@@ -38,7 +38,7 @@ function daysAgo(iso: string | null, t: TFunction) {
 
 export default function ClientRoster({ students, onOpen, onManage, onChanged }: {
     students: Student[];
-    onOpen: (clientId: string) => void;
+    onOpen: (clientId: string, section?: 'Info') => void;
     onManage: () => void;
     /** Reload the client list after pausing, archiving or removing a client. */
     onChanged: () => void;
@@ -184,6 +184,7 @@ export default function ClientRoster({ students, onOpen, onManage, onChanged }: 
                         <button role="menuitem" className="block w-full px-4 py-2.5 text-start hover:bg-slate-800" onClick={() => { setMenu(''); onOpen(c.id); }}>👤 {t('Open client')}</button>
                         {waNumber(c.phone) && <button role="menuitem" className="block w-full px-4 py-2.5 text-start hover:bg-slate-800" onClick={() => { setMenu(''); window.open(`https://wa.me/${waNumber(c.phone)}`, '_blank', 'noopener'); }}>💬 {t('WhatsApp')}</button>}
                         <button role="menuitem" className="block w-full px-4 py-2.5 text-start hover:bg-slate-800" onClick={() => void act(c, 'pause')}>{c.paused ? `▶️ ${t('Resume training')}` : `⏸ ${t('Pause (travel, holiday)')}`}</button>
+                        {c.managed && <button role="menuitem" className="block w-full px-4 py-2.5 text-start hover:bg-slate-800" onClick={() => { setMenu(''); onOpen(c.id, 'Info'); }}>📲 {t('Invite to the app')}</button>}
                         {!c.managed && <button role="menuitem" className="block w-full px-4 py-2.5 text-start hover:bg-slate-800" onClick={() => void act(c, 'block')}>{c.blocked ? `🔓 ${t('Unblock access')}` : `🔒 ${t('Block app access')}`}</button>}
                         <button role="menuitem" className="block w-full px-4 py-2.5 text-start hover:bg-slate-800" onClick={() => void act(c, 'archive')}>🗃️ {t('Archive (inactive)')}</button>
                         <button role="menuitem" className="block w-full border-t border-slate-800 px-4 py-2.5 text-start text-red-300 hover:bg-red-500/10" onClick={() => void act(c, 'remove')}>🗑️ {t('Remove client')}</button>

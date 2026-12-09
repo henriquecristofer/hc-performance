@@ -1365,6 +1365,16 @@ const pt: Record<string, string> = {
     "{count}/7 days": "{count}/7 dias",
     "{date} · in {count} days · turns {age}": "{date} · em {count} dias · faz {age} anos",
     "{month} reports for your clients": "Relatórios de {month} dos seus alunos",
-    "{name} moved to {date}.": "{name} remarcado para {date}."
+    "{name} moved to {date}.": "{name} remarcado para {date}.",
+    "Choose contact on WhatsApp": "Escolher contato no WhatsApp",
+    "Copy message": "Copiar mensagem",
+    "Create invite link": "Criar link de convite",
+    "Creating...": "Criando...",
+    "Give {name} access to the app": "Dar acesso ao app para {name}",
+    "Invite link": "Link de convite",
+    "Invite to the app": "Convidar para o app",
+    "Send a personal link. When the client creates an account with it, everything you recorded (workouts, program, calendar, InBody, notes, package) moves to their account. Then they can follow the program and log workouts done without you.": "Envie um link pessoal. Quando o aluno criar a conta por ele, tudo o que você registrou (treinos, programa, calendário, InBody, notas, pacote) passa para a conta dele. Assim ele acompanha o programa e marca os treinos que fizer sem você.",
+    "Valid for 30 days and works once. Creating a new link cancels the old one.": "Vale por 30 dias e funciona uma vez. Criar um link novo cancela o anterior.",
+    "the client": "o aluno"
 };
 export default pt;
