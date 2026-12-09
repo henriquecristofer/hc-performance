@@ -1294,6 +1294,12 @@ const pt: Record<string, string> = {
     "Sport": "Esporte",
     "Longevity": "Longevidade",
     "Recovery": "Recuperação",
-    "Replace the text with the example in {lang}? Your changes to this guide will be lost.": "Trocar o texto pelo exemplo em {lang}? As alterações feitas neste guia serão perdidas."
+    "Replace the text with the example in {lang}? Your changes to this guide will be lost.": "Trocar o texto pelo exemplo em {lang}? As alterações feitas neste guia serão perdidas.",
+    "One client": "Um aluno",
+    "Open client calendar": "Abrir calendário do aluno",
+    "Show paused clients ({count})": "Mostrar alunos pausados ({count})",
+    "Tip: set the time in the client calendar so it shows here.": "Dica: defina o horário no calendário do aluno para ele aparecer aqui.",
+    "{count} clients training": "{count} aluno(s) treinando",
+    "{count} sessions planned this month · {clients} clients": "{count} treinos planejados este mês · {clients} alunos"
 };
 export default pt;

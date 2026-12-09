@@ -1294,6 +1294,12 @@ const ar: Record<string, string> = {
     "Sport": "رياضة",
     "Longevity": "طول العمر",
     "Recovery": "التعافي",
-    "Replace the text with the example in {lang}? Your changes to this guide will be lost.": "استبدال النص بالمثال باللغة {lang}؟ ستفقد التعديلات التي أجريتها على هذا الدليل."
+    "Replace the text with the example in {lang}? Your changes to this guide will be lost.": "استبدال النص بالمثال باللغة {lang}؟ ستفقد التعديلات التي أجريتها على هذا الدليل.",
+    "One client": "متدرب واحد",
+    "Open client calendar": "فتح تقويم المتدرب",
+    "Show paused clients ({count})": "إظهار المتدربين المتوقفين مؤقتًا ({count})",
+    "Tip: set the time in the client calendar so it shows here.": "نصيحة: حدّد الوقت في تقويم المتدرب ليظهر هنا.",
+    "{count} clients training": "{count} متدرب يتمرنون",
+    "{count} sessions planned this month · {clients} clients": "{count} حصة مخططة هذا الشهر · {clients} متدربين"
 };
 export default ar;

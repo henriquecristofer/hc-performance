@@ -12,6 +12,7 @@ import JoinCoach from './JoinCoach';
 import WorkoutLibrary from './WorkoutLibrary';
 import InstallPrompt from './InstallPrompt';
 import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
+import CoachCalendar from './CoachCalendar';
 import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
@@ -65,6 +66,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
     const [exercises, setExercises] = useState<{ id: string; name: string }[]>([]);
     const [tab, setTab] = useState('Overview');
     const [calendarFocus, setCalendarFocus] = useState(false);
+    // Coach calendar: every client together, or one client.
+    const [calendarAll, setCalendarAll] = useState(true);
     const [menuOpen, setMenuOpen] = useState(false);
     const [isAdmin, setIsAdmin] = useState(false);
     const [hasCoach, setHasCoach] = useState(true);
@@ -521,7 +524,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                             </span>
                             <span className={clientPaused ? 'font-semibold text-slate-400' : 'text-slate-300'}>{clientPaused ? `⏸ ${t('On pause')}` : t('Active')}</span>
                         </button>}
-                        {needsClient && tab !== 'Client Hub' && clientName && <p className="text-sm text-slate-400 mt-1">{t('Client')}: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
+                        {needsClient && tab !== 'Client Hub' && !(tab === 'Calendar' && calendarAll) && clientName && <p className="text-sm text-slate-400 mt-1">{t('Client')}: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
                     </div>
                 </div>
 
@@ -574,7 +577,16 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
                 {isTrainer && tab === 'Client Hub' && hubView}
 
-                {tab === 'Calendar' && <>{clientPicker}{calendarView}</>}
+                {tab === 'Calendar' && isTrainer && <div className="flex flex-wrap gap-2" role="tablist">
+                    <button role="tab" aria-selected={calendarAll} className={calendarAll ? 'btn' : 'btn2'} onClick={() => setCalendarAll(true)}>👥 {t('All clients')}</button>
+                    <button role="tab" aria-selected={!calendarAll} className={!calendarAll ? 'btn' : 'btn2'} onClick={() => setCalendarAll(false)}>👤 {t('One client')}</button>
+                </div>}
+                {tab === 'Calendar' && isTrainer && calendarAll && <CoachCalendar
+                    students={students}
+                    onStart={startForClient}
+                    onOpenClient={id => { setStartTarget(null); setClientId(id); setCalendarAll(false); window.scrollTo({ top: 0 }); }}
+                />}
+                {tab === 'Calendar' && (!isTrainer || !calendarAll) && <>{clientPicker}{calendarView}</>}
 
                 {isTrainer && tab === 'Train Client' && trainView}
 
