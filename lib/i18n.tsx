@@ -77,3 +77,41 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
         </select>
     </label>;
 }
+
+export const PDF_LANG_STORAGE_KEY = 'hc-performance-pdf-lang';
+
+/**
+ * Printable pages (PDFs) have their own language, independent of the app: English by default,
+ * the last choice is remembered. A small picker floats at the top (hidden when printing).
+ */
+export function PdfLanguageProvider({ children }: { children: ReactNode }) {
+    const [lang, setLangState] = useState<Lang>('en');
+    useEffect(() => {
+        const saved = window.localStorage.getItem(PDF_LANG_STORAGE_KEY);
+        if (saved === 'en' || saved === 'pt' || saved === 'ar') setLangState(saved);
+    }, []);
+    useEffect(() => {
+        document.documentElement.lang = lang;
+        document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    }, [lang]);
+    const setLang = useCallback((l: Lang) => {
+        window.localStorage.setItem(PDF_LANG_STORAGE_KEY, l);
+        setLangState(l);
+    }, []);
+    const value = useMemo<Ctx>(() => ({
+        lang, setLang,
+        t: (s, v) => translate(lang, s, v),
+        locale: LOCALES[lang],
+        dir: lang === 'ar' ? 'rtl' : 'ltr'
+    }), [lang, setLang]);
+    return <I18nContext.Provider value={value}>
+        <div className="no-print fixed end-3 top-3 z-50 flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-2 py-1 text-sm text-neutral-800 shadow">
+            <span aria-hidden="true">🌐</span>
+            <label className="sr-only" htmlFor="pdf-lang">PDF language</label>
+            <select id="pdf-lang" className="!w-auto !border-0 !bg-white !py-1 !text-neutral-900" value={lang} onChange={e => setLang(e.target.value as Lang)}>
+                {LANGS.map(l => <option key={l.code} value={l.code}>PDF: {l.label}</option>)}
+            </select>
+        </div>
+        {children}
+    </I18nContext.Provider>;
+}
