@@ -1255,6 +1255,18 @@ const ar: Record<string, string> = {
     "Open WhatsApp chat": "افتح محادثة واتساب",
     "Send on WhatsApp": "إرسال عبر واتساب",
     "The link opens the workout PDF after the client signs in. To send the PDF file itself, use \"Export PDF\", save it and attach it in the chat.": "الرابط يفتح ملف PDF للتمرين بعد تسجيل دخول المتدرب. لإرسال الملف نفسه، استخدم \"تصدير PDF\" واحفظه وأرفقه في المحادثة.",
-    "This client has no phone number. Add it in the client details to open the chat directly.": "لا يوجد رقم هاتف لهذا المتدرب. أضفه في بيانات المتدرب لفتح المحادثة مباشرة."
+    "This client has no phone number. Add it in the client details to open the chat directly.": "لا يوجد رقم هاتف لهذا المتدرب. أضفه في بيانات المتدرب لفتح المحادثة مباشرة.",
+    "Access blocked": "الوصول محظور",
+    "Archive (inactive)": "أرشفة (غير نشط)",
+    "Archive {name}? They leave your client list and calendar. You can reactivate them in \"Manage clients\" (inactive clients). Nothing is deleted.": "أرشفة {name}؟ سيخرج من قائمة المتدربين والتقويم. يمكنك إعادة تفعيله من \"إدارة المتدربين\" (غير النشطين). لن يُحذف شيء.",
+    "Block app access": "حظر الوصول إلى التطبيق",
+    "Block {name}? They will not be able to use the app until you unblock them. Their data is kept.": "حظر {name}؟ لن يتمكن من استخدام التطبيق حتى تلغي الحظر. البيانات محفوظة.",
+    "Open client": "فتح المتدرب",
+    "Options for {name}": "خيارات {name}",
+    "Pause (travel, holiday)": "إيقاف مؤقت (سفر، إجازة)",
+    "Remove client": "إزالة المتدرب",
+    "Remove {name} for good? You lose access to this client and they disappear from every list. Future calendar workouts are deleted. This cannot be undone.": "إزالة {name} نهائيا؟ ستفقد الوصول إلى هذا المتدرب وسيختفي من كل القوائم. ستُحذف تمارين التقويم القادمة. لا يمكن التراجع.",
+    "Resume training": "استئناف التدريب",
+    "WhatsApp": "واتساب"
 };
 export default ar;

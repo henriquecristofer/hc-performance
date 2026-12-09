@@ -1255,6 +1255,18 @@ const pt: Record<string, string> = {
     "Open WhatsApp chat": "Abrir conversa no WhatsApp",
     "Send on WhatsApp": "Enviar pelo WhatsApp",
     "The link opens the workout PDF after the client signs in. To send the PDF file itself, use \"Export PDF\", save it and attach it in the chat.": "O link abre o PDF do treino depois que o aluno entra no app. Para mandar o arquivo PDF em si, use \"Exportar PDF\", salve e anexe na conversa.",
-    "This client has no phone number. Add it in the client details to open the chat directly.": "Este aluno não tem telefone cadastrado. Adicione em Dados para abrir a conversa direto."
+    "This client has no phone number. Add it in the client details to open the chat directly.": "Este aluno não tem telefone cadastrado. Adicione em Dados para abrir a conversa direto.",
+    "Access blocked": "Acesso bloqueado",
+    "Archive (inactive)": "Arquivar (inativo)",
+    "Archive {name}? They leave your client list and calendar. You can reactivate them in \"Manage clients\" (inactive clients). Nothing is deleted.": "Arquivar {name}? O aluno sai da sua lista e do calendário. Você pode reativar em \"Gerenciar alunos\" (alunos inativos). Nada é apagado.",
+    "Block app access": "Bloquear acesso ao app",
+    "Block {name}? They will not be able to use the app until you unblock them. Their data is kept.": "Bloquear {name}? O aluno não consegue usar o app até você desbloquear. Os dados são mantidos.",
+    "Open client": "Abrir aluno",
+    "Options for {name}": "Opções de {name}",
+    "Pause (travel, holiday)": "Pausar (viagem, férias)",
+    "Remove client": "Remover aluno",
+    "Remove {name} for good? You lose access to this client and they disappear from every list. Future calendar workouts are deleted. This cannot be undone.": "Remover {name} definitivamente? Você perde o acesso a este aluno e ele some de todas as listas. Os treinos futuros do calendário são apagados. Não dá para desfazer.",
+    "Resume training": "Reativar treinos",
+    "WhatsApp": "WhatsApp"
 };
 export default pt;
