@@ -12,6 +12,8 @@ type Card = {
     managed: boolean;
     lastWorkout: string | null;
     today: string[];
+    /** Earliest start time today ("07:00"), or "" when no time is set. */
+    todayTime: string;
     trainedToday: boolean;
     paused: boolean;
     blocked: boolean;
@@ -65,7 +67,7 @@ export default function ClientRoster({ students, onOpen, onManage, onChanged }: 
                     db.from('workout_sessions').select('client_id,completed_at')
                         .in('client_id', ids).not('completed_at', 'is', null)
                         .order('completed_at', { ascending: false }).limit(1000),
-                    db.from('scheduled_workouts').select('client_id,workout_days(title)')
+                    db.from('scheduled_workouts').select('client_id,start_time,workout_days(title)')
                         .in('client_id', ids).eq('scheduled_date', todayKey),
                     db.from('trainer_clients').select('client_id,access_blocked').eq('trainer_id', user?.id || '').in('client_id', ids),
                     db.from('client_info').select('client_id,phone').in('client_id', ids)
@@ -81,9 +83,14 @@ export default function ClientRoster({ students, onOpen, onManage, onChanged }: 
                 const last: Record<string, string> = {};
                 for (const s of sessions.data || []) if (!last[s.client_id]) last[s.client_id] = s.completed_at;
                 const today: Record<string, string[]> = {};
-                for (const row of (planned.data || []) as { client_id: string; workout_days: { title: string } | { title: string }[] | null }[]) {
+                const firstTime: Record<string, string> = {};
+                const plannedRows = ((planned.data || []) as { client_id: string; start_time: string | null; workout_days: { title: string } | { title: string }[] | null }[])
+                    .slice().sort((a, b) => (a.start_time || '99').localeCompare(b.start_time || '99'));
+                for (const row of plannedRows) {
                     const day = Array.isArray(row.workout_days) ? row.workout_days[0] : row.workout_days;
-                    (today[row.client_id] ||= []).push(day?.title || t('Workout'));
+                    const time = row.start_time ? row.start_time.slice(0, 5) : '';
+                    (today[row.client_id] ||= []).push(`${time ? `🕒 ${time} ` : ''}${day?.title || t('Workout')}`);
+                    if (time && !firstTime[row.client_id]) firstTime[row.client_id] = time;
                 }
                 const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
 
@@ -94,6 +101,7 @@ export default function ClientRoster({ students, onOpen, onManage, onChanged }: 
                     managed: managed[s.id] || false,
                     lastWorkout: last[s.id] || null,
                     today: today[s.id] || [],
+                    todayTime: firstTime[s.id] || '',
                     trainedToday: Boolean(last[s.id] && Date.parse(last[s.id]) >= todayStart.getTime()),
                     paused: Boolean(s.paused),
                     blocked: blocked.has(s.id),
@@ -112,9 +120,10 @@ export default function ClientRoster({ students, onOpen, onManage, onChanged }: 
     const visible = useMemo(() => {
         const q = search.trim().toLowerCase();
         const list = q ? cards.filter(c => c.name.toLowerCase().includes(q)) : cards;
-        // Clients with a workout planned today come first.
+        // Clients with a workout planned today come first, earliest time first.
         // Paused clients go last.
-        return [...list].sort((a, b) => Number(a.paused) - Number(b.paused) || Number(b.today.length > 0) - Number(a.today.length > 0) || a.name.localeCompare(b.name));
+        return [...list].sort((a, b) => Number(a.paused) - Number(b.paused) || Number(b.today.length > 0) - Number(a.today.length > 0)
+            || (a.today.length && b.today.length ? (a.todayTime || '99').localeCompare(b.todayTime || '99') : 0) || a.name.localeCompare(b.name));
     }, [cards, search]);
 
     async function act(c: Card, action: 'pause' | 'block' | 'archive' | 'remove') {

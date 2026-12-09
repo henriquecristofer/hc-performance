@@ -6,7 +6,7 @@ import { useT } from '@/lib/i18n';
 import { dateKey } from './TrainingCalendar';
 
 type Student = { id: string; full_name: string; paused?: boolean };
-type Row = { id: string; clientId: string; date: string; time: string; title: string; programId: string | null; dayId: string | null };
+type Row = { id: string; clientId: string; date: string; time: string; title: string; program: string; programId: string | null; dayId: string | null };
 type Status = 'done' | 'missed' | 'today' | 'upcoming';
 
 const STYLE: Record<Status, string> = {
@@ -41,6 +41,8 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
     const [showPaused, setShowPaused] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [refresh, setRefresh] = useState(0);
     const detailRef = useRef<HTMLDivElement>(null);
 
     const visible = students.filter(s => showPaused || !s.paused);
@@ -71,7 +73,7 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
             const from = fromKey(gridStart);
             const to = fromKey(gridEnd); to.setDate(to.getDate() + 1);
             const [sched, sess] = await Promise.all([
-                db.from('scheduled_workouts').select('id,client_id,scheduled_date,start_time,title,program_id,workout_day_id,workout_days(title)')
+                db.from('scheduled_workouts').select('id,client_id,scheduled_date,start_time,title,program_id,workout_day_id,workout_days(title),programs(name)')
                     .in('client_id', ids).gte('scheduled_date', gridStart).lte('scheduled_date', gridEnd).limit(5000),
                 db.from('workout_sessions').select('client_id,completed_at').in('client_id', ids).not('completed_at', 'is', null)
                     .gte('completed_at', from.toISOString()).lt('completed_at', to.toISOString()).limit(5000)
@@ -79,14 +81,35 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
             if (!active) return;
             if (sched.error) { setMessage(sched.error.message); setLoading(false); return; }
             setMessage('');
-            setRows(((sched.data || []) as unknown as { id: string; client_id: string; scheduled_date: string; start_time: string | null; title: string | null; program_id: string | null; workout_day_id: string | null; workout_days: { title: string } | { title: string }[] | null }[])
-                .map(r => ({ id: r.id, clientId: r.client_id, date: r.scheduled_date, time: r.start_time ? r.start_time.slice(0, 5) : '', title: one(r.workout_days)?.title || r.title || t('Session'), programId: r.program_id, dayId: r.workout_day_id })));
+            setRows(((sched.data || []) as unknown as { id: string; client_id: string; scheduled_date: string; start_time: string | null; title: string | null; program_id: string | null; workout_day_id: string | null; workout_days: { title: string } | { title: string }[] | null; programs: { name: string } | { name: string }[] | null }[])
+                .map(r => ({ id: r.id, clientId: r.client_id, date: r.scheduled_date, time: r.start_time ? r.start_time.slice(0, 5) : '', title: one(r.workout_days)?.title || r.title || t('Session'), program: one(r.programs)?.name || '', programId: r.program_id, dayId: r.workout_day_id })));
             setDoneKeys(new Set(((sess.data || []) as { client_id: string; completed_at: string }[]).map(s => `${s.client_id}|${dateKey(new Date(s.completed_at))}`)));
             setLoading(false);
         })();
         return () => { active = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [idKey, gridStart, gridEnd]);
+    }, [idKey, gridStart, gridEnd, refresh]);
+
+    /** Save the time of one session, and optionally of the client's next sessions on the same weekday. */
+    async function saveTime(r: Row, value: string) {
+        if (value === r.time) return;
+        setBusy(true); setMessage('');
+        const db = supabase();
+        const time = value || null;
+        let ids = [r.id];
+        const weekday = fromKey(r.date).toLocaleDateString(locale, { weekday: 'long' });
+        if (value && window.confirm(t('Use {time} for all of {name}\'s next sessions on {weekday}?', { time: value, name: firstName(r.clientId), weekday }))) {
+            const { data, error } = await db.from('scheduled_workouts').select('id,scheduled_date').eq('client_id', r.clientId).gte('scheduled_date', r.date).limit(1000);
+            if (error) { setBusy(false); setMessage(error.message); return; }
+            const day = fromKey(r.date).getDay();
+            ids = ((data || []) as { id: string; scheduled_date: string }[]).filter(x => fromKey(x.scheduled_date).getDay() === day).map(x => x.id);
+        }
+        const { error } = await db.from('scheduled_workouts').update({ start_time: time }).in('id', ids);
+        setBusy(false);
+        if (error) { setMessage(error.message); return; }
+        setMessage(ids.length > 1 ? t('Time saved for {count} sessions.', { count: ids.length }) : t('Time saved.'));
+        setRefresh(x => x + 1);
+    }
 
     const sortRows = (a: Row, b: Row) => (a.time || '99').localeCompare(b.time || '99') || nameOf(a.clientId).localeCompare(nameOf(b.clientId));
     const byDate = useMemo(() => {
@@ -173,10 +196,12 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
                 const status = statusOf(r);
                 return <div key={r.id} className="space-y-2 rounded-xl bg-slate-800 p-3">
                     <div className="flex items-start gap-3">
-                        <span className="min-w-[52px] text-lg font-bold text-teal-300">{r.time || '--:--'}</span>
+                        <input type="time" aria-label={t('Session time')} disabled={busy} key={`${r.id}-${r.time}`} defaultValue={r.time}
+                            className={`!w-[104px] !px-2 !py-1 text-base font-bold ${r.time ? 'text-teal-300' : 'text-slate-400'}`}
+                            onBlur={e => void saveTime(r, e.target.value)} />
                         <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold">{nameOf(r.clientId)}</p>
-                            <p className="truncate text-xs text-slate-400">{r.title} · <span className={status === 'done' ? 'text-green-300' : status === 'missed' ? 'text-amber-300' : 'text-teal-300'}>{t(LABEL[status])}</span></p>
+                            <p className="truncate text-xs text-slate-400">{r.title}{r.program ? ` · ${r.program}` : ''} · <span className={status === 'done' ? 'text-green-300' : status === 'missed' ? 'text-amber-300' : 'text-teal-300'}>{t(LABEL[status])}</span></p>
                         </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -186,7 +211,7 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
                     </div>
                 </div>;
             })}
-            {selectedRows.some(r => !r.time) && <p className="text-xs text-slate-400">{t('Tip: set the time in the client calendar so it shows here.')}</p>}
+            {selectedRows.some(r => !r.time) && <p className="text-xs text-slate-400">{t('Tip: type the time next to each client. The calendar puts them in order, earliest first.')}</p>}
         </section>
     </div>;
 }

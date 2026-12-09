@@ -1300,6 +1300,10 @@ const pt: Record<string, string> = {
     "Show paused clients ({count})": "Mostrar alunos pausados ({count})",
     "Tip: set the time in the client calendar so it shows here.": "Dica: defina o horário no calendário do aluno para ele aparecer aqui.",
     "{count} clients training": "{count} aluno(s) treinando",
-    "{count} sessions planned this month · {clients} clients": "{count} treinos planejados este mês · {clients} alunos"
+    "{count} sessions planned this month · {clients} clients": "{count} treinos planejados este mês · {clients} alunos",
+    "Time saved for {count} sessions.": "Horário salvo em {count} treinos.",
+    "Time saved.": "Horário salvo.",
+    "Tip: type the time next to each client. The calendar puts them in order, earliest first.": "Dica: digite o horário ao lado de cada aluno. O calendário coloca em ordem, do mais cedo para o mais tarde.",
+    "Use {time} for all of {name}'s next sessions on {weekday}?": "Usar {time} em todos os próximos treinos de {name} na(o) {weekday}?"
 };
 export default pt;

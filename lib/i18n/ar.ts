@@ -1300,6 +1300,10 @@ const ar: Record<string, string> = {
     "Show paused clients ({count})": "إظهار المتدربين المتوقفين مؤقتًا ({count})",
     "Tip: set the time in the client calendar so it shows here.": "نصيحة: حدّد الوقت في تقويم المتدرب ليظهر هنا.",
     "{count} clients training": "{count} متدرب يتمرنون",
-    "{count} sessions planned this month · {clients} clients": "{count} حصة مخططة هذا الشهر · {clients} متدربين"
+    "{count} sessions planned this month · {clients} clients": "{count} حصة مخططة هذا الشهر · {clients} متدربين",
+    "Time saved for {count} sessions.": "تم حفظ الوقت لـ {count} حصص.",
+    "Time saved.": "تم حفظ الوقت.",
+    "Tip: type the time next to each client. The calendar puts them in order, earliest first.": "نصيحة: اكتب الوقت بجانب كل متدرب. يرتبهم التقويم من الأبكر إلى الأحدث.",
+    "Use {time} for all of {name}'s next sessions on {weekday}?": "استخدام {time} لكل حصص {name} القادمة يوم {weekday}؟"
 };
 export default ar;
