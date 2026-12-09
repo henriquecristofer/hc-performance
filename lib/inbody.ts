@@ -5,20 +5,20 @@ export type Better = 'up' | 'down' | null;
 export type FieldGroup = 'main' | 'more' | 'segment';
 
 export const INBODY_FIELDS = [
+    { key: 'age_years', label: 'Age', unit: 'years', step: '1', better: null, group: 'main', min: 5, max: 110 },
+    { key: 'height_cm', label: 'Height', unit: 'cm', step: '0.1', better: null, group: 'main', min: 80, max: 250 },
     { key: 'weight_kg', label: 'Weight', unit: 'kg', step: '0.1', better: null, group: 'main', min: 20, max: 400 },
-    { key: 'skeletal_muscle_kg', label: 'Skeletal muscle mass', unit: 'kg', step: '0.1', better: 'up', group: 'main', min: 0, max: 200 },
-    { key: 'body_fat_kg', label: 'Body fat mass', unit: 'kg', step: '0.1', better: 'down', group: 'main', min: 0, max: 300 },
     { key: 'body_fat_pct', label: 'Body fat', unit: '%', step: '0.1', better: 'down', group: 'main', min: 0, max: 80 },
+    { key: 'body_fat_kg', label: 'Body fat mass', unit: 'kg', step: '0.1', better: 'down', group: 'main', min: 0, max: 300 },
+    { key: 'skeletal_muscle_kg', label: 'Skeletal muscle mass', unit: 'kg', step: '0.1', better: 'up', group: 'main', min: 0, max: 200 },
+    { key: 'fat_free_mass_kg', label: 'Fat-free mass', unit: 'kg', step: '0.1', better: 'up', group: 'main', min: 0, max: 300 },
+    { key: 'bmr_kcal', label: 'Basal metabolic rate', unit: 'kcal', step: '1', better: null, group: 'main', min: 300, max: 6000 },
     { key: 'visceral_fat_level', label: 'Visceral fat level', unit: '', step: '1', better: 'down', group: 'main', min: 0, max: 30 },
     { key: 'inbody_score', label: 'InBody score', unit: 'pts', step: '1', better: 'up', group: 'main', min: 0, max: 120 },
-    { key: 'height_cm', label: 'Height', unit: 'cm', step: '0.1', better: null, group: 'more', min: 80, max: 250 },
-    { key: 'age_years', label: 'Age', unit: 'years', step: '1', better: null, group: 'more', min: 5, max: 110 },
     { key: 'bmi', label: 'BMI', unit: '', step: '0.1', better: null, group: 'more', min: 5, max: 100 },
-    { key: 'fat_free_mass_kg', label: 'Fat-free mass', unit: 'kg', step: '0.1', better: 'up', group: 'more', min: 0, max: 300 },
     { key: 'total_body_water_l', label: 'Total body water', unit: 'L', step: '0.1', better: null, group: 'more', min: 0, max: 200 },
     { key: 'protein_kg', label: 'Protein', unit: 'kg', step: '0.1', better: 'up', group: 'more', min: 0, max: 100 },
     { key: 'minerals_kg', label: 'Minerals', unit: 'kg', step: '0.01', better: null, group: 'more', min: 0, max: 50 },
-    { key: 'bmr_kcal', label: 'Basal metabolic rate', unit: 'kcal', step: '1', better: null, group: 'more', min: 300, max: 6000 },
     { key: 'waist_hip_ratio', label: 'Waist-hip ratio', unit: '', step: '0.01', better: 'down', group: 'more', min: 0.3, max: 2 },
     { key: 'lean_right_arm_kg', label: 'Right arm', unit: 'kg', step: '0.01', better: 'up', group: 'segment', min: 0, max: 30 },
     { key: 'lean_left_arm_kg', label: 'Left arm', unit: 'kg', step: '0.01', better: 'up', group: 'segment', min: 0, max: 30 },
@@ -55,6 +55,12 @@ export type InbodyInsight = {
     next_assessment: string;
     refer_to_professional: string | null;
 };
+
+/** Skeletal muscle as % of body weight (not printed on every sheet, so it is calculated). */
+export function musclePct(muscleKg: number | null | undefined, weightKg: number | null | undefined): number | null {
+    if (!muscleKg || !weightKg) return null;
+    return Math.round((Number(muscleKg) / Number(weightKg)) * 1000) / 10;
+}
 
 /** Keep a value only if it is a finite number inside the field's range. */
 export function cleanValue(key: MetricKey, value: unknown): number | null {

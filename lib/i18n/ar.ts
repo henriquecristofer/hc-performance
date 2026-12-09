@@ -1196,6 +1196,23 @@ const ar: Record<string, string> = {
     "Lean mass (kg)": "الكتلة الخالية من الدهون (كغ)",
     "With body composition: BMR from lean mass (or InBody) × activity, -20% to lose fat or +10% to gain; protein 2.2-2.6 g per kg of lean mass. Fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.": "مع تركيب الجسم: الأيض الأساسي من الكتلة الخالية (أو InBody) × النشاط، -٢٠٪ لخسارة الدهون أو +١٠٪ للزيادة؛ بروتين ٢٫٢-٢٫٦ غ لكل كغ كتلة خالية. الدهون ٢٥٪ من السعرات والكربوهيدرات الباقي. عدّل بعد ٢-٣ أسابيع. اتركه فارغا لعدم إظهار الأهداف.",
     "optional": "اختياري",
-    "optional, from InBody": "اختياري، من InBody"
+    "optional, from InBody": "اختياري، من InBody",
+    "About {g} g of protein per meal (4 meals).": "حوالي {g} غ بروتين في كل وجبة (٤ وجبات).",
+    "An example to guide you; adjust portions to your targets.": "مثال للاسترشاد؛ عدّل الحصص حسب أهدافك.",
+    "Best protein sources": "أفضل مصادر البروتين",
+    "Calculated automatically when left blank: muscle %, fat in kg or %, lean mass and BMI. They also fill in the nutrition calculator.": "تُحسب تلقائيا إذا تُركت فارغة: نسبة العضلات، الدهون بالكغ أو النسبة، الكتلة الخالية من الدهون ومؤشر كتلة الجسم. وتملأ أيضا حاسبة التغذية.",
+    "Food": "الطعام",
+    "General guidance for healthy adults. It does not replace a doctor or dietitian. If you have a health condition, take medicine or are pregnant, check with your doctor first.": "إرشادات عامة للبالغين الأصحاء. لا تغني عن الطبيب أو أخصائي التغذية. إذا كانت لديك حالة صحية أو تتناول أدوية أو كنتِ حاملا، استشر طبيبك أولا.",
+    "Latest InBody": "آخر InBody",
+    "More values (BMI, water, protein, minerals...)": "قيم أخرى (مؤشر الكتلة، الماء، البروتين، المعادن...)",
+    "Muscle mass (%)": "الكتلة العضلية (٪)",
+    "No nutrition plan yet.": "لا توجد خطة تغذية بعد.",
+    "Nutrition PDF (tips and supplements)": "ملف PDF للتغذية (نصائح ومكملات)",
+    "Nutrition guide": "دليل التغذية",
+    "Portion": "الحصة",
+    "Your body today": "جسمك اليوم",
+    "Your daily targets": "أهدافك اليومية",
+    "e.g. Focus on protein at every meal this month...": "مثال: ركّز هذا الشهر على البروتين في كل وجبة...",
+    "per day": "يوميا"
 };
 export default ar;

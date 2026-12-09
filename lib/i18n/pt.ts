@@ -1196,6 +1196,23 @@ const pt: Record<string, string> = {
     "Lean mass (kg)": "Massa magra (kg)",
     "With body composition: BMR from lean mass (or InBody) × activity, -20% to lose fat or +10% to gain; protein 2.2-2.6 g per kg of lean mass. Fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.": "Com composição corporal: TMB pela massa magra (ou InBody) × atividade, -20% para perder gordura ou +10% para ganhar; proteína 2,2-2,6 g por kg de massa magra. Gordura 25% das calorias, carboidratos o restante. Sem composição, usa só o peso. Ajuste após 2-3 semanas pelos resultados. Deixe vazio para não mostrar metas.",
     "optional": "opcional",
-    "optional, from InBody": "opcional, do InBody"
+    "optional, from InBody": "opcional, do InBody",
+    "About {g} g of protein per meal (4 meals).": "Cerca de {g} g de proteína por refeição (4 refeições).",
+    "An example to guide you; adjust portions to your targets.": "Um exemplo para te orientar; ajuste as porções às suas metas.",
+    "Best protein sources": "Melhores fontes de proteína",
+    "Calculated automatically when left blank: muscle %, fat in kg or %, lean mass and BMI. They also fill in the nutrition calculator.": "Calculados automaticamente se ficarem em branco: % de músculo, gordura em kg ou %, massa magra e IMC. Esses dados também preenchem a calculadora de nutrição.",
+    "Food": "Alimento",
+    "General guidance for healthy adults. It does not replace a doctor or dietitian. If you have a health condition, take medicine or are pregnant, check with your doctor first.": "Orientações gerais para adultos saudáveis. Não substituem médico ou nutricionista. Se você tem alguma condição de saúde, toma remédios ou está grávida, consulte seu médico antes.",
+    "Latest InBody": "Último InBody",
+    "More values (BMI, water, protein, minerals...)": "Mais valores (IMC, água, proteína, minerais...)",
+    "Muscle mass (%)": "Massa muscular (%)",
+    "No nutrition plan yet.": "Ainda não há plano de nutrição.",
+    "Nutrition PDF (tips and supplements)": "PDF de nutrição (dicas e suplementos)",
+    "Nutrition guide": "Guia de nutrição",
+    "Portion": "Porção",
+    "Your body today": "Seu corpo hoje",
+    "Your daily targets": "Suas metas diárias",
+    "e.g. Focus on protein at every meal this month...": "ex.: Este mês, foco em proteína em todas as refeições...",
+    "per day": "por dia"
 };
 export default pt;

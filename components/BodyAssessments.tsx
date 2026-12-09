@@ -6,7 +6,7 @@ import InbodyInsights from './InbodyInsights';
 import { authHeaders } from '@/lib/apiAuth';
 import { toBase64ForAi } from '@/lib/aiFile';
 import { useT } from '@/lib/i18n';
-import { INBODY_FIELDS as FIELDS, FIELD_LIST, type InbodyField as Field, type MetricKey, type Sex, type InbodyReading } from '@/lib/inbody';
+import { INBODY_FIELDS as FIELDS, FIELD_LIST, type InbodyField as Field, type MetricKey, type Sex, type InbodyReading, musclePct } from '@/lib/inbody';
 
 type Assessment = { id: string; measured_on: string; notes: string | null; report_path: string | null; sex: Sex | null } & Record<MetricKey, number | null>;
 
@@ -164,6 +164,11 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             if (values.body_fat_pct === null && values.body_fat_kg && values.weight_kg) {
                 values.body_fat_pct = Math.round((values.body_fat_kg / values.weight_kg) * 1000) / 10;
             }
+            // ...and the other way round, plus lean mass and BMI, so nutrition has everything it needs.
+            const r1 = (n: number) => Math.round(n * 10) / 10;
+            if (values.body_fat_kg === null && values.body_fat_pct && values.weight_kg) values.body_fat_kg = r1(values.weight_kg * values.body_fat_pct / 100);
+            if (values.fat_free_mass_kg === null && values.body_fat_kg && values.weight_kg && values.body_fat_kg < values.weight_kg) values.fat_free_mass_kg = r1(values.weight_kg - values.body_fat_kg);
+            if (values.bmi === null && values.weight_kg && values.height_cm) values.bmi = r1(values.weight_kg / Math.pow(values.height_cm / 100, 2));
             if (!Object.values(values).some(v => v !== null)) throw new Error(t('Enter at least one value.'));
 
             const db = supabase();
@@ -278,9 +283,15 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                 </select>
             </div>
             {FIELD_LIST.filter(f => f.group === 'main').map(input)}
+            {(() => {
+                const pct = musclePct(Number(form.skeletal_muscle_kg.replace(',', '.')) || null, Number(form.weight_kg.replace(',', '.')) || null);
+                return <div><p className="label">{t('Muscle mass (%)')}</p>
+                    <p className="rounded-xl border border-slate-700 px-3 py-2.5 text-slate-300">{pct !== null ? `${pct} %` : '—'}</p></div>;
+            })()}
         </div>
+        <p className="text-xs text-slate-400">{t('Calculated automatically when left blank: muscle %, fat in kg or %, lean mass and BMI. They also fill in the nutrition calculator.')}</p>
         <details>
-            <summary className="cursor-pointer text-sm font-semibold text-teal-300">{t('More values (height, age, BMI, water, protein, BMR...)')}</summary>
+            <summary className="cursor-pointer text-sm font-semibold text-teal-300">{t('More values (BMI, water, protein, minerals...)')}</summary>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FIELD_LIST.filter(f => f.group === 'more').map(input)}</div>
         </details>
         <details>
@@ -332,6 +343,10 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                         <p className="mt-1 text-2xl font-bold">{fmt(latest[f.key], f.key)}</p>
                         {baseline && <p className="mt-1 text-xs"><Delta from={baseline[f.key]} to={latest[f.key]} metric={f.key} /> <span className="text-slate-500">{t('since {date}', { date: fmtDate(baseline.measured_on, { day: 'numeric', month: 'short' }) })}</span></p>}
                     </div>)}
+                    {musclePct(latest.skeletal_muscle_kg, latest.weight_kg) !== null && <div className="card !p-4">
+                        <p className="text-xs text-slate-400">{t('Muscle mass (%)')}</p>
+                        <p className="mt-1 text-2xl font-bold">{musclePct(latest.skeletal_muscle_kg, latest.weight_kg)} %</p>
+                    </div>}
                 </div>
             </section>
 

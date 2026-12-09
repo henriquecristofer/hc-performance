@@ -93,7 +93,7 @@ export function NutritionPrompt({ clientId, onOpen }: { clientId: string; onOpen
 }
 
 export default function Nutrition({ clientId, isCoach }: { clientId: string; isCoach: boolean }) {
-    const { t } = useT();
+    const { t, locale } = useT();
     const [plan, setPlan] = useState<Plan | null>(null);
     const [days, setDays] = useState<Day[]>([]);
     const [loading, setLoading] = useState(true);
@@ -112,6 +112,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     const [supps, setSupps] = useState<ChosenSupplement[]>([]);
     const [calc, setCalc] = useState({ weight: '', fat: '', lean: '', bmr: '', activity: 'moderate' as Activity });
     const [calcInfo, setCalcInfo] = useState('');
+    const [bodyInfo, setBodyInfo] = useState('');
 
     const todayKey = localDay();
     const from = useMemo(() => daysBack(14)[0], []);
@@ -131,13 +132,19 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
         else { setWater(2500); setHabits(SUGGESTIONS.slice(0, 3).map(s => t(s))); setNotes(''); }
         // Latest body weight, for the calorie calculator.
         if (isCoach) {
-            const { data: w } = await supabase().from('body_assessments').select('weight_kg,body_fat_pct,fat_free_mass_kg,bmr_kcal').eq('client_id', clientId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle();
+            const { data: w } = await supabase().from('body_assessments').select('measured_on,age_years,height_cm,weight_kg,body_fat_pct,body_fat_kg,skeletal_muscle_kg,fat_free_mass_kg,bmr_kcal').eq('client_id', clientId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle();
             if (w?.weight_kg) {
                 const kg = Number(w.weight_kg);
                 const pct = w.body_fat_pct != null ? Number(w.body_fat_pct) : null;
                 const lean = w.fat_free_mass_kg != null ? Number(w.fat_free_mass_kg) : pct != null ? kg * (1 - pct / 100) : null;
                 setCalc(c => ({ ...c, weight: String(Math.round(kg * 10) / 10), fat: pct != null ? String(Math.round(pct * 10) / 10) : '',
                     lean: lean != null ? String(Math.round(lean * 10) / 10) : '', bmr: w.bmr_kcal ? String(w.bmr_kcal) : '' }));
+                const parts = [
+                    w.age_years ? `${w.age_years} ${t('years')}` : '', w.height_cm ? `${Number(w.height_cm)} cm` : '', `${kg} kg`,
+                    pct != null ? `${t('Fat')} ${pct}%` : '', w.skeletal_muscle_kg ? `${t('Muscle')} ${Number(w.skeletal_muscle_kg)} kg` : '',
+                    w.bmr_kcal ? `TMB ${w.bmr_kcal} kcal` : ''
+                ].filter(Boolean);
+                setBodyInfo(`📊 ${t('Latest InBody')} (${new Date(`${w.measured_on}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}): ${parts.join(' · ')}`);
             }
         }
         setLoading(false);
@@ -220,10 +227,13 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
 
     if (loading) return <section className="card"><p className="muted">{t('Loading...')}</p></section>;
 
-    const tabs = <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-800 p-1 md:grid-cols-4">
-        {([['today', isCoach ? 'Plan' : 'Today', '🎯'], ['foods', 'Foods', '🍽️'], ['supps', 'Supplements', '💊'], ['tips', 'Tips', '💡']] as const).map(([id, label, icon]) =>
-            <button key={id} type="button" onClick={() => setTab(id)}
-                className={`rounded-lg py-2 text-sm font-semibold ${tab === id ? 'bg-teal-400 text-slate-950' : 'text-slate-300'}`}>{icon} {t(label)}</button>)}
+    const tabs = <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-800 p-1 md:grid-cols-4">
+            {([['today', isCoach ? 'Plan' : 'Today', '🎯'], ['foods', 'Foods', '🍽️'], ['supps', 'Supplements', '💊'], ['tips', 'Tips', '💡']] as const).map(([id, label, icon]) =>
+                <button key={id} type="button" onClick={() => setTab(id)}
+                    className={`rounded-lg py-2 text-sm font-semibold ${tab === id ? 'bg-teal-400 text-slate-950' : 'text-slate-300'}`}>{icon} {t(label)}</button>)}
+        </div>
+        {plan && <a className="btn2 inline-flex items-center gap-2 text-sm" href={`/nutrition-report${isCoach ? `?client=${clientId}` : ''}`} target="_blank" rel="noopener">📄 {t('Nutrition PDF (tips and supplements)')}</a>}
     </div>;
     if (tab === 'foods') return <section className="space-y-4">{tabs}<div className="card space-y-3">
         <h2 className="text-lg font-bold">🍽️ {t('Food guide')}</h2>
@@ -314,6 +324,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                             <input type="number" min={500} max={5000} value={calc.bmr} placeholder={t('optional, from InBody')} onChange={e => setCalc({ ...calc, bmr: e.target.value })} />
                         </label>
                     </div>
+                    {bodyInfo && <p className="text-xs text-slate-300">{bodyInfo}</p>}
                     <p className="text-xs text-slate-400">{t('Filled in from the latest InBody/assessment when there is one. Fat % and lean mass update each other.')}</p>
                     <button type="button" className="btn2 text-sm" onClick={calculate}>🧮 {t('Calculate targets')}</button>
                     {calcInfo && <p className="text-xs text-teal-300">{calcInfo}</p>}
