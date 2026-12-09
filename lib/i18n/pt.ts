@@ -1184,6 +1184,9 @@ const pt: Record<string, string> = {
     "What each supplement is for, usual dose and when to take it. Choose them for a client in Nutrition → Supplements.": "Para que serve cada suplemento, dose usual e quando tomar. Escolha para um aluno em Nutrição → Suplementos.",
     "What it is for (the client reads this)": "Para que serve (o aluno lê este texto)",
     "When to take it": "Quando tomar",
-    "Your coach has not recommended supplements.": "Seu coach ainda não recomendou suplementos."
+    "Your coach has not recommended supplements.": "Seu coach ainda não recomendou suplementos.",
+    "On pause": "Em pausa",
+    "Pause {name}? They will not appear in \"Training today\", WhatsApp reminders or alerts, and will not get workout reminders until you turn them back on.": "Pausar {name}? O aluno não vai aparecer em \"Treinam hoje\", nos lembretes de WhatsApp nem nos avisos, e não vai receber lembretes de treino até você ativar de novo.",
+    "Turn off while the client is on a break or travelling": "Desligue enquanto o aluno estiver de pausa ou viajando"
 };
 export default pt;

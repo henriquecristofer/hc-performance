@@ -44,7 +44,7 @@ type HubTab = typeof HUB_TABS[number];
 
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
-type Student = { id: string; full_name: string };
+type Student = { id: string; full_name: string; paused?: boolean };
 type Program = { id: string; name: string; client_id: string };
 type Note = { id: string; content: string; visibility: string; author_id: string; created_at: string };
 
@@ -95,14 +95,15 @@ export default function Dashboard({ expected }: { expected: Role }) {
             setExercises(ex.data || []);
 
             if (expected === 'trainer') {
-                const { data: links, error: le } = await db.from('trainer_clients').select('client_id').eq('trainer_id', user.id).eq('status', 'active');
+                const { data: links, error: le } = await db.from('trainer_clients').select('client_id,paused').eq('trainer_id', user.id).eq('status', 'active');
                 if (le) throw le;
                 const ids = (links || []).map(x => x.client_id);
                 let people: Student[] = [];
                 if (ids.length) {
                     const { data, error: pe } = await db.from('profiles').select('id,full_name').in('id', ids).order('full_name');
                     if (pe) throw pe;
-                    people = data || [];
+                    const paused = new Set((links || []).filter(x => x.paused).map(x => x.client_id));
+                    people = (data || []).map(p => ({ ...p, paused: paused.has(p.id) }));
                 }
                 setStudents(people);
                 setClientId(old => people.some(s => s.id === old) ? old : people[0]?.id || '');
@@ -230,6 +231,16 @@ export default function Dashboard({ expected }: { expected: Role }) {
     };
     const clientPrograms = isTrainer ? programs.filter(p => p.client_id === clientId) : programs;
     const clientName = students.find(s => s.id === clientId)?.full_name || '';
+    // Paused clients (holiday, travel) are hidden from today's lists and reminders.
+    const activeStudents = students.filter(s => !s.paused);
+    const clientPaused = Boolean(students.find(s => s.id === clientId)?.paused);
+    async function togglePause() {
+        const pause = !clientPaused;
+        if (pause && !window.confirm(t('Pause {name}? They will not appear in "Training today", WhatsApp reminders or alerts, and will not get workout reminders until you turn them back on.', { name: clientName }))) return;
+        const { error: pe } = await supabase().rpc('set_client_paused', { p_client: clientId, p_paused: pause });
+        if (pe) { setError(pe.message); return; }
+        setStudents(list => list.map(s => s.id === clientId ? { ...s, paused: pause } : s));
+    }
 
     type NavItem = { id: string; label: string; icon: string };
     const nav: { group: string; items: NavItem[] }[] = isTrainer
@@ -502,6 +513,13 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         {tab === 'Client Hub' && isTrainer
                             ? <button type="button" className="text-start text-2xl md:text-3xl font-bold hover:text-teal-300" title={t('Client info')} onClick={() => setHubTab('Info')}>{pageTitle} <span className="align-middle text-base text-slate-400">✏️</span></button>
                             : <h1 className="text-2xl md:text-3xl font-bold">{pageTitle}</h1>}
+                        {tab === 'Client Hub' && isTrainer && clientId && <button type="button" onClick={() => void togglePause()} aria-pressed={!clientPaused}
+                            className="mt-2 flex items-center gap-2 text-sm" title={t('Turn off while the client is on a break or travelling')}>
+                            <span className={`relative inline-block h-6 w-11 rounded-full transition-colors ${clientPaused ? 'bg-slate-700' : 'bg-teal-400'}`}>
+                                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${clientPaused ? 'start-0.5' : 'start-[1.375rem]'}`} />
+                            </span>
+                            <span className={clientPaused ? 'font-semibold text-slate-400' : 'text-slate-300'}>{clientPaused ? `⏸ ${t('On pause')}` : t('Active')}</span>
+                        </button>}
                         {needsClient && tab !== 'Client Hub' && clientName && <p className="text-sm text-slate-400 mt-1">{t('Client')}: <span className="text-teal-300 font-semibold">{clientName}</span></p>}
                     </div>
                 </div>
@@ -523,8 +541,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         <PushToggle variant="card" />
                         {students.length
                             ? <>
-                                <WhatsAppReminders students={students} coachId={profile.id} coachName={profile.full_name || ''} onOpen={id => openClient(id, 'Info')} />
-                                <CoachToday students={students} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
+                                <WhatsAppReminders students={activeStudents} coachId={profile.id} coachName={profile.full_name || ''} onOpen={id => openClient(id, 'Info')} />
+                                <CoachToday students={activeStudents} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
                             </>
                             : noClient}
                     </div>

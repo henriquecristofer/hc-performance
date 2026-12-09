@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { dateKey } from './TrainingCalendar';
 import { useT, type TFunction } from '@/lib/i18n';
 
-type Student = { id: string; full_name: string };
+type Student = { id: string; full_name: string; paused?: boolean };
 type Card = {
     id: string;
     name: string;
@@ -12,6 +12,7 @@ type Card = {
     lastWorkout: string | null;
     today: string[];
     trainedToday: boolean;
+    paused: boolean;
 };
 
 function initials(name: string) {
@@ -81,7 +82,8 @@ export default function ClientRoster({ students, onOpen, onManage }: {
                     managed: managed[s.id] || false,
                     lastWorkout: last[s.id] || null,
                     today: today[s.id] || [],
-                    trainedToday: Boolean(last[s.id] && Date.parse(last[s.id]) >= todayStart.getTime())
+                    trainedToday: Boolean(last[s.id] && Date.parse(last[s.id]) >= todayStart.getTime()),
+                    paused: Boolean(s.paused)
                 })));
             } catch (e) {
                 if (active) setError((e as { message?: string } | null)?.message || t('Unable to load clients'));
@@ -97,7 +99,8 @@ export default function ClientRoster({ students, onOpen, onManage }: {
         const q = search.trim().toLowerCase();
         const list = q ? cards.filter(c => c.name.toLowerCase().includes(q)) : cards;
         // Clients with a workout planned today come first.
-        return [...list].sort((a, b) => Number(b.today.length > 0) - Number(a.today.length > 0) || a.name.localeCompare(b.name));
+        // Paused clients go last.
+        return [...list].sort((a, b) => Number(a.paused) - Number(b.paused) || Number(b.today.length > 0) - Number(a.today.length > 0) || a.name.localeCompare(b.name));
     }, [cards, search]);
 
     if (!students.length) return <section className="card space-y-3">
@@ -120,7 +123,9 @@ export default function ClientRoster({ students, onOpen, onManage }: {
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-lg font-bold">{c.name}</span>
                     <span className="block text-xs text-slate-400">{c.managed ? t('In-person') : t('App account')} · {daysAgo(c.lastWorkout, t)}</span>
-                    {c.trainedToday
+                    {c.paused
+                        ? <span className="mt-1 block text-xs font-semibold text-slate-400">⏸ {t('On pause')}</span>
+                        : c.trainedToday
                         ? <span className="mt-1 block text-xs font-semibold text-emerald-300">✓ {t('Done today')}</span>
                         : c.today.length
                             ? <span className="mt-1 block truncate text-xs font-semibold text-amber-300">{t('Today')}: {c.today.join(', ')}</span>

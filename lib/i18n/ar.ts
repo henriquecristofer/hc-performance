@@ -1184,6 +1184,9 @@ const ar: Record<string, string> = {
     "What each supplement is for, usual dose and when to take it. Choose them for a client in Nutrition → Supplements.": "فائدة كل مكمل والجرعة المعتادة ووقت تناوله. اخترها لمتدرب من التغذية ← المكملات.",
     "What it is for (the client reads this)": "ما فائدته (يقرأ المتدرب هذا)",
     "When to take it": "متى يؤخذ",
-    "Your coach has not recommended supplements.": "لم يوصِ مدربك بمكملات بعد."
+    "Your coach has not recommended supplements.": "لم يوصِ مدربك بمكملات بعد.",
+    "On pause": "متوقف مؤقتا",
+    "Pause {name}? They will not appear in \"Training today\", WhatsApp reminders or alerts, and will not get workout reminders until you turn them back on.": "إيقاف {name} مؤقتا؟ لن يظهر في \"يتمرنون اليوم\" ولا في تذكيرات واتساب أو التنبيهات، ولن يتلقى تذكيرات التمرين حتى تعيد تفعيله.",
+    "Turn off while the client is on a break or travelling": "أوقفه أثناء استراحة المتدرب أو سفره"
 };
 export default ar;
