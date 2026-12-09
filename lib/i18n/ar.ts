@@ -1242,6 +1242,14 @@ const ar: Record<string, string> = {
     "InBody Score · Visceral Fat": "نقاط InBody · الدهون الحشوية",
     "Weight Control": "التحكم بالوزن",
     "Research Parameters": "معايير بحثية",
-    "Full sheet (all other values, optional)": "الورقة كاملة (باقي القيم، اختياري)"
+    "Full sheet (all other values, optional)": "الورقة كاملة (باقي القيم، اختياري)",
+    "Another message": "رسالة أخرى",
+    "Copied!": "تم النسخ!",
+    "Copy message for WhatsApp": "نسخ الرسالة لواتساب",
+    "Copy the message:": "انسخ الرسالة:",
+    "Motivational message": "رسالة تحفيزية",
+    "Paste it in the chat together with the PDF. The message follows the PDF language; you can edit it.": "الصقها في المحادثة مع ملف PDF. الرسالة بلغة الملف؛ يمكنك تعديلها.",
+    "Show on the PDF": "إظهار في ملف PDF",
+    "Theme": "الموضوع"
 };
 export default ar;

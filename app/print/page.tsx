@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useBrand } from '@/lib/useBrand';
 import { useT } from '@/lib/i18n';
 import { supersetLabels } from '@/lib/superset';
+import { THEMES, motivationText, themeFor, type Theme } from '@/lib/motivation';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null };
 type Day = { id: string; title: string; title_pt?: string | null; position: number; rows: Row[] };
@@ -12,6 +13,7 @@ type Load = { last: string; date: string; best: number };
 type Doc = {
     kind: 'Program' | 'Template';
     name: string;
+    goal?: string | null;
     subtitle: { text: string; vars?: Record<string, number> }[];
     description: string | null;
     name_pt?: string | null;
@@ -43,6 +45,13 @@ export default function PrintPage() {
     const [names, setNames] = useState<Record<string, string>>({});
     const [loads, setLoads] = useState<Record<string, Load> | null>(null);
     const [error, setError] = useState('');
+    // Motivational message that goes with the PDF (and can be copied for WhatsApp).
+    const [theme, setTheme] = useState<Theme>('General Fitness');
+    const [msgIndex, setMsgIndex] = useState(0);
+    const [message, setMessage] = useState('');
+    const [edited, setEdited] = useState(false);
+    const [showMessage, setShowMessage] = useState(true);
+    const [copied, setCopied] = useState(false);
     const brand = useBrand(doc?.clientId, !!doc);
 
     useEffect(() => {
@@ -69,6 +78,7 @@ export default function PrintPage() {
                     result = {
                         kind: 'Template',
                         name: t.name,
+                        goal: t.goal,
                         subtitle: [
                             { text: t.goal }, { text: t.level },
                             ...(t.days_per_week ? [{ text: '{count} days/week', vars: { count: t.days_per_week } }] : []),
@@ -144,6 +154,22 @@ export default function PrintPage() {
     }, []);
 
     useEffect(() => {
+        if (rawDoc) setTheme(themeFor(rawDoc.goal, `${rawDoc.name} ${rawDoc.name_pt || ''}`));
+    }, [rawDoc]);
+    useEffect(() => {
+        if (!rawDoc || edited) return;
+        setMessage(motivationText(theme, msgIndex, lang, rawDoc.clientName?.trim().split(/s+/)[0] || null));
+    }, [rawDoc, theme, msgIndex, lang, edited]);
+
+    async function copyMessage() {
+        const text = `${message.trim()}
+
+📄 ${doc?.name || ''}`;
+        try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2500); }
+        catch { window.prompt(t('Copy the message:'), text); }
+    }
+
+    useEffect(() => {
         if (doc) document.title = `${doc.name} - HC Performance`;
     }, [doc]);
 
@@ -156,9 +182,28 @@ export default function PrintPage() {
 
     return (
         <div className="print-page">
-            <div className="no-print print-toolbar">
-                <button className="btn" onClick={() => window.print()}>{t('Print / Save as PDF')}</button>
-                <span>{t('In the print window, choose "Save as PDF" as the destination.')}</span>
+            <div className="no-print print-toolbar flex-col !items-stretch">
+                <div className="flex flex-wrap items-center gap-3">
+                    <button className="btn" onClick={() => window.print()}>{t('Print / Save as PDF')}</button>
+                    <span>{t('In the print window, choose "Save as PDF" as the destination.')}</span>
+                </div>
+                <div className="space-y-2 rounded-lg border border-neutral-300 bg-white p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <strong>💬 {t('Motivational message')}</strong>
+                        <select className="!w-auto !border-neutral-300 !bg-white !py-1 !text-neutral-900" value={theme} aria-label={t('Theme')}
+                            onChange={e => { setTheme(e.target.value as Theme); setEdited(false); setMsgIndex(0); }}>
+                            {THEMES.map(th => <option key={th} value={th}>{t(th)}</option>)}
+                        </select>
+                        <button type="button" className="btn2 !py-1 text-sm" onClick={() => { setEdited(false); setMsgIndex(i => i + 1); }}>🔄 {t('Another message')}</button>
+                        <label className="flex items-center gap-1 text-sm"><input type="checkbox" className="!w-auto" checked={showMessage} onChange={e => setShowMessage(e.target.checked)} /> {t('Show on the PDF')}</label>
+                    </div>
+                    <textarea rows={3} maxLength={800} className="!border-neutral-300 !bg-white !text-neutral-900" value={message}
+                        onChange={e => { setMessage(e.target.value); setEdited(true); }} />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button type="button" className="btn !py-1.5 text-sm" onClick={() => void copyMessage()}>📋 {copied ? t('Copied!') : t('Copy message for WhatsApp')}</button>
+                        <span className="text-xs text-neutral-500">{t('Paste it in the chat together with the PDF. The message follows the PDF language; you can edit it.')}</span>
+                    </div>
+                </div>
             </div>
 
             <article className="print-sheet">
@@ -175,6 +220,11 @@ export default function PrintPage() {
                 </header>
 
                 {doc.description && <p className="print-description">{doc.description}</p>}
+
+                {showMessage && message.trim() && <section className="print-motivation">
+                    <p className="print-motivation-title">💬 {t('Message from your coach')}</p>
+                    <p>{message.trim()}</p>
+                </section>}
 
                 {doc.days.map(day => { const labels = supersetLabels(day.rows); return (
                     <section key={day.id} className="print-day">
@@ -217,6 +267,11 @@ export default function PrintPage() {
                     HC Performance · {t('Train with good technique and stop if you feel pain.')}
                 </footer>
             </article>
+            <style>{`
+                .print-motivation{border:1px solid #e5c06a;background:#fbf6e9;border-radius:10px;padding:10px 14px;margin:0 0 16px;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-motivation-title{font-weight:700;font-size:13px;color:#171717;margin-bottom:4px}
+                .print-motivation p:last-child{font-size:13.5px;color:#262626;white-space:pre-wrap;line-height:1.5}
+            `}</style>
         </div>
     );
 }

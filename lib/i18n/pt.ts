@@ -1242,6 +1242,14 @@ const pt: Record<string, string> = {
     "InBody Score · Visceral Fat": "Pontuação InBody · Gordura visceral",
     "Weight Control": "Controle de peso",
     "Research Parameters": "Parâmetros de pesquisa",
-    "Full sheet (all other values, optional)": "Folha completa (todos os outros valores, opcional)"
+    "Full sheet (all other values, optional)": "Folha completa (todos os outros valores, opcional)",
+    "Another message": "Outra mensagem",
+    "Copied!": "Copiado!",
+    "Copy message for WhatsApp": "Copiar mensagem para o WhatsApp",
+    "Copy the message:": "Copie a mensagem:",
+    "Motivational message": "Mensagem motivacional",
+    "Paste it in the chat together with the PDF. The message follows the PDF language; you can edit it.": "Cole na conversa junto com o PDF. A mensagem segue o idioma do PDF; você pode editar.",
+    "Show on the PDF": "Mostrar no PDF",
+    "Theme": "Tema"
 };
 export default pt;
