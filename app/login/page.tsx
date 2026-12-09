@@ -8,6 +8,7 @@ import InstagramLink from '@/components/InstagramLink';
 
 type Mode = 'signin' | 'signup' | 'reset';
 
+const REMEMBER_KEY = 'hc-performance-remember-email';
 export default function Login() {
     const router = useRouter();
     const { t } = useT();
@@ -21,6 +22,17 @@ export default function Login() {
     const [asCoach, setAsCoach] = useState(false);
     const [coachId, setCoachId] = useState('');
     const [coachName, setCoachName] = useState('');
+    const [showPassword, setShowPassword] = useState(false);
+    const [remember, setRemember] = useState(true);
+
+    // "Remember me": the email is kept on this device (never the password; the browser's password manager keeps that).
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(REMEMBER_KEY);
+            if (saved === '') setRemember(false);
+            else if (saved) setEmail(e => e || saved);
+        } catch { /* ignore */ }
+    }, []);
 
     // Invite links look like /login?invite=CODE. Keep the code until the athlete is signed in;
     // the dashboard accepts it automatically.
@@ -68,6 +80,12 @@ export default function Login() {
             }
             const { error } = await db.auth.signInWithPassword({ email, password });
             if (error) throw error;
+            try { localStorage.setItem(REMEMBER_KEY, remember ? email.trim() : ''); } catch { /* ignore */ }
+            // Ask the browser to offer saving the password (Chrome / Android).
+            const w = window as unknown as { PasswordCredential?: new (d: { id: string; password: string }) => Credential };
+            if (remember && w.PasswordCredential && navigator.credentials?.store) {
+                try { await navigator.credentials.store(new w.PasswordCredential({ id: email.trim(), password })); } catch { /* ignore */ }
+            }
             const { data: { user } } = await db.auth.getUser();
             if (!user) throw new Error(t('Authentication failed'));
             const { data: profile, error: pError } = await db.from('profiles').select('role').eq('id', user.id).single();
@@ -104,10 +122,19 @@ export default function Login() {
             {coachName && mode === 'signup' && !asCoach && <p className="rounded-xl border border-teal-500/50 bg-teal-500/10 p-3 text-sm text-teal-200 mb-4">
                 🏋️ {t('You will train with {name}.', { name: coachName })}
             </p>}
-            <form onSubmit={submit} className="space-y-4">
-                {mode === 'signup' && <div><label className="label">{t('Full name')}</label><input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></div>}
-                <div><label className="label">{t('Email')}</label><input type="email" dir="ltr" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required /></div>
-                {mode !== 'reset' && <div><label className="label">{t('Password')}</label><input type="password" dir="ltr" minLength={8} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required /></div>}
+            <form onSubmit={submit} className="space-y-4" method="post" action="#" autoComplete="on">
+                {mode === 'signup' && <div><label className="label">{t('Full name')}</label><input id="name" name="name" value={name} onChange={e => setName(e.target.value)} autoComplete="name" required /></div>}
+                <div><label className="label">{t('Email')}</label><input id="email" name="email" type="email" dir="ltr" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required /></div>
+                {mode !== 'reset' && <div><label className="label" htmlFor="password">{t('Password')}</label>
+                    <div className="relative">
+                        <input id="password" name="password" type={showPassword ? 'text' : 'password'} dir="ltr" minLength={8} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required className="!pe-12" />
+                        <button type="button" className="absolute inset-y-0 end-0 px-3 text-lg" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? t('Hide password') : t('Show password')} aria-pressed={showPassword}>{showPassword ? '🙈' : '👁'}</button>
+                    </div>
+                </div>}
+                {mode === 'signin' && <label className="flex items-center gap-2 text-sm text-slate-300">
+                    <input className="!w-auto" type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                    {t('Remember me on this device')}
+                </label>}
                 {mode === 'signup' && !coachId && <label className="flex items-start gap-2 text-sm">
                     <input className="!w-auto mt-1" type="checkbox" checked={asCoach} onChange={e => setAsCoach(e.target.checked)} />
                     <span>{t("I'm a coach")}<span className="block text-xs text-slate-400">{t('Your coach account will be active after approval by HC Performance.')}</span></span>

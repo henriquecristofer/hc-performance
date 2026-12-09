@@ -1386,6 +1386,9 @@ const pt: Record<string, string> = {
     "Supplements PDF for the client": "PDF dos suplementos para o aluno",
     "Supplements: benefits and timing": "Suplementos: benefícios e horários",
     "What it is for": "Para que serve",
-    "When to take them during the day": "Quando tomar durante o dia"
+    "When to take them during the day": "Quando tomar durante o dia",
+    "Hide password": "Esconder senha",
+    "Show password": "Mostrar senha",
+    "Remember me on this device": "Lembrar meu login neste aparelho"
 };
 export default pt;

@@ -1386,6 +1386,9 @@ const ar: Record<string, string> = {
     "Supplements PDF for the client": "ملف PDF للمكملات للمتدرب",
     "Supplements: benefits and timing": "المكملات: الفوائد والتوقيت",
     "What it is for": "الفائدة",
-    "When to take them during the day": "متى تتناولها خلال اليوم"
+    "When to take them during the day": "متى تتناولها خلال اليوم",
+    "Hide password": "إخفاء كلمة المرور",
+    "Show password": "إظهار كلمة المرور",
+    "Remember me on this device": "تذكرني على هذا الجهاز"
 };
 export default ar;
