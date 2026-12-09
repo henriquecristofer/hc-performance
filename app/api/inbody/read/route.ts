@@ -19,15 +19,19 @@ const ReadingSchema = z.object({
 
 const fieldGuide = INBODY_FIELDS.map(f => `- ${f.key}: ${f.label}${f.unit ? ` (${f.unit})` : ''}`).join('\n');
 
-const SYSTEM = `You read body composition result sheets (InBody 120/230/270/370/570/770 and similar bioimpedance printouts) and transcribe the numbers exactly.
+const SYSTEM = `You read body composition result sheets (InBody 120/230/270/370/570/770/970 and similar bioimpedance printouts) and transcribe the numbers exactly.
 
 Rules:
 - Copy the measured value printed for this test, not the normal range, not the target and not the history column of previous tests.
 - Return null for any value that is not printed or that you cannot read with confidence. Never estimate or calculate a value that is not on the sheet.
 - Use kg, cm and litres. If the sheet uses lb or inches, convert and add a warning saying so.
 - "Skeletal Muscle Mass" (SMM) is skeletal_muscle_kg. "Body Fat Mass" is body_fat_kg. "PBF / Percent Body Fat" is body_fat_pct. "FFM / Fat Free Mass" is fat_free_mass_kg. "TBW / Total Body Water" is total_body_water_l.
-- Segmental lean values come from the "Segmental Lean Analysis" section, in kg (not the % line).
-- visceral_fat_level is the "Visceral Fat Level" number (not the visceral fat area in cm²).
+- "Soft Lean Mass" is soft_lean_mass_kg.
+- Segmental lean values come from the "Segmental Lean Analysis" section: the kg line goes to lean_*_kg and the % line to lean_*_pct.
+- visceral_fat_level is the "Visceral Fat Level" number; visceral_fat_area_cm2 is the "Visceral Fat Area" (VFA, cm²). Fill only the one printed.
+- ecw_ratio is the "ECW Ratio" (e.g. 0.368).
+- "Weight Control": target_weight_kg, weight_control_kg, fat_control_kg, muscle_control_kg. Control values may be negative (keep the sign).
+- "Research Parameters": intracellular_water_l, extracellular_water_l, bmr_kcal, waist_hip_ratio, body_cell_mass_kg, smi. phase_angle is the whole body phase angle at 50 kHz.
 - measured_on is the test date/time printed on the sheet, as YYYY-MM-DD.
 - Write warnings in {LANGUAGE}, one short sentence each.
 
