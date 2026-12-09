@@ -1241,6 +1241,7 @@ const pt: Record<string, string> = {
     "ECW Ratio Analysis": "Análise da relação ECW",
     "InBody Score · Visceral Fat": "Pontuação InBody · Gordura visceral",
     "Weight Control": "Controle de peso",
-    "Research Parameters": "Parâmetros de pesquisa"
+    "Research Parameters": "Parâmetros de pesquisa",
+    "Full sheet (all other values, optional)": "Folha completa (todos os outros valores, opcional)"
 };
 export default pt;

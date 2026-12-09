@@ -11,6 +11,8 @@ import { INBODY_FIELDS as FIELDS, FIELD_LIST, type InbodyField as Field, type Me
 type Assessment = { id: string; measured_on: string; notes: string | null; report_path: string | null; sex: Sex | null; created_by: string | null } & Record<MetricKey, number | null>;
 
 const fieldOf = (key: MetricKey) => FIELD_LIST.find(f => f.key === key)!;
+/** The values the coach needs most (nutrition and progress). The rest of the sheet is optional. */
+const ESSENTIAL: MetricKey[] = ['age_years', 'height_cm', 'weight_kg', 'body_fat_pct', 'body_fat_kg', 'skeletal_muscle_kg', 'fat_free_mass_kg', 'bmr_kcal', 'visceral_fat_area_cm2', 'inbody_score'];
 const columns = ['id', 'measured_on', 'notes', 'report_path', 'sex', 'created_by', ...FIELDS.map(f => f.key)].join(',');
 
 /** Shrinks a photo so the upload to the AI stays small (max 2000 px, JPEG). */
@@ -276,7 +278,6 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
             {readNotes.length > 0 && <ul className="list-disc ps-5 text-sm text-amber-200 space-y-0.5">{readNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>}
         </div>}
         <p className="muted text-sm">{aiAllowed ? t('Or type the values from the InBody sheet. Leave blank anything the machine did not measure.') : t('Type the values from the InBody sheet. Leave blank anything the machine did not measure.')}</p>
-        <p className="rounded-xl border border-slate-700 bg-slate-800/50 p-3 text-xs text-slate-300">📋 {t('The fields follow the order of the InBody sheet, section by section (titles in English, as printed). The grey numbers are from an example sheet, to show what goes in each field.')}</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div><label className="label">{t('Test date')}</label><input type="date" value={form.measured_on} max={dateKey(new Date())} onChange={e => setForm(old => old && { ...old, measured_on: e.target.value })} /></div>
             <div><label className="label">{t('Sex')}</label>
@@ -284,30 +285,35 @@ export default function BodyAssessments({ clientId, canEdit, clientName = '' }: 
                     <option value="">{t('Not set')}</option><option value="female">{t('Female')}</option><option value="male">{t('Male')}</option>
                 </select>
             </div>
-            {FIELD_LIST.filter(f => f.section === 'top').map(input)}
-        </div>
-        {SHEET_SECTIONS.filter(s => s.id !== 'top').map(sec => <fieldset key={sec.id} className="space-y-3 rounded-xl border border-slate-700 p-3">
-            <legend className="px-1 text-sm font-semibold text-teal-300">{sec.title}{t(sec.title) !== sec.title && <span className="font-normal text-slate-400"> · {t(sec.title)}</span>}</legend>
-            {sec.id === 'segment'
-                ? <div className="space-y-2">
-                    {FIELD_LIST.filter(f => f.section === 'segment' && f.unit === 'kg').map(f => {
-                        const pct = FIELD_LIST.find(x => x.key === f.key.replace('_kg', '_pct'))!;
-                        return <div key={f.key} className="grid grid-cols-[6rem_1fr_1fr] items-center gap-2">
-                            <span className="text-sm text-slate-300">{t(f.label)}</span>
-                            <input type="number" inputMode="decimal" step={f.step} min={f.min} max={f.max} aria-label={`${t(f.label)} (kg)`} placeholder={`kg · ${t('e.g.')} ${f.ex}`} value={form[f.key]} onChange={e => setForm(old => old && { ...old, [f.key]: e.target.value })} />
-                            <input type="number" inputMode="decimal" step={pct.step} min={pct.min} max={pct.max} aria-label={`${t(f.label)} (%)`} placeholder={`% · ${t('e.g.')} ${pct.ex}`} value={form[pct.key]} onChange={e => setForm(old => old && { ...old, [pct.key]: e.target.value })} />
-                        </div>;
-                    })}
-                    <p className="text-xs text-slate-400">{t('Top line of each bar = kg; bottom line = %.')}</p>
-                </div>
-                : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FIELD_LIST.filter(f => f.section === sec.id).map(input)}
-                    {sec.id === 'musclefat' && (() => {
+            {ESSENTIAL.map(k => input(fieldOf(k)))}
+            {(() => {
                 const pct = musclePct(Number(form.skeletal_muscle_kg.replace(',', '.')) || null, Number(form.weight_kg.replace(',', '.')) || null);
                 return <div><p className="label">{t('Muscle mass (%)')}</p>
                     <p className="rounded-xl border border-slate-700 px-3 py-2.5 text-slate-300">{pct !== null ? `${pct} %` : '—'}</p></div>;
-                    })()}
-                </div>}
-        </fieldset>)}
+            })()}
+        </div>
+        <details key={form.id || 'new'} open={FIELD_LIST.some(f => !ESSENTIAL.includes(f.key) && form[f.key] !== '')} className="rounded-xl border border-slate-700 p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-teal-300">📋 {t('Full sheet (all other values, optional)')}</summary>
+            <div className="mt-3 space-y-3">
+                <p className="text-xs text-slate-400">{t('The fields follow the order of the InBody sheet, section by section (titles in English, as printed). The grey numbers are from an example sheet, to show what goes in each field.')}</p>
+                {SHEET_SECTIONS.filter(sec => FIELD_LIST.some(f => f.section === sec.id && !ESSENTIAL.includes(f.key))).map(sec => <fieldset key={sec.id} className="space-y-3 rounded-xl border border-slate-700 p-3">
+                    <legend className="px-1 text-sm font-semibold text-teal-300">{sec.title}{t(sec.title) !== sec.title && <span className="font-normal text-slate-400"> · {t(sec.title)}</span>}</legend>
+                    {sec.id === 'segment'
+                        ? <div className="space-y-2">
+                            {FIELD_LIST.filter(f => f.section === 'segment' && f.unit === 'kg').map(f => {
+                                const pct = FIELD_LIST.find(x => x.key === f.key.replace('_kg', '_pct'))!;
+                                return <div key={f.key} className="grid grid-cols-[6rem_1fr_1fr] items-center gap-2">
+                                    <span className="text-sm text-slate-300">{t(f.label)}</span>
+                                    <input type="number" inputMode="decimal" step={f.step} min={f.min} max={f.max} aria-label={`${t(f.label)} (kg)`} placeholder={`kg · ${t('e.g.')} ${f.ex}`} value={form[f.key]} onChange={e => setForm(old => old && { ...old, [f.key]: e.target.value })} />
+                                    <input type="number" inputMode="decimal" step={pct.step} min={pct.min} max={pct.max} aria-label={`${t(f.label)} (%)`} placeholder={`% · ${t('e.g.')} ${pct.ex}`} value={form[pct.key]} onChange={e => setForm(old => old && { ...old, [pct.key]: e.target.value })} />
+                                </div>;
+                            })}
+                            <p className="text-xs text-slate-400">{t('Top line of each bar = kg; bottom line = %.')}</p>
+                        </div>
+                        : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{FIELD_LIST.filter(f => f.section === sec.id && !ESSENTIAL.includes(f.key)).map(input)}</div>}
+                </fieldset>)}
+            </div>
+        </details>
         <p className="text-xs text-slate-400">{t('Calculated automatically when left blank: muscle %, fat in kg or % and BMI. Lean mass is typed by you (it is not estimated). These values fill in the nutrition calculator.')}</p>
         <div><label className="label">{t('Notes')}</label><textarea rows={3} maxLength={5000} placeholder={t('Context: time of day, hydration, goals for the next test...')} value={form.notes} onChange={e => setForm(old => old && { ...old, notes: e.target.value })} /></div>
         <div>

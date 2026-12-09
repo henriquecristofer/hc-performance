@@ -11,7 +11,9 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as co
 const MAX_BASE64 = 4_000_000; // keeps the request under Vercel's 4.5 MB body limit
 
 const ReadingSchema = z.object({
-    values: z.object(Object.fromEntries(METRIC_KEYS.map(k => [k, z.number().nullable()])) as Record<MetricKey, z.ZodNullable<z.ZodNumber>>),
+    // A list of the values found (not an object with one nullable field per value): a smaller schema the API accepts easily.
+    values: z.array(z.object({ key: z.enum(METRIC_KEYS as [MetricKey, ...MetricKey[]]), value: z.number() }))
+        .describe('Only the values printed on the sheet that you can read with confidence'),
     measured_on: z.string().nullable().describe('Test date as YYYY-MM-DD, or null if not printed'),
     sex: z.enum(['male', 'female']).nullable(),
     warnings: z.array(z.string()).describe('Short notes about values that were unclear, converted or missing')
@@ -23,7 +25,8 @@ const SYSTEM = `You read body composition result sheets (InBody 120/230/270/370/
 
 Rules:
 - Copy the measured value printed for this test, not the normal range, not the target and not the history column of previous tests.
-- Return null for any value that is not printed or that you cannot read with confidence. Never estimate or calculate a value that is not on the sheet.
+- Leave out any value that is not printed or that you cannot read with confidence. Never estimate or calculate a value that is not on the sheet.
+- Most values are printed; a sharp phone photo is enough. Do not refuse because the photo is not perfect: return what you can read and add a warning for the rest.
 - Use kg, cm and litres. If the sheet uses lb or inches, convert and add a warning saying so.
 - "Skeletal Muscle Mass" (SMM) is skeletal_muscle_kg. "Body Fat Mass" is body_fat_kg. "PBF / Percent Body Fat" is body_fat_pct. "FFM / Fat Free Mass" is fat_free_mass_kg. "TBW / Total Body Water" is total_body_water_l.
 - "Soft Lean Mass" is soft_lean_mass_kg.
@@ -71,18 +74,19 @@ export async function POST(request: Request) {
                 }]
             });
         } catch (e) {
+            console.error('inbody/read AI error', e);
             claudeError(e);
         }
 
         if (response.stop_reason === 'refusal') throw new HttpError(422, 'The AI could not read this file.');
         const parsed = response.parsed_output;
+        if (!parsed) console.error('inbody/read no parsed output', response.stop_reason);
         if (!parsed) throw new HttpError(422, 'The AI could not read this sheet. Try a clearer, straight photo.');
 
         const values: InbodyReading['values'] = {};
         const warnings = [...parsed.warnings];
-        for (const key of METRIC_KEYS) {
-            const raw = parsed.values[key];
-            if (raw === null || raw === undefined) continue;
+        for (const { key, value: raw } of parsed.values) {
+            if (!METRIC_KEYS.includes(key) || values[key] !== undefined) continue;
             const clean = cleanValue(key, raw);
             if (clean === null) warnings.push(`${key}: ${raw} ✗`);
             else values[key] = clean;

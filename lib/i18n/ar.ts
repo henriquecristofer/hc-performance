@@ -1241,6 +1241,7 @@ const ar: Record<string, string> = {
     "ECW Ratio Analysis": "تحليل نسبة ECW",
     "InBody Score · Visceral Fat": "نقاط InBody · الدهون الحشوية",
     "Weight Control": "التحكم بالوزن",
-    "Research Parameters": "معايير بحثية"
+    "Research Parameters": "معايير بحثية",
+    "Full sheet (all other values, optional)": "الورقة كاملة (باقي القيم، اختياري)"
 };
 export default ar;
