@@ -24,7 +24,7 @@ export default function AppInvite({ clientId, clientName, phone }: { clientId: s
         setBusy(true); setError(''); setCopied(false);
         const { data, error: e } = await supabase().rpc('create_app_invite', { p_client: clientId });
         setBusy(false);
-        if (e) { setError(e.message.includes('create_app_invite') ? t('This feature is not set up yet.') : t(e.message)); return; }
+        if (e) { console.error('create_app_invite', e); setError(e.message.includes('create_app_invite') ? `${t('This feature is not set up yet.')} (${e.message})` : t(e.message)); return; }
         setLink(`${window.location.origin}/login?invite=${String(data)}`);
     }
 
