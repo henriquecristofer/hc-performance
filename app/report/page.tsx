@@ -5,6 +5,9 @@ import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { authHeaders } from '@/lib/apiAuth';
 import { useBrand } from '@/lib/useBrand';
+import { reportMessage } from '@/components/MonthlyReports';
+import { waNumber } from '@/components/WhatsAppReminders';
+import { DEFAULT_GOALS, metGoal, type HabitGoals, type HabitLog } from '@/components/Habits';
 
 type SetLog = { exercise_id: string; weight_kg: number; reps: number };
 type Session = { id: string; completed_at: string; name: string | null; set_logs: SetLog[] };
@@ -83,6 +86,10 @@ export default function ReportPage() {
     const brand = useBrand(clientId, !!clientId);
     const [message, setMessage] = useState('');
     const [aiBusy, setAiBusy] = useState(false);
+    const [habits, setHabits] = useState<HabitLog[]>([]);
+    const [goals, setGoals] = useState<HabitGoals>(DEFAULT_GOALS);
+    const [phone, setPhone] = useState('');
+    const [msgSaved, setMsgSaved] = useState(true);
 
     useEffect(() => {
         const params = new URLSearchParams(window.location.search);
@@ -90,7 +97,7 @@ export default function ReportPage() {
         void (async () => {
             const db = supabase();
             const { data: { user } } = await db.auth.getUser();
-            if (!user) { setError(t('Sign in again.')); setLoading(false); return; }
+            if (!user) { window.location.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
             const { data: me } = await db.from('profiles').select('role').eq('id', user.id).single();
             setIsCoach(me?.role === 'trainer');
             setClientId(params.get('client') || user.id);
@@ -108,6 +115,10 @@ export default function ReportPage() {
         let active = true;
         setLoading(true); setError('');
         try { setMessage(localStorage.getItem(msgKey) || ''); } catch { /* ignore */ }
+        setMsgSaved(true);
+        // The saved message (shared with the client) wins over the local draft.
+        void supabase().from('report_messages').select('message').eq('client_id', clientId).eq('month', month).maybeSingle()
+            .then(({ data }) => { if (active && data?.message) setMessage(data.message); });
         void (async () => {
             try {
                 const db = supabase();
@@ -125,6 +136,16 @@ export default function ReportPage() {
                     db.from('weekly_checkins').select('id', { count: 'exact', head: true }).eq('client_id', clientId)
                         .gte('week_start', dayKey(new Date(y, m - 1, -5))).lt('week_start', dayKey(monthEnd))
                 ]);
+                const [hl, hg, info] = await Promise.all([
+                    db.from('habit_logs').select('day,water_l,steps,sleep_h').eq('client_id', clientId).gte('day', dayKey(monthStart)).lt('day', dayKey(monthEnd)),
+                    db.from('habit_goals').select('water_l,steps,sleep_h').eq('client_id', clientId).maybeSingle(),
+                    db.from('client_info').select('phone').eq('client_id', clientId).maybeSingle()
+                ]);
+                if (active) {
+                    setHabits(hl.error ? [] : (hl.data || []) as HabitLog[]);
+                    setGoals(hg.data ? { water_l: Number(hg.data.water_l), steps: Number(hg.data.steps), sleep_h: Number(hg.data.sleep_h) } : DEFAULT_GOALS);
+                    setPhone(info.data?.phone || '');
+                }
                 if (!active) return;
                 if (sess.error) throw sess.error;
                 setClientName(person.data?.full_name || '');
@@ -221,6 +242,7 @@ export default function ReportPage() {
             const result = await res.json().catch(() => ({ error: t('The AI did not answer. Try again.') })) as { message?: string; error?: string };
             if (!res.ok || !result.message) throw new Error(result.error ? t(result.error) : t('The AI did not answer. Try again.'));
             setMessage(result.message);
+            setMsgSaved(false);
             try { localStorage.setItem(msgKey, result.message); } catch { /* ignore */ }
         } catch (e) {
             alert((e as { message?: string } | null)?.message || t('The AI did not answer. Try again.'));
@@ -229,7 +251,21 @@ export default function ReportPage() {
         }
     }
 
+    async function saveMessage() {
+        const { error: e } = await supabase().from('report_messages').upsert({ client_id: clientId, month, message: message.trim(), updated_at: new Date().toISOString() }, { onConflict: 'client_id,month' });
+        if (e) { alert(e.message); return; }
+        setMsgSaved(true);
+    }
+
     if (error) return <main className="p-8">{error}</main>;
+
+    // Habits of the month: average and days the goal was met.
+    const habitRows = ([['water_l', '💧', t('Water'), 'L'], ['steps', '👟', t('Steps'), ''], ['sleep_h', '😴', t('Sleep'), 'h']] as const).map(([key, icon, label, unit]) => {
+        const vals = habits.map(h => h[key]).filter((v): v is number => v != null).map(Number);
+        const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+        return { key, icon, label, unit, avg, days: habits.filter(h => metGoal(h, goals, key)).length, logged: vals.length, goal: goals[key] };
+    }).filter(r => r.logged > 0);
+    const waLink = `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(reportMessage(lang, clientName.split(' ')[0] || '', month, typeof window === 'undefined' ? '' : window.location.origin))}`;
 
     const monthLabel = monthStart.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
     const adherence = planned ? Math.min(100, Math.round(data.inMonth.length / planned * 100)) : null;
@@ -249,9 +285,14 @@ export default function ReportPage() {
                     <div className="space-y-2">
                         <label className="block font-semibold">{t('Message to your client (appears on the report)')}</label>
                         <textarea rows={3} className="!bg-white !text-neutral-900 !border-neutral-300" value={message} maxLength={800}
-                            onChange={e => { setMessage(e.target.value); try { localStorage.setItem(msgKey, e.target.value); } catch { /* ignore */ } }}
+                            onChange={e => { setMessage(e.target.value); setMsgSaved(false); try { localStorage.setItem(msgKey, e.target.value); } catch { /* ignore */ } }}
                             placeholder={t('e.g. Great month! Your squat went up 10 kg...')} />
-                        <button className="btn2 !bg-neutral-800" disabled={aiBusy || loading} onClick={suggest}>{aiBusy ? t('Writing...') : `✨ ${t('Suggest with AI')}`}</button>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button className="btn2 !bg-neutral-800" disabled={aiBusy || loading} onClick={suggest}>{aiBusy ? t('Writing...') : `✨ ${t('Suggest with AI')}`}</button>
+                            <button className="btn" disabled={msgSaved} onClick={() => void saveMessage()}>{msgSaved ? `✓ ${t('Saved')}` : t('Save message for the client')}</button>
+                            {waNumber(phone) && <a className="btn" href={waLink} target="_blank" rel="noopener noreferrer" onClick={e => { if (!msgSaved && !window.confirm(t('The message is not saved yet. Send the link anyway?'))) e.preventDefault(); }}>💬 {t('Send on WhatsApp')}</a>}
+                        </div>
+                        <p className="text-xs">{t('Save the message so the client sees it when opening the link.')}</p>
                     </div>
                 )}
             </div>
@@ -338,6 +379,19 @@ export default function ReportPage() {
                                 </div>
                             )}
                             <p className="report-small">{t('Last test')}: {new Date(body.last.measured_on + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })} · {t('{count} tests in total', { count: body.count })}</p>
+                        </section>
+                    )}
+
+                    {habitRows.length > 0 && (
+                        <section className="report-block">
+                            <h2>{t('Daily habits')}</h2>
+                            <div className="report-body-kpis">
+                                {habitRows.map(r => <div key={r.key}>
+                                    <p className="report-small">{r.icon} {r.label}</p>
+                                    <p className="report-kpi-sm" dir="ltr">{r.avg === null ? '-' : r.avg.toLocaleString(locale, { maximumFractionDigits: r.key === 'steps' ? 0 : 1 })} {r.unit}</p>
+                                    <p className="report-small">{t('Average per day')} · {t('goal reached on {count} days', { count: r.days })}</p>
+                                </div>)}
+                            </div>
                         </section>
                     )}
 

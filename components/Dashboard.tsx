@@ -13,6 +13,10 @@ import WorkoutLibrary from './WorkoutLibrary';
 import InstallPrompt from './InstallPrompt';
 import TrainingCalendar, { TodayWorkout } from './TrainingCalendar';
 import CoachCalendar from './CoachCalendar';
+import Habits from './Habits';
+import Achievements from './Achievements';
+import Birthdays from './Birthdays';
+import MonthlyReports from './MonthlyReports';
 import NavIcon from './NavIcon';
 import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
@@ -425,6 +429,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     const analyticsView = <div className="space-y-4">
         <a className="btn2 inline-flex items-center gap-2" href={`/report${isTrainer ? `?client=${clientId}` : ''}`} target="_blank" rel="noopener">📄 {t('Monthly report')}</a>
+        <Achievements key={`ach:${isTrainer ? clientId : profile.id}`} clientId={isTrainer ? clientId : profile.id} celebrate={!isTrainer} />
+        <Habits key={`hab:${isTrainer ? clientId : profile.id}`} clientId={isTrainer ? clientId : profile.id} coach={isTrainer} />
         <ProgressAnalytics clientId={isTrainer ? clientId : profile.id} exercises={exercises} />
     </div>;
 
@@ -546,8 +552,10 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         {students.length
                             ? <>
                                 <WhatsAppReminders students={activeStudents} coachId={profile.id} coachName={profile.full_name || ''} onOpen={id => openClient(id, 'Info')} />
+                                <Birthdays students={students} coachName={profile.full_name || ''} />
                                 <CoachToday students={activeStudents} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
                                 <WeeklySummary students={activeStudents} coachName={profile.full_name || ''} />
+                                <MonthlyReports students={activeStudents} />
                             </>
                             : noClient}
                     </div>
@@ -558,6 +566,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         </div>
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
+                        {hasCoach && <Achievements clientId={profile.id} compact celebrate onOpen={() => go('Analytics')} />}
+                        {hasCoach && <Habits clientId={profile.id} compact onOpen={() => go('Analytics')} />}
                         {hasCoach && <NutritionPrompt clientId={profile.id} onOpen={() => go('Nutrition')} />}
                         {hasCoach && <CheckinPrompt clientId={profile.id} onOpen={() => go('Check-in')} />}
                         {hasCoach && <WelcomeCard clientId={profile.id} />}

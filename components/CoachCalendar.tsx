@@ -90,6 +90,20 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [idKey, gridStart, gridEnd, refresh]);
 
+    /** Move one session to another day (keeps its time). */
+    async function moveTo(r: Row, date: string) {
+        if (!date || date === r.date) return;
+        setBusy(true); setMessage('');
+        const { error } = await supabase().from('scheduled_workouts').update({ scheduled_date: date }).eq('id', r.id);
+        setBusy(false);
+        if (error) { setMessage(error.message); return; }
+        const d = fromKey(date);
+        setSelected(date);
+        setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+        setMessage(t('{name} moved to {date}.', { name: firstName(r.clientId), date: d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' }) }));
+        setRefresh(x => x + 1);
+    }
+
     /** Save the time of one session, and optionally of the client's next sessions on the same weekday. */
     async function saveTime(r: Row, value: string) {
         if (value === r.time) return;
@@ -207,6 +221,10 @@ export default function CoachCalendar({ students, onOpenClient, onStart }: {
                     <div className="flex flex-wrap gap-2">
                         {r.programId && r.dayId && status !== 'done' && r.date === todayKey &&
                             <button className="btn text-sm" onClick={() => onStart(r.clientId, r.programId!, r.dayId!)}>▶ {t('Start workout')}</button>}
+                        <label className="btn2 flex items-center gap-1 text-sm">↔ {t('Move day')}
+                            <input type="date" aria-label={t('Move to another day')} className="!w-auto !border-0 !bg-transparent !p-0 text-sm" disabled={busy} value={r.date}
+                                onChange={e => void moveTo(r, e.target.value)} />
+                        </label>
                         <button className="btn2 text-sm" onClick={() => onOpenClient(r.clientId)}>📅 {t('Open client calendar')}</button>
                     </div>
                 </div>;

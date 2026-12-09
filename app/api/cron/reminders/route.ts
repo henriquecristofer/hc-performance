@@ -20,6 +20,7 @@ function messageFor(row: Row): PushMessage {
     if (packages) parts.push(pushText('coachPackages', row.lang, { count: packages }));
     const pending = Number(row.data.pending || 0);
     if (pending) parts.push(pushText('coachPending', row.lang, { count: pending }));
+    if (row.data.birthdays) parts.push(pushText('coachBirthdays', row.lang, { names: String(row.data.birthdays) }));
     return { title: pushText('coachTitle', row.lang), body: parts.join(' · '), url: '/' };
 }
 

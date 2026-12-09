@@ -315,6 +315,13 @@ export default function TrainingCalendar({
         if (error) throw error;
     });
 
+    const moveTo = (entry: Entry, date: string) => run(async () => {
+        const { error } = await supabase().from('scheduled_workouts').update({ scheduled_date: date }).eq('id', entry.id);
+        if (error) throw error;
+        setSelected(date);
+        setMonth(new Date(fromKey(date).getFullYear(), fromKey(date).getMonth(), 1));
+    }, t('Session moved.'));
+
     const remove = (entry: Entry) => run(async () => {
         const { error } = await supabase().from('scheduled_workouts').delete().eq('id', entry.id);
         if (error) throw error;
@@ -465,6 +472,8 @@ export default function TrainingCalendar({
                                 )}
                                 {isTrainer && <input type="time" aria-label={t('Session time')} className="!w-auto !py-1 text-sm" defaultValue={(e.start_time || '').slice(0, 5)}
                                     onBlur={ev => { if (ev.target.value !== (e.start_time || '').slice(0, 5)) setTime(e, ev.target.value); }} />}
+                                {isTrainer && <input type="date" aria-label={t('Move to another day')} title={t('Move to another day')} className="!w-auto !py-1 text-sm" disabled={busy} value={e.scheduled_date}
+                                    onChange={ev => { if (ev.target.value && ev.target.value !== e.scheduled_date) void moveTo(e, ev.target.value); }} />}
                                 {isTrainer && <button className="btn2 text-sm" disabled={busy} onClick={() => remove(e)}>{t('Remove')}</button>}
                             </div>
                             {e.workout_day_id && <DayExercises dayId={e.workout_day_id} />}
