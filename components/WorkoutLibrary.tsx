@@ -5,8 +5,10 @@ import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { loadClientTraining } from './ClientLevel';
 import ProgramImport from './ProgramImport';
+import { useTemplatePrefs } from '@/lib/templatePrefs';
+import { supersetLabels } from '@/lib/superset';
 
-export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel'];
+export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel', 'Ramadan', 'Sport', 'Longevity', 'Recovery'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
 type TemplateExercise = {
@@ -17,6 +19,7 @@ type TemplateExercise = {
     reps: string;
     rest_seconds: number | null;
     instructions: string | null;
+    superset_group?: string | null;
 };
 
 type TemplateDay = {
@@ -95,6 +98,8 @@ export default function WorkoutLibrary({
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState('');
     const [extraNames, setExtraNames] = useState<Record<string, string>>({});
+    const { toggle: togglePref, isFav, isHidden } = useTemplatePrefs();
+    const [showHidden, setShowHidden] = useState(false);
 
     // Apply form
     const [applyClient, setApplyClient] = useState(initialClientId);
@@ -123,7 +128,7 @@ export default function WorkoutLibrary({
             setUserId(user?.id || '');
             const { data, error } = await db
                 .from('workout_templates')
-                .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions))')
+                .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
                 .order('name');
             if (error) throw error;
             const list = ((data || []) as unknown as Template[]).map(sortTemplate);
@@ -154,13 +159,15 @@ export default function WorkoutLibrary({
     const selected = templates.find(t => t.id === selectedId) || null;
     const isOwn = (t: Template) => t.trainer_id !== null && t.trainer_id === userId;
 
+    const hiddenCount = templates.filter(t => (source === 'hc' ? t.trainer_id === null : isOwn(t)) && isHidden(t.id)).length;
     const visible = templates.filter(t =>
         (source === 'hc' ? t.trainer_id === null : isOwn(t)) &&
+        (showHidden || !isHidden(t.id)) &&
         (!goal || t.goal === goal) &&
         (!levelFilter || t.level === levelFilter) &&
         (!daysFilter || t.days_per_week === Number(daysFilter)) &&
         (!search || t.name.toLowerCase().includes(search.toLowerCase()))
-    );
+    ).sort((a, b) => Number(isFav(b.id)) - Number(isFav(a.id)));
 
     async function run(action: () => Promise<void>, success?: string) {
         setBusy(true);
@@ -321,41 +328,11 @@ export default function WorkoutLibrary({
                         {selected.trainer_id === null && <button className="btn2" disabled={busy} onClick={duplicateAction}>{t('Duplicate & customize')}</button>}
                         {own && !editing && <button className="btn2" onClick={() => startEdit(selected)}>{t('Edit template')}</button>}
                         {own && <button className="rounded-lg border border-red-500/50 px-4 py-2 text-red-400" disabled={busy} onClick={deleteTemplate}>{t('Delete')}</button>}
+                        <button className="btn2" onClick={() => void togglePref(selected.id, 'favorite')}>{isFav(selected.id) ? `⭐ ${t('Favorite')}` : `☆ ${t('Add to favorites')}`}</button>
+                        <button className="btn2" onClick={() => void togglePref(selected.id, 'hidden')}>{isHidden(selected.id) ? `👁 ${t('Show in the list')}` : `🙈 ${t('Hide from the list')}`}</button>
+                        <button className="btn" onClick={() => document.getElementById('assign-card')?.scrollIntoView({ behavior: 'smooth' })}>{t('Assign to a client')} ↓</button>
                     </div>
                     {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
-                </div>
-
-                {/* Apply to client */}
-                <div className="card space-y-3">
-                    <h3 className="text-lg font-bold">{t('Assign to a client')}</h3>
-                    {students.length ? <>
-                        <div className="grid md:grid-cols-4 gap-3 items-end">
-                            <div>
-                                <label className={field}>{t('Client')}</label>
-                                <select value={applyClient} onChange={e => setApplyClient(e.target.value)}>
-                                    {students.map(s => <option key={s.id} value={s.id}>{s.full_name || t('Unnamed client')}</option>)}
-                                </select>
-                            </div>
-                            <div>
-                                <label className={field}>{t('Program name')}</label>
-                                <input value={programName} onChange={e => setProgramName(e.target.value)} />
-                            </div>
-                            <div>
-                                <label className={field}>{t('Adjust to level')}</label>
-                                <select value={applyLevel} onChange={e => setApplyLevel(e.target.value)}>
-                                    {LEVELS.map(l => <option key={l} value={l}>{t(l)}</option>)}
-                                </select>
-                            </div>
-                            <button className="btn" disabled={busy || !applyClient || !selected.template_days.length} onClick={applyAction}>
-                                {busy ? t('Please wait...') : t('Create program')}
-                            </button>
-                        </div>
-                        <p className="text-xs text-slate-500">{t('A copy is created for the client. You can adjust it without changing this template.')} {applyLevel === 'Beginner' ? t('Beginner: easier variations, fewer sets, more reps and rest.') : applyLevel === 'Advanced' ? t('Advanced: harder variations and extra sets on the main exercises.') : t('Intermediate: the template as written.')}</p>
-                        {clientDays !== null && selected.days_per_week !== null && clientDays !== selected.days_per_week && (
-                            <p className="text-xs text-amber-300">{t('This client trains {client} days a week and this template has {template}. You can still use it and set the days in the calendar.', { client: clientDays, template: selected.days_per_week })}</p>
-                        )}
-                        <p className="text-xs text-slate-500">{t('The client keeps their other programs. They can choose which one to train.')}</p>
-                    </> : <p className="muted text-sm">{t('Invite a client first (Clients & Invites).')}</p>}
                 </div>
 
                 {/* Edit details */}
@@ -382,7 +359,8 @@ export default function WorkoutLibrary({
                 )}
 
                 {/* Days */}
-                {selected.template_days.map(day => (
+                <p className="text-sm text-slate-400">👁 {t('Exercises in this template - check them before assigning:')}</p>
+                {selected.template_days.map(day => { const labels = supersetLabels(day.template_exercises); return (
                     <div key={day.id} className="card space-y-3">
                         <div className="flex justify-between items-center gap-2">
                             <h3 className="text-lg font-bold">{day.title}</h3>
@@ -391,15 +369,16 @@ export default function WorkoutLibrary({
                         {day.template_exercises.length ? day.template_exercises.map((x, i) => (
                             <div key={x.id} className="bg-slate-800 rounded-xl p-3 flex justify-between gap-3 items-start">
                                 <div>
-                                    <p className="font-semibold">{i + 1}. {exerciseName(x.exercise_id)}</p>
+                                    <p className="font-semibold">{labels[x.id] ? <span className="me-2 rounded-md bg-teal-500/20 px-1.5 py-0.5 text-xs font-bold text-teal-200">{labels[x.id]}</span> : <>{i + 1}. </>}{exerciseName(x.exercise_id)}</p>
                                     <p className="text-sm muted"><span dir="ltr">{x.sets} × {x.reps}</span>{x.rest_seconds ? ` · ${t('{seconds}s rest', { seconds: x.rest_seconds })}` : ''}</p>
                                     {x.instructions && <p className="text-sm mt-1 text-slate-300">{x.instructions}</p>}
                                 </div>
                                 {own && editing && <button className="btn2 text-sm" disabled={busy} onClick={() => removeItem(x)}>{t('Remove')}</button>}
                             </div>
                         )) : <p className="muted text-sm">{t('No exercises added to this day yet.')}</p>}
+                        {day.template_exercises.some(x => labels[x.id]) && <p className="text-xs text-teal-300">{t('Same letter (A1, A2...) = superset: do one set of each, back to back, and rest after the last one.')}</p>}
                     </div>
-                ))}
+                ); })}
 
                 {own && editing && (
                     <div className="card space-y-4">
@@ -435,6 +414,39 @@ export default function WorkoutLibrary({
                         )}
                     </div>
                 )}
+                {/* Apply to client */}
+                <div id="assign-card" className="card space-y-3 border-teal-500/40">
+                    <h3 className="text-lg font-bold">{t('Assign to a client')}</h3>
+                    {students.length ? <>
+                        <div className="grid md:grid-cols-4 gap-3 items-end">
+                            <div>
+                                <label className={field}>{t('Client')}</label>
+                                <select value={applyClient} onChange={e => setApplyClient(e.target.value)}>
+                                    {students.map(s => <option key={s.id} value={s.id}>{s.full_name || t('Unnamed client')}</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label className={field}>{t('Program name')}</label>
+                                <input value={programName} onChange={e => setProgramName(e.target.value)} />
+                            </div>
+                            <div>
+                                <label className={field}>{t('Adjust to level')}</label>
+                                <select value={applyLevel} onChange={e => setApplyLevel(e.target.value)}>
+                                    {LEVELS.map(l => <option key={l} value={l}>{t(l)}</option>)}
+                                </select>
+                            </div>
+                            <button className="btn" disabled={busy || !applyClient || !selected.template_days.length} onClick={applyAction}>
+                                {busy ? t('Please wait...') : t('Create program')}
+                            </button>
+                        </div>
+                        <p className="text-xs text-slate-500">{t('A copy is created for the client. You can adjust it without changing this template.')} {applyLevel === 'Beginner' ? t('Beginner: easier variations, fewer sets, more reps and rest.') : applyLevel === 'Advanced' ? t('Advanced: harder variations and extra sets on the main exercises.') : t('Intermediate: the template as written.')}</p>
+                        {clientDays !== null && selected.days_per_week !== null && clientDays !== selected.days_per_week && (
+                            <p className="text-xs text-amber-300">{t('This client trains {client} days a week and this template has {template}. You can still use it and set the days in the calendar.', { client: clientDays, template: selected.days_per_week })}</p>
+                        )}
+                        <p className="text-xs text-slate-500">{t('The client keeps their other programs. They can choose which one to train.')}</p>
+                    </> : <p className="muted text-sm">{t('Invite a client first (Clients & Invites).')}</p>}
+                </div>
+
             </section>
         );
     }
@@ -480,6 +492,7 @@ export default function WorkoutLibrary({
                 </select>
             </div>
 
+            {hiddenCount > 0 && <label className="flex items-center gap-2 text-sm text-slate-400"><input type="checkbox" className="!w-auto" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} /> {t('Show hidden templates ({count})', { count: hiddenCount })}</label>}
             {loading && <p className="text-slate-400">{t('Loading templates...')}</p>}
             {message && <p role="status" className="text-amber-200 text-sm">{message}</p>}
 
@@ -493,8 +506,9 @@ export default function WorkoutLibrary({
 
             <div className="grid md:grid-cols-2 gap-3">
                 {visible.map(tpl => (
-                    <button key={tpl.id} type="button" onClick={() => open(tpl)}
-                        className="text-start bg-slate-800 rounded-xl p-4 border border-slate-700 hover:border-teal-400 transition-colors space-y-2">
+                    <div key={tpl.id} className="relative">
+                    <button type="button" onClick={() => open(tpl)}
+                        className={`w-full h-full text-start bg-slate-800 rounded-xl p-4 pe-12 border hover:border-teal-400 transition-colors space-y-2 ${isFav(tpl.id) ? 'border-teal-500/60' : 'border-slate-700'} ${isHidden(tpl.id) ? 'opacity-50' : ''}`}>
                         <p className="font-bold text-lg">{tpl.name}</p>
                         <div className="flex flex-wrap gap-2 text-xs">
                             <span className="rounded-full bg-teal-500/15 text-teal-300 px-2 py-1">{t(tpl.goal)}</span>
@@ -503,6 +517,10 @@ export default function WorkoutLibrary({
                         </div>
                         <p className="text-sm text-slate-400">{tpl.template_days.map(d => d.title).join(' · ') || t('No days yet')}</p>
                     </button>
+                    <button type="button" aria-label={isFav(tpl.id) ? t('Remove from favorites') : t('Add to favorites')} aria-pressed={isFav(tpl.id)}
+                        onClick={() => void togglePref(tpl.id, 'favorite')}
+                        className="absolute end-2 top-2 flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-slate-700">{isFav(tpl.id) ? '⭐' : '☆'}</button>
+                    </div>
                 ))}
             </div>
         </section>

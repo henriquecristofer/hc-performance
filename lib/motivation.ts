@@ -1,12 +1,35 @@
 // Motivational messages that go with a workout PDF, by program theme, in the three app languages.
 import type { Lang3 } from './foods';
 
-export type Theme = 'Travel' | 'Hypertrophy' | 'Strength' | 'Fat Loss' | 'HIIT' | 'HYROX' | 'Endurance' | 'Mobility' | 'General Fitness';
-export const THEMES: Theme[] = ['General Fitness', 'Travel', 'Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Endurance', 'Mobility'];
+export type Theme = 'Travel' | 'Hypertrophy' | 'Strength' | 'Fat Loss' | 'HIIT' | 'HYROX' | 'Endurance' | 'Mobility' | 'General Fitness' | 'Ramadan' | 'Sport' | 'Longevity' | 'Recovery';
+export const THEMES: Theme[] = ['General Fitness', 'Travel', 'Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Endurance', 'Mobility', 'Ramadan', 'Sport', 'Longevity', 'Recovery'];
 
 const L = (en: string, pt: string, ar: string): Lang3 => ({ en, pt, ar });
 
 export const MESSAGES: Record<Theme, Lang3[]> = {
+    'Ramadan': [
+        L('Ramadan Kareem! This month the goal is to keep what you built, not to break records. Short sessions, plenty of water between iftar and suhoor, protein at both meals and good sleep. Your strength will be waiting for you after Eid.',
+          'Ramadan Kareem! Neste mês o objetivo é manter o que você construiu, não bater recordes. Treinos curtos, bastante água entre o iftar e o suhoor, proteína nas duas refeições e sono em dia. Sua força vai estar te esperando depois do Eid.',
+          'رمضان كريم! هدف هذا الشهر هو الحفاظ على ما بنيته، لا تحطيم الأرقام. حصص قصيرة، وماء كثير بين الإفطار والسحور، وبروتين في الوجبتين، ونوم جيد. قوتك ستنتظرك بعد العيد.'),
+        L('Fasting and training can go together. Listen to your body, train at the time that gives you the most energy and keep it consistent. Small sessions this month make a big difference after Ramadan. Ramadan Mubarak!',
+          'Jejum e treino podem andar juntos. Escute seu corpo, treine no horário em que você tem mais energia e mantenha a constância. Treinos pequenos neste mês fazem uma grande diferença depois do Ramadã. Ramadan Mubarak!',
+          'الصيام والتمرين يمكن أن يجتمعا. استمع لجسمك، وتمرن في الوقت الذي تكون فيه طاقتك أعلى، وحافظ على الاستمرارية. الحصص الصغيرة هذا الشهر تصنع فرقا كبيرا بعد رمضان. رمضان مبارك!'),
+    ],
+    'Sport': [
+        L('Stronger in the gym, better on the court. This plan protects your shoulders, elbows and knees and makes you faster in every change of direction. See you at the next match!',
+          'Mais forte na academia, melhor na quadra. Este plano protege seus ombros, cotovelos e joelhos e te deixa mais rápido em cada troca de direção. Nos vemos na próxima partida!',
+          'أقوى في النادي، أفضل في الملعب. هذه الخطة تحمي كتفيك ومرفقيك وركبتيك وتجعلك أسرع في كل تغيير اتجاه. نراك في المباراة القادمة!'),
+    ],
+    'Longevity': [
+        L('Every session is an investment in your independence and quality of life. Move with control, respect your body and celebrate each small improvement. Strength and balance are for every age!',
+          'Cada treino é um investimento na sua independência e qualidade de vida. Mova-se com controle, respeite seu corpo e comemore cada pequena melhora. Força e equilíbrio são para todas as idades!',
+          'كل حصة استثمار في استقلاليتك وجودة حياتك. تحرك بتحكم، واحترم جسمك، واحتفل بكل تحسن صغير. القوة والتوازن لكل الأعمار!'),
+    ],
+    'Recovery': [
+        L('Recovery is part of training. This plan lets your body rest and adapt while you keep moving. Go easy, focus on good technique and come back stronger.',
+          'Recuperar também é treinar. Este plano deixa seu corpo descansar e se adaptar enquanto você continua se movimentando. Vá com calma, foque na boa técnica e volte mais forte.',
+          'التعافي جزء من التدريب. هذه الخطة تمنح جسمك الراحة والتكيف بينما تواصل الحركة. خذها بهدوء، وركز على الأداء الصحيح، وعد أقوى.'),
+    ],
     'Travel': [
         L('Travelling is no reason to stop. This plan is short and simple so you keep your strength and come back ready to keep progressing. Two or three sessions a week are enough: consistency beats perfection. Enjoy the trip!',
           'Viajar não é motivo para parar. Este plano é curto e simples para você manter a força e voltar pronto para continuar evoluindo. Dois ou três treinos por semana já bastam: constância vale mais que perfeição. Aproveite a viagem!',
@@ -86,6 +109,10 @@ export function themeFor(goal: string | null | undefined, name: string): Theme {
     if (goal && (THEMES as string[]).includes(goal)) return goal as Theme;
     if (goal === 'Running') return 'Endurance';
     const n = name.toLowerCase();
+    if (/ramad|رمضان/.test(n)) return 'Ramadan';
+    if (/padel|tennis|tênis|football|futebol|sport/.test(n)) return 'Sport';
+    if (/50+|60+|longev|senior|idos/.test(n)) return 'Longevity';
+    if (/deload|recover|recupera|joint|knee|joelho|back friendly|articula/.test(n)) return 'Recovery';
     if (/travel|viag|hotel|سفر/.test(n)) return 'Travel';
     if (/hyrox/.test(n)) return 'HYROX';
     if (/hiit|interval/.test(n)) return 'HIIT';

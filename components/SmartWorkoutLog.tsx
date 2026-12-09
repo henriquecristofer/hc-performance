@@ -6,6 +6,7 @@ import ExerciseMedia from './ExerciseMedia';
 import InstagramLink from './InstagramLink';
 import { useT } from '@/lib/i18n';
 import { SUPERSET_LETTERS, supersetLabels, supersetMembers } from '@/lib/superset';
+import { suggestNextLoad } from '@/lib/progression';
 
 type SetRow = {
     weight: string;
@@ -2111,6 +2112,10 @@ onClick={() => void saveWorkout()}
                     ? Math.max(...previous.map(row => row.weight_kg))
                     : null;
 
+                // Next-load suggestion from the last session (double progression).
+                const suggestion = suggestNextLoad(previous, String(item.reps), exerciseGroups[item.exercise_id] || '');
+                const suggestedKg = suggestion ? (suggestion.kind === 'keep' ? suggestion.weight : suggestion.to) : null;
+
                 const currentCompleted = exerciseSets.filter(
                     set => set.completed && validSet(set)
                 );
@@ -2308,9 +2313,31 @@ onClick={() => void saveWorkout()}
                                             {t("Smart Progression")}
                                         </p>
 
-                                        <p className="text-sm text-slate-300 mt-1">
+                                        {suggestion ? <>
+                                            <p className="mt-1 text-base font-semibold" dir="auto">
+                                                {suggestion.kind === 'increase'
+                                                    ? <>⬆️ {t('Go up to {kg} kg today', { kg: suggestion.to })}</>
+                                                    : suggestion.kind === 'decrease'
+                                                        ? <>⬇️ {t('Try {kg} kg today', { kg: suggestion.to })}</>
+                                                        : <>➡️ {t('Keep {kg} kg today', { kg: suggestion.weight })}</>}
+                                            </p>
+                                            <p className="text-sm text-slate-300 mt-1">
+                                                {suggestion.kind === 'increase'
+                                                    ? t('Last time you did {reps} reps on every set with {kg} kg. Time to go up a little.', { reps: suggestion.reps, kg: suggestion.from })
+                                                    : suggestion.kind === 'decrease'
+                                                        ? t('Last time {kg} kg was too heavy for the target ({min}+ reps). A little less weight with good technique gives better results.', { kg: suggestion.from, min: suggestion.min })
+                                                        : t('Aim for {reps} reps on every set. When you get there, the weight goes up.', { reps: suggestion.target })}
+                                            </p>
+                                            {!locked && suggestedKg !== null && exerciseSets.some(set => !set.completed && set.weight !== String(suggestedKg)) && (
+                                                <button type="button" className="btn2 mt-2 text-sm"
+                                                    onClick={() => exerciseSets.forEach((set, i) => { if (!set.completed) updateSet(item.id, i, { weight: String(suggestedKg) }); })}>
+                                                    {t('Use {kg} kg', { kg: suggestedKg })}
+                                                </button>
+                                            )}
+                                            <p className="mt-2 text-xs text-slate-500">{t('Only if the technique stays good. Your coach can always adjust.')}</p>
+                                        </> : <p className="text-sm text-slate-300 mt-1">
                                             {t('Use your previous session as a reference. Increase weight only if all target reps are completed with good technique and your coach approves.')}
-                                        </p>
+                                        </p>}
 
                                     </div>
                                 )}

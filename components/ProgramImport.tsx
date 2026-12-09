@@ -8,7 +8,7 @@ import { useT } from '@/lib/i18n';
 import { SUPERSET_LETTERS } from '@/lib/superset';
 import type { ImportedExercise, ImportedPlan } from '@/lib/planImport';
 
-const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel'];
+const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel', 'Ramadan', 'Sport', 'Longevity', 'Recovery'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 
 /**

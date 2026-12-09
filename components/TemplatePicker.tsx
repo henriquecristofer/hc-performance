@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTemplatePrefs } from '@/lib/templatePrefs';
+import { supersetLabels } from '@/lib/superset';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { GOALS } from './WorkoutLibrary';
@@ -15,14 +17,32 @@ type Tpl = {
     days_per_week: number | null;
     duration_weeks: number | null;
     description: string | null;
-    template_days: { title: string; position: number }[];
+    name_pt?: string | null;
+    description_pt?: string | null;
+    template_days: { id: string; title: string; title_pt?: string | null; position: number;
+        template_exercises: { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; superset_group: string | null }[] }[];
 };
 
 /** Pick a ready-made workout from the library without leaving the client's Program tab. */
 export default function TemplatePicker({ clientId, clientName, onApplied }: { clientId: string; clientName: string; onApplied: () => void }) {
-    const { t } = useT();
+    const { t, lang } = useT();
     const [open, setOpen] = useState(false);
-    const [templates, setTemplates] = useState<Tpl[] | null>(null);
+    const [rawTemplates, setTemplates] = useState<Tpl[] | null>(null);
+    const [names, setNames] = useState<Record<string, string>>({});
+    const [preview, setPreview] = useState('');
+    const [showHidden, setShowHidden] = useState(false);
+    const { toggle: togglePref, isFav, isHidden } = useTemplatePrefs();
+    // Portuguese names and day titles when the app is in Portuguese; days and exercises in order.
+    const templates = useMemo(() => rawTemplates && rawTemplates.map(x => ({
+        ...x,
+        name_en: x.name,
+        name: (lang === 'pt' && x.name_pt) || x.name,
+        description: (lang === 'pt' && x.description_pt) || x.description,
+        template_days: [...x.template_days].sort((a, b) => a.position - b.position).map(d => ({
+            ...d, title: (lang === 'pt' && d.title_pt) || d.title,
+            template_exercises: [...(d.template_exercises || [])].sort((a, b) => a.position - b.position)
+        }))
+    })), [rawTemplates, lang]);
     const [goal, setGoal] = useState('');
     const [days, setDays] = useState('');
     const [level, setLevel] = useState('Intermediate');
@@ -37,19 +57,25 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
         });
         if (templates) return;
         void supabase().from('workout_templates')
-            .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,template_days(title,position)')
+            .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,superset_group))')
             .order('name')
-            .then(({ data, error }) => {
+            .then(async ({ data, error }) => {
                 if (error) setMessage(error.message);
-                setTemplates((data || []) as Tpl[]);
+                const list = (data || []) as unknown as Tpl[];
+                setTemplates(list);
+                const ids = Array.from(new Set(list.flatMap(x => x.template_days.flatMap(d => (d.template_exercises || []).map(e => e.exercise_id)))));
+                if (ids.length) {
+                    const { data: ex } = await supabase().from('exercises').select('id,name').in('id', ids);
+                    setNames(Object.fromEntries(((ex || []) as { id: string; name: string }[]).map(e => [e.id, e.name])));
+                }
             });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, clientId]);
 
-    async function use(tpl: Tpl) {
+    async function use(tpl: Tpl & { name_en?: string }) {
         setBusy(tpl.id);
         setMessage('');
-        const { error } = await supabase().rpc('apply_workout_template', { p_template: tpl.id, p_client: clientId, p_name: tpl.name, p_level: level });
+        const { error } = await supabase().rpc('apply_workout_template', { p_template: tpl.id, p_client: clientId, p_name: tpl.name_en || tpl.name, p_level: level });
         setBusy('');
         if (error) { setMessage(error.message); return; }
         setMessage(t('"{program}" added to {name}\'s programs. You can edit it below.', { program: tpl.name, name: clientName || t('this client') }));
@@ -57,8 +83,11 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
         onApplied();
     }
 
+    const hiddenCount = (templates || []).filter(tpl => isHidden(tpl.id)).length;
     const visible = (templates || []).filter(tpl =>
-        (!goal || tpl.goal === goal) && (!days || tpl.days_per_week === Number(days)));
+        (showHidden || !isHidden(tpl.id)) &&
+        (!goal || tpl.goal === goal) && (!days || tpl.days_per_week === Number(days)))
+        .sort((a, b) => Number(isFav(b.id)) - Number(isFav(a.id)) || a.name.localeCompare(b.name));
 
     if (!open) return <div className="space-y-2">
         <button className="btn w-full sm:w-auto" onClick={() => setOpen(true)}>📚 {t('Choose a ready-made workout')}</button>
@@ -85,14 +114,18 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
             </select>
         </div>
 
+        {hiddenCount > 0 && <label className="flex items-center gap-2 text-sm text-slate-400"><input type="checkbox" className="!w-auto" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} /> {t('Show hidden templates ({count})', { count: hiddenCount })}</label>}
         {templates === null && <p className="muted">{t('Loading templates...')}</p>}
         {templates !== null && !visible.length && <p className="muted">{t('No templates found.')}</p>}
         {message && <p role="status" className="text-sm text-amber-200">{message}</p>}
 
         <div className="grid gap-2 md:grid-cols-2">
-            {visible.map(tpl => <div key={tpl.id} className="space-y-2 rounded-xl border border-slate-700 bg-slate-800 p-3">
+            {visible.map(tpl => <div key={tpl.id} className={`space-y-2 rounded-xl border bg-slate-800 p-3 ${isFav(tpl.id) ? 'border-teal-500/60' : 'border-slate-700'} ${preview === tpl.id ? 'md:col-span-2' : ''}`}>
                 <div>
-                    <p className="font-semibold">{tpl.name}</p>
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="font-semibold">{tpl.name}</p>
+                        <button type="button" className="shrink-0 text-lg leading-none" aria-label={isFav(tpl.id) ? t('Remove from favorites') : t('Add to favorites')} aria-pressed={isFav(tpl.id)} onClick={() => void togglePref(tpl.id, 'favorite')}>{isFav(tpl.id) ? '⭐' : '☆'}</button>
+                    </div>
                     <div className="mt-1 flex flex-wrap gap-1 text-xs text-slate-300">
                         <span className="rounded-full bg-slate-700 px-2 py-0.5">{t(tpl.goal)}</span>
                         <span className="rounded-full bg-slate-700 px-2 py-0.5">{t(tpl.level)}</span>
@@ -100,10 +133,26 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
                         {tpl.trainer_id && <span className="rounded-full bg-teal-400/20 px-2 py-0.5 text-teal-200">{t('My template')}</span>}
                     </div>
                 </div>
-                <p className="text-xs text-slate-400">{[...tpl.template_days].sort((a, b) => a.position - b.position).map(d => d.title).join(' · ')}</p>
-                <button className="btn2 w-full text-sm" disabled={!!busy} onClick={() => void use(tpl)}>
-                    {busy === tpl.id ? t('Please wait...') : `+ ${t('Use this workout')}`}
-                </button>
+                <p className="text-xs text-slate-400">{tpl.template_days.map(d => d.title).join(' · ')}</p>
+                {preview === tpl.id && <div className="space-y-3 rounded-lg bg-slate-900 p-3">
+                    {tpl.description && <p className="text-xs text-slate-300 whitespace-pre-wrap">{tpl.description}</p>}
+                    {tpl.template_days.map(d => { const labels = supersetLabels(d.template_exercises); return <div key={d.id}>
+                        <p className="text-sm font-bold text-teal-300">{d.title}</p>
+                        <ol className="mt-1 space-y-0.5 text-sm">
+                            {d.template_exercises.map((x, i) => <li key={x.id} className="flex justify-between gap-3 border-b border-slate-800 py-1">
+                                <span>{labels[x.id] ? <span className="me-1 rounded bg-teal-500/20 px-1 text-xs font-bold text-teal-200">{labels[x.id]}</span> : <span className="text-slate-500">{i + 1}. </span>}{names[x.exercise_id] || t('Exercise')}</span>
+                                <span dir="ltr" className="shrink-0 text-slate-400">{x.sets} × {x.reps}{x.rest_seconds ? ` · ${x.rest_seconds}s` : ''}</span>
+                            </li>)}
+                        </ol>
+                    </div>; })}
+                </div>}
+                <div className="grid grid-cols-2 gap-2">
+                    <button className="btn2 text-sm" onClick={() => setPreview(p => p === tpl.id ? '' : tpl.id)}>{preview === tpl.id ? `▲ ${t('Hide exercises')}` : `👁 ${t('See exercises')}`}</button>
+                    <button className="btn2 text-sm" disabled={!!busy} onClick={() => void use(tpl)}>
+                        {busy === tpl.id ? t('Please wait...') : `+ ${t('Use this workout')}`}
+                    </button>
+                </div>
+                <button type="button" className="text-xs text-slate-500 underline" onClick={() => void togglePref(tpl.id, 'hidden')}>{isHidden(tpl.id) ? t('Show in the list') : t('Hide from the list')}</button>
             </div>)}
         </div>
     </div>;

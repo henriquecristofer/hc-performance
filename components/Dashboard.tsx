@@ -17,6 +17,7 @@ import ClientRoster from './ClientRoster';
 import DailyMotivation from './DailyMotivation';
 import CoachToday from './CoachToday';
 import WhatsAppReminders from './WhatsAppReminders';
+import WeeklySummary from './WeeklySummary';
 import PushToggle from './PushToggle';
 import PendingApprovals from './PendingApprovals';
 import CoachTeam from './CoachTeam';
@@ -543,6 +544,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                             ? <>
                                 <WhatsAppReminders students={activeStudents} coachId={profile.id} coachName={profile.full_name || ''} onOpen={id => openClient(id, 'Info')} />
                                 <CoachToday students={activeStudents} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
+                                <WeeklySummary students={activeStudents} coachName={profile.full_name || ''} />
                             </>
                             : noClient}
                     </div>
