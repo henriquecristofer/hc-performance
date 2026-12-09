@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
-import { sumMacros, suggestTargets, type Activity, type Goal } from '@/lib/foods';
+import { sumMacros, suggestTargets, suggestTargetsFromLean, type Activity, type Goal } from '@/lib/foods';
 import { FoodGuide, FoodLog, MacroBars, NutritionTips, ProteinHelper, SupplementList, SupplementPicker, TargetsCard, hasTargets, type FoodItem } from './NutritionPlus';
 import type { ChosenSupplement } from '@/lib/supplements';
 import { useSupplementLibrary } from './SupplementLibrary';
@@ -110,7 +110,8 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     const [macros, setMacros] = useState({ calories: '', protein: '', carbs: '', fat: '' });
     const [goal, setGoal] = useState<Goal | ''>('');
     const [supps, setSupps] = useState<ChosenSupplement[]>([]);
-    const [calc, setCalc] = useState({ weight: '', activity: 'moderate' as Activity });
+    const [calc, setCalc] = useState({ weight: '', fat: '', lean: '', bmr: '', activity: 'moderate' as Activity });
+    const [calcInfo, setCalcInfo] = useState('');
 
     const todayKey = localDay();
     const from = useMemo(() => daysBack(14)[0], []);
@@ -130,8 +131,14 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
         else { setWater(2500); setHabits(SUGGESTIONS.slice(0, 3).map(s => t(s))); setNotes(''); }
         // Latest body weight, for the calorie calculator.
         if (isCoach) {
-            const { data: w } = await supabase().from('body_assessments').select('weight_kg').eq('client_id', clientId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle();
-            if (w?.weight_kg) setCalc(c => ({ ...c, weight: String(Math.round(Number(w.weight_kg))) }));
+            const { data: w } = await supabase().from('body_assessments').select('weight_kg,body_fat_pct,fat_free_mass_kg,bmr_kcal').eq('client_id', clientId).not('weight_kg', 'is', null).order('measured_on', { ascending: false }).limit(1).maybeSingle();
+            if (w?.weight_kg) {
+                const kg = Number(w.weight_kg);
+                const pct = w.body_fat_pct != null ? Number(w.body_fat_pct) : null;
+                const lean = w.fat_free_mass_kg != null ? Number(w.fat_free_mass_kg) : pct != null ? kg * (1 - pct / 100) : null;
+                setCalc(c => ({ ...c, weight: String(Math.round(kg * 10) / 10), fat: pct != null ? String(Math.round(pct * 10) / 10) : '',
+                    lean: lean != null ? String(Math.round(lean * 10) / 10) : '', bmr: w.bmr_kcal ? String(w.bmr_kcal) : '' }));
+            }
         }
         setLoading(false);
     }
@@ -173,9 +180,18 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
     function calculate() {
         const kg = Number(calc.weight);
         if (!(kg >= 30 && kg <= 300)) { setMessage(t('Enter the body weight (kg) first.')); return; }
-        const s = suggestTargets(kg, (goal || 'maintain') as Goal, calc.activity);
+        const lean = Number(calc.lean);
+        const g = (goal || 'maintain') as Goal;
         if (!goal) setGoal('maintain');
-        setMacros({ calories: String(s.calories), protein: String(s.protein), carbs: String(s.carbs), fat: String(s.fat) });
+        if (lean >= 20 && lean < kg) {
+            const s = suggestTargetsFromLean(lean, g, calc.activity, Number(calc.bmr) || null);
+            setMacros({ calories: String(s.calories), protein: String(s.protein), carbs: String(s.carbs), fat: String(s.fat) });
+            setCalcInfo(t('Basal metabolism {bmr} kcal · daily expenditure {tdee} kcal · lean mass {lean} kg. Calculated from body composition.', { bmr: s.bmr, tdee: s.tdee, lean: Math.round(lean * 10) / 10 }));
+        } else {
+            const s = suggestTargets(kg, g, calc.activity);
+            setMacros({ calories: String(s.calories), protein: String(s.protein), carbs: String(s.carbs), fat: String(s.fat) });
+            setCalcInfo(t('Calculated from body weight only. Add body fat % or lean mass for a more precise result.'));
+        }
         setMessage('');
     }
     const num = (v: string, max: number) => { const n = Math.round(Number(v)); return n > 0 && n <= max ? n : null; };
@@ -268,7 +284,10 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                             </select>
                         </label>
                         <label className="text-xs text-slate-400">{t('Body weight (kg)')}
-                            <input type="number" min={30} max={300} value={calc.weight} onChange={e => setCalc({ ...calc, weight: e.target.value })} />
+                            <input type="number" min={30} max={300} step="0.1" value={calc.weight} onChange={e => {
+                                const kg = Number(e.target.value), pct = Number(calc.fat);
+                                setCalc({ ...calc, weight: e.target.value, lean: kg > 0 && pct > 0 ? String(Math.round(kg * (1 - pct / 100) * 10) / 10) : calc.lean });
+                            }} />
                         </label>
                         <label className="text-xs text-slate-400">{t('Activity')}
                             <select value={calc.activity} onChange={e => setCalc({ ...calc, activity: e.target.value as Activity })}>
@@ -278,14 +297,33 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
                             </select>
                         </label>
                     </div>
+                    <div className="grid gap-2 md:grid-cols-3">
+                        <label className="text-xs text-slate-400">{t('Body fat (%)')}
+                            <input type="number" min={3} max={70} step="0.1" value={calc.fat} placeholder={t('optional')} onChange={e => {
+                                const pct = Number(e.target.value), kg = Number(calc.weight);
+                                setCalc({ ...calc, fat: e.target.value, lean: kg > 0 && pct > 0 ? String(Math.round(kg * (1 - pct / 100) * 10) / 10) : '' });
+                            }} />
+                        </label>
+                        <label className="text-xs text-slate-400">{t('Lean mass (kg)')}
+                            <input type="number" min={20} max={200} step="0.1" value={calc.lean} placeholder={t('optional')} onChange={e => {
+                                const lean = Number(e.target.value), kg = Number(calc.weight);
+                                setCalc({ ...calc, lean: e.target.value, fat: kg > 0 && lean > 0 && lean < kg ? String(Math.round((1 - lean / kg) * 1000) / 10) : calc.fat });
+                            }} />
+                        </label>
+                        <label className="text-xs text-slate-400">{t('Basal metabolism - BMR (kcal)')}
+                            <input type="number" min={500} max={5000} value={calc.bmr} placeholder={t('optional, from InBody')} onChange={e => setCalc({ ...calc, bmr: e.target.value })} />
+                        </label>
+                    </div>
+                    <p className="text-xs text-slate-400">{t('Filled in from the latest InBody/assessment when there is one. Fat % and lean mass update each other.')}</p>
                     <button type="button" className="btn2 text-sm" onClick={calculate}>🧮 {t('Calculate targets')}</button>
+                    {calcInfo && <p className="text-xs text-teal-300">{calcInfo}</p>}
                     <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                         <label className="text-xs text-slate-400">🔥 {t('Calories')} (kcal)<input type="number" min={800} max={8000} value={macros.calories} onChange={e => setMacros({ ...macros, calories: e.target.value })} /></label>
                         <label className="text-xs text-slate-400">🍗 {t('Protein')} (g)<input type="number" min={0} max={600} value={macros.protein} onChange={e => setMacros({ ...macros, protein: e.target.value })} /></label>
                         <label className="text-xs text-slate-400">🍚 {t('Carbs')} (g)<input type="number" min={0} max={1200} value={macros.carbs} onChange={e => setMacros({ ...macros, carbs: e.target.value })} /></label>
                         <label className="text-xs text-slate-400">🥑 {t('Fat')} (g)<input type="number" min={0} max={400} value={macros.fat} onChange={e => setMacros({ ...macros, fat: e.target.value })} /></label>
                     </div>
-                    <p className="text-xs text-slate-400">{t('Starting point from body weight: protein 1.8-2.2 g/kg, fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.')}</p>
+                    <p className="text-xs text-slate-400">{t('With body composition: BMR from lean mass (or InBody) × activity, -20% to lose fat or +10% to gain; protein 2.2-2.6 g per kg of lean mass. Fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.')}</p>
                 </div>
 
                 <div>

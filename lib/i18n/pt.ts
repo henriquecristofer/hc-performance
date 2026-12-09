@@ -1187,6 +1187,15 @@ const pt: Record<string, string> = {
     "Your coach has not recommended supplements.": "Seu coach ainda não recomendou suplementos.",
     "On pause": "Em pausa",
     "Pause {name}? They will not appear in \"Training today\", WhatsApp reminders or alerts, and will not get workout reminders until you turn them back on.": "Pausar {name}? O aluno não vai aparecer em \"Treinam hoje\", nos lembretes de WhatsApp nem nos avisos, e não vai receber lembretes de treino até você ativar de novo.",
-    "Turn off while the client is on a break or travelling": "Desligue enquanto o aluno estiver de pausa ou viajando"
+    "Turn off while the client is on a break or travelling": "Desligue enquanto o aluno estiver de pausa ou viajando",
+    "Basal metabolism - BMR (kcal)": "Metabolismo basal - TMB (kcal)",
+    "Basal metabolism {bmr} kcal · daily expenditure {tdee} kcal · lean mass {lean} kg. Calculated from body composition.": "Metabolismo basal {bmr} kcal · gasto diário {tdee} kcal · massa magra {lean} kg. Calculado pela composição corporal.",
+    "Body fat (%)": "Gordura corporal (%)",
+    "Calculated from body weight only. Add body fat % or lean mass for a more precise result.": "Calculado só pelo peso. Adicione o % de gordura ou a massa magra para um resultado mais preciso.",
+    "Filled in from the latest InBody/assessment when there is one. Fat % and lean mass update each other.": "Preenchido pela última avaliação/InBody, quando houver. O % de gordura e a massa magra se atualizam juntos.",
+    "Lean mass (kg)": "Massa magra (kg)",
+    "With body composition: BMR from lean mass (or InBody) × activity, -20% to lose fat or +10% to gain; protein 2.2-2.6 g per kg of lean mass. Fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.": "Com composição corporal: TMB pela massa magra (ou InBody) × atividade, -20% para perder gordura ou +10% para ganhar; proteína 2,2-2,6 g por kg de massa magra. Gordura 25% das calorias, carboidratos o restante. Sem composição, usa só o peso. Ajuste após 2-3 semanas pelos resultados. Deixe vazio para não mostrar metas.",
+    "optional": "opcional",
+    "optional, from InBody": "opcional, do InBody"
 };
 export default pt;

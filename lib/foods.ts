@@ -216,3 +216,20 @@ export const EXAMPLE_DAYS: Record<Goal, { meal: Lang3; items: { id: string; g: n
         { meal: { en: 'Snack', pt: 'Lanche', ar: 'وجبة خفيفة' }, items: [{ id: 'greek-yogurt', g: 170 }, { id: 'almonds', g: 30 }, { id: 'dates', g: 24 }] },
     ],
 };
+
+const ACTIVITY_FACTOR: Record<Activity, number> = { low: 1.375, moderate: 1.55, high: 1.725 };
+
+/**
+ * More precise targets when the body composition is known (InBody or skinfolds):
+ * BMR from lean mass (Katch-McArdle, or the measured InBody BMR), times activity, then the goal
+ * (-20% to lose fat, +10% to gain). Protein per kg of lean mass, fat 25% of calories, carbs the rest.
+ */
+export function suggestTargetsFromLean(leanKg: number, goal: Goal, activity: Activity, measuredBmr?: number | null) {
+    const bmr = measuredBmr && measuredBmr > 500 ? measuredBmr : Math.round(370 + 21.6 * leanKg);
+    const tdee = Math.round(bmr * ACTIVITY_FACTOR[activity]);
+    const calories = Math.round((tdee * { lose: 0.8, maintain: 1, gain: 1.1 }[goal]) / 50) * 50;
+    const protein = Math.round(leanKg * { lose: 2.6, maintain: 2.2, gain: 2.4 }[goal]);
+    const fat = Math.round((calories * 0.25) / 9);
+    const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4));
+    return { bmr, tdee, calories, protein, carbs, fat };
+}

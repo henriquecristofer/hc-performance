@@ -1187,6 +1187,15 @@ const ar: Record<string, string> = {
     "Your coach has not recommended supplements.": "لم يوصِ مدربك بمكملات بعد.",
     "On pause": "متوقف مؤقتا",
     "Pause {name}? They will not appear in \"Training today\", WhatsApp reminders or alerts, and will not get workout reminders until you turn them back on.": "إيقاف {name} مؤقتا؟ لن يظهر في \"يتمرنون اليوم\" ولا في تذكيرات واتساب أو التنبيهات، ولن يتلقى تذكيرات التمرين حتى تعيد تفعيله.",
-    "Turn off while the client is on a break or travelling": "أوقفه أثناء استراحة المتدرب أو سفره"
+    "Turn off while the client is on a break or travelling": "أوقفه أثناء استراحة المتدرب أو سفره",
+    "Basal metabolism - BMR (kcal)": "معدل الأيض الأساسي (سعرة)",
+    "Basal metabolism {bmr} kcal · daily expenditure {tdee} kcal · lean mass {lean} kg. Calculated from body composition.": "الأيض الأساسي {bmr} سعرة · الحرق اليومي {tdee} سعرة · الكتلة الخالية من الدهون {lean} كغ. محسوب من تركيب الجسم.",
+    "Body fat (%)": "نسبة الدهون (٪)",
+    "Calculated from body weight only. Add body fat % or lean mass for a more precise result.": "محسوب من الوزن فقط. أضف نسبة الدهون أو الكتلة الخالية من الدهون لنتيجة أدق.",
+    "Filled in from the latest InBody/assessment when there is one. Fat % and lean mass update each other.": "تُملأ من آخر قياس InBody/تقييم إن وجد. نسبة الدهون والكتلة الخالية تتحدثان معا.",
+    "Lean mass (kg)": "الكتلة الخالية من الدهون (كغ)",
+    "With body composition: BMR from lean mass (or InBody) × activity, -20% to lose fat or +10% to gain; protein 2.2-2.6 g per kg of lean mass. Fat 25% of calories, carbs the rest. Adjust after 2-3 weeks by results. Leave empty to not show targets.": "مع تركيب الجسم: الأيض الأساسي من الكتلة الخالية (أو InBody) × النشاط، -٢٠٪ لخسارة الدهون أو +١٠٪ للزيادة؛ بروتين ٢٫٢-٢٫٦ غ لكل كغ كتلة خالية. الدهون ٢٥٪ من السعرات والكربوهيدرات الباقي. عدّل بعد ٢-٣ أسابيع. اتركه فارغا لعدم إظهار الأهداف.",
+    "optional": "اختياري",
+    "optional, from InBody": "اختياري، من InBody"
 };
 export default ar;
