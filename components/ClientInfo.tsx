@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import AppInvite from './AppInvite';
+import HealthQuestionnaire from './HealthQuestionnaire';
 
 type Info = {
     full_name: string;
@@ -148,6 +149,7 @@ export default function ClientInfo({ clientId, onSaved }: { clientId: string; on
                 {info.health_notes ? <p className="whitespace-pre-wrap">{info.health_notes}</p> : empty}
             </Row>
         </div>
+        <HealthQuestionnaire clientId={clientId} clientName={info.full_name} phone={info.phone || ''} />
         {info.is_managed && <AppInvite clientId={clientId} clientName={info.full_name} phone={info.phone || ''} />}
         {!info.is_managed && <div className={`space-y-2 rounded-xl border p-3 ${info.access_blocked ? 'border-red-500/60 bg-red-500/10' : 'border-slate-700'}`}>
             <p className="font-semibold">{info.access_blocked ? `🔒 ${t('App access blocked')}` : `✅ ${t('App access active')}`}</p>
