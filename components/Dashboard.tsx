@@ -42,6 +42,9 @@ import ProgramImport from './ProgramImport';
 import WeeklyCheckin, { CheckinPrompt } from './WeeklyCheckin';
 import SessionPackages from './SessionPackages';
 import ClientInfo from './ClientInfo';
+import HealthFormPrompt from './HealthFormPrompt';
+import Reassessments from './Reassessments';
+import CoachWelcomeCard from './CoachWelcomeCard';
 import CoachBrand from './CoachBrand';
 import SupplementLibrary from './SupplementLibrary';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
@@ -477,7 +480,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
         {hubTab === 'Nutrition' && <Nutrition key={clientId} clientId={clientId} isCoach />}
         {hubTab === 'Package' && <SessionPackages key={clientId} clientId={clientId} clientName={clientName} />}
         {hubTab === 'Notes' && notesView}
-        {hubTab === 'Welcome' && <WelcomeGuide key={clientId} clientId={clientId} clientName={clientName} />}
+        {hubTab === 'Welcome' && <div className="space-y-4"><CoachWelcomeCard key={`wc:${clientId}`} clientId={clientId} clientName={clientName} /><WelcomeGuide key={clientId} clientId={clientId} clientName={clientName} /></div>}
         {hubTab === 'Info' && <ClientInfo key={clientId} clientId={clientId} onSaved={() => void load()} />}
     </div>;
 
@@ -557,6 +560,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                                 <CoachToday students={activeStudents} onStart={startForClient} onOpen={(id, section) => openClient(id, section)} onAllClients={() => go('My Clients')} />
                                 <WeeklySummary students={activeStudents} coachName={profile.full_name || ''} />
                                 <MonthlyReports students={activeStudents} />
+                                <Reassessments students={activeStudents} coachName={profile.full_name || ''} onOpen={id => openClient(id, 'InBody')} />
                             </>
                             : noClient}
                     </div>
@@ -566,6 +570,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
                             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                         </div>
                         <JoinCoach hasCoach={hasCoach} onJoined={() => void load()} />
+                        {hasCoach && <HealthFormPrompt clientId={profile.id} />}
                         {hasCoach && <DailyMotivation clientId={profile.id} onOpen={() => go('Calendar', true)} />}
                         {hasCoach && <Achievements clientId={profile.id} compact celebrate onOpen={() => go('Analytics')} />}
                         {hasCoach && <Habits clientId={profile.id} compact onOpen={() => go('Analytics')} />}

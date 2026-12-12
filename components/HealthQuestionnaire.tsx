@@ -4,15 +4,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { LANGS, useT, type Lang } from '@/lib/i18n';
 import { waNumber } from './WhatsAppReminders';
-import { HEALTH_FORM, healthAlerts, type HealthAnswers, type HealthQuestion } from '@/lib/healthForm';
+import { HEALTH_FORM, alertLines, answerText, type HealthAnswers, type HealthQuestion } from '@/lib/healthForm';
 
 const MESSAGES: Record<Lang, string> = {
     en: 'Hi {name}! 💪 Before we start, please fill in this short health questionnaire (about 5 minutes). Your answers help me build your plan safely:\n{link}',
     pt: 'Oi {name}! 💪 Antes de começarmos, preencha este questionário de saúde rapidinho (uns 5 minutos). Suas respostas me ajudam a montar seu plano com segurança:\n{link}',
     ar: 'مرحبًا {name}! 💪 قبل أن نبدأ، يرجى تعبئة استبيان الصحة القصير هذا (حوالي 5 دقائق). إجاباتك تساعدني على إعداد خطتك بأمان:\n{link}'
 };
-
-const QUESTIONS = HEALTH_FORM.flatMap(s => s.questions);
 
 type Row = { id: string; code: string; answers: HealthAnswers | null; created_at: string; submitted_at: string | null; expires_at: string };
 
@@ -56,17 +54,9 @@ export default function HealthQuestionnaire({ clientId, clientName, phone }: { c
     const text = MESSAGES[lang].replace('{name}', first).replace('{link}', link);
     const number = waNumber(phone);
 
-    function show(q: HealthQuestion, a: HealthAnswers) {
-        const v = a[q.id];
-        if (v === undefined || (Array.isArray(v) ? !v.length : !String(v).trim())) return null;
-        let out: string;
-        if (q.options) out = (Array.isArray(v) ? v : [v]).map(id => t(q.options!.find(o => o.id === id)?.label || id)).join(', ');
-        else if (q.type === 'date') out = new Date(`${v}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
-        else out = `${v}${q.unit ? ` ${q.unit}` : ''}`;
-        return out;
-    }
+    const show = (q: HealthQuestion, a: HealthAnswers) => answerText(q, a, t, locale);
 
-    const alerts = answered?.answers ? healthAlerts(answered.answers) : [];
+    const alerts = answered?.answers ? alertLines(answered.answers, t, locale) : [];
 
     return <div className="space-y-3 rounded-xl border border-slate-700 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -77,12 +67,7 @@ export default function HealthQuestionnaire({ clientId, clientName, phone }: { c
         {answered?.answers && <>
             {alerts.length > 0 && <div className="space-y-1 rounded-lg border border-amber-500/50 bg-amber-500/10 p-2 text-sm text-amber-100">
                 <p className="font-semibold text-amber-300">⚠️ {t('Pay attention')}</p>
-                {alerts.map(id => {
-                    const q = QUESTIONS.find(x => x.id === id)!;
-                    const detail = answered.answers![`${id}_detail`] || (id === 'conditions' ? answered.answers!.conditions_other : '');
-                    const value = q.options && q.options.length === 2 ? '' : show(q, answered.answers!);
-                    return <p key={id}>• {t(q.label)}{value ? `: ${value}` : ''}{detail ? ` — ${detail}` : ''}</p>;
-                })}
+                {alerts.map(line => <p key={line}>• {line}</p>)}
             </div>}
             <button type="button" className="btn2 text-sm" onClick={() => setOpen(o => !o)}>{open ? t('Hide answers') : t('See answers')}</button>
             {open && <div className="space-y-4">

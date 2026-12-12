@@ -176,3 +176,26 @@ export function healthAlerts(answers: HealthAnswers): string[] {
     if (answers.female_stage === 'pregnant' || answers.female_stage === 'postpartum') ids.push('female_stage');
     return ids;
 }
+
+type T = (text: string, vars?: Record<string, string | number>) => string;
+
+/** One answer as readable text in the reader's language ('' when empty). */
+export function answerText(q: HealthQuestion, answers: HealthAnswers, t: T, locale: string): string {
+    const v = answers[q.id];
+    if (v === undefined || (Array.isArray(v) ? !v.length : !String(v).trim())) return '';
+    if (q.options) return (Array.isArray(v) ? v : [v]).map(id => t(q.options!.find(o => o.id === id)?.label || id)).join(', ');
+    if (q.type === 'date') return new Date(`${v}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    return `${v}${q.unit ? ` ${q.unit}` : ''}`;
+}
+
+export const HEALTH_QUESTIONS = HEALTH_FORM.flatMap(s => s.questions);
+
+/** Alert lines for the coach: "Question: answer — detail". */
+export function alertLines(answers: HealthAnswers, t: T, locale: string): string[] {
+    return healthAlerts(answers).map(id => {
+        const q = HEALTH_QUESTIONS.find(x => x.id === id)!;
+        const detail = String(answers[`${id}_detail`] || (id === 'conditions' ? answers.conditions_other || '' : '')).trim();
+        const value = q.options && q.options.length === 2 ? '' : answerText(q, answers, t, locale);
+        return `${t(q.label)}${value ? `: ${value}` : ''}${detail ? ` — ${detail}` : ''}`;
+    });
+}

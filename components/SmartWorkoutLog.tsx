@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fetchAllExercises } from '@/lib/exercises';
+import HealthAlert from './HealthAlert';
 import ExerciseMedia from './ExerciseMedia';
 import InstagramLink from './InstagramLink';
 import { useT } from '@/lib/i18n';
@@ -1339,6 +1340,7 @@ try {
                         {t('Coach-led session')}{clientName ? ` · ${clientName}` : ''}
                     </p>
                 )}
+                {coachMode && <div className="mt-2"><HealthAlert clientId={clientId} /></div>}
                 {draftStatus && (
     <div className="mt-2 text-xs text-slate-400">
         {draftStatus}
