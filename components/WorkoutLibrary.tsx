@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import { loadClientTraining } from './ClientLevel';
 import ProgramImport from './ProgramImport';
+import TemplatePresentation, { FEATURED_PLANS } from './TemplatePresentation';
 import { useTemplatePrefs } from '@/lib/templatePrefs';
 import { supersetLabels } from '@/lib/superset';
 
@@ -32,6 +33,7 @@ type TemplateDay = {
 
 type Template = {
     id: string;
+    slug?: string | null;
     trainer_id: string | null;
     name: string;
     goal: string;
@@ -97,6 +99,7 @@ export default function WorkoutLibrary({
     const [daysFilter, setDaysFilter] = useState('');
     const [search, setSearch] = useState('');
     const [selectedId, setSelectedId] = useState('');
+    const [presentingId, setPresentingId] = useState('');
     const [extraNames, setExtraNames] = useState<Record<string, string>>({});
     const { toggle: togglePref, isFav, isHidden } = useTemplatePrefs();
     const [showHidden, setShowHidden] = useState(false);
@@ -128,7 +131,7 @@ export default function WorkoutLibrary({
             setUserId(user?.id || '');
             const { data, error } = await db
                 .from('workout_templates')
-                .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
+                .select('id,slug,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
                 .order('name');
             if (error) throw error;
             const list = ((data || []) as unknown as Template[]).map(sortTemplate);
@@ -157,6 +160,10 @@ export default function WorkoutLibrary({
 
     const exerciseName = (id: string) => exercises.find(e => e.id === id)?.name || extraNames[id] || t('Exercise');
     const selected = templates.find(t => t.id === selectedId) || null;
+    const presenting = templates.find(t => t.id === presentingId) || null;
+    const featured = Object.keys(FEATURED_PLANS).map(slug => templates.find(x => x.slug === slug)).filter((x): x is NonNullable<typeof x> => !!x);
+    const presentation = presenting && <TemplatePresentation template={presenting} onClose={() => setPresentingId('')}
+        onAssign={() => { const id = presenting.id; setPresentingId(''); setSelectedId(id); setTimeout(() => document.getElementById('assign-card')?.scrollIntoView({ behavior: 'smooth' }), 150); }} />;
     const isOwn = (t: Template) => t.trainer_id !== null && t.trainer_id === userId;
 
     const hiddenCount = templates.filter(t => (source === 'hc' ? t.trainer_id === null : isOwn(t)) && isHidden(t.id)).length;
@@ -310,6 +317,7 @@ export default function WorkoutLibrary({
         const own = isOwn(selected);
         return (
             <section className="space-y-4">
+                {presentation}
                 <button className="btn2" onClick={() => { setSelectedId(''); setEditing(false); setMessage(''); }}><span className="inline-block rtl:rotate-180">←</span> {t('Back to library')}</button>
 
                 <div className="card space-y-3">
@@ -324,6 +332,7 @@ export default function WorkoutLibrary({
                     {selected.description && <p className="muted text-sm whitespace-pre-wrap">{selected.description}</p>}
 
                     <div className="flex flex-wrap gap-2 pt-2">
+                        <button className="btn2" onClick={() => setPresentingId(selected.id)}>📺 {t('Present to the client')}</button>
                         <a className="btn2 inline-block" href={`/print?template=${selected.id}`} target="_blank" rel="noopener noreferrer">{t('Export PDF')}</a>
                         {selected.trainer_id === null && <button className="btn2" disabled={busy} onClick={duplicateAction}>{t('Duplicate & customize')}</button>}
                         {own && !editing && <button className="btn2" onClick={() => startEdit(selected)}>{t('Edit template')}</button>}
@@ -473,6 +482,28 @@ export default function WorkoutLibrary({
                     </button>
                 ))}
             </div>
+
+            {presentation}
+            {source === 'hc' && featured.length > 0 && <div className="space-y-3 rounded-2xl border border-teal-500/40 bg-teal-500/5 p-4">
+                <div>
+                    <h3 className="text-lg font-bold">⭐ {t('Ready plans: 3x per week')}</h3>
+                    <p className="text-sm text-slate-400">{t('Simple plans to present to a client and assign in one click.')}</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                    {featured.map(tpl => {
+                        const info = FEATURED_PLANS[tpl.slug!];
+                        return <div key={tpl.id} className="space-y-3 rounded-xl border border-slate-700 bg-slate-800 p-4">
+                            <p className="text-lg font-bold"><span aria-hidden="true" className="me-2">{info.icon}</span>{tpl.name}</p>
+                            <p className="text-sm text-slate-300">{t(info.tagline)}</p>
+                            <p className="text-xs text-slate-400">{tpl.template_days.map(d => d.title).join(' · ')}</p>
+                            <div className="flex flex-wrap gap-2">
+                                <button className="btn text-sm" onClick={() => setPresentingId(tpl.id)}>📺 {t('Present to the client')}</button>
+                                <button className="btn2 text-sm" onClick={() => open(tpl)}>{t('See details / assign')}</button>
+                            </div>
+                        </div>;
+                    })}
+                </div>
+            </div>}
 
             <ProgramImport onSaved={() => { setSource('mine'); void load(); }} />
 
