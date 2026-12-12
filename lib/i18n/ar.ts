@@ -1551,6 +1551,14 @@ const ar: Record<string, string> = {
     "Legs: thighs, glutes and calves.": "الأرجل: الفخذين والأرداف والسمانة.",
     "Mon": "الإثنين",
     "Wed": "الأربعاء",
-    "Fri": "الجمعة"
+    "Fri": "الجمعة",
+    "Cards with pictures": "بطاقات بالصور",
+    "Layout": "التنسيق",
+    "Loading pictures...": "جارٍ تحميل الصور...",
+    "Table": "جدول",
+    "Upper body, lower body and a full-body day in pairs. Strength and muscle with only 3 workouts.": "الجزء العلوي، ثم السفلي، ثم يوم للجسم كله في ثنائيات. قوة وعضلات بثلاثة تمارين فقط.",
+    "Day 1: chest, back, shoulders and arms.": "اليوم 1: الصدر والظهر والأكتاف والذراعين.",
+    "Day 2: legs and glutes.": "اليوم 2: الأرجل والأرداف.",
+    "Day 3: the whole body in pairs, done back to back.": "اليوم 3: الجسم كله في ثنائيات متتالية."
 };
 export default ar;

@@ -6,6 +6,7 @@ import { useBrand } from '@/lib/useBrand';
 import { useT } from '@/lib/i18n';
 import { supersetLabels } from '@/lib/superset';
 import { THEMES, motivationText, themeFor, type Theme } from '@/lib/motivation';
+import { useExerciseThumbs } from '@/lib/exerciseThumbs';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null };
 type Day = { id: string; title: string; title_pt?: string | null; position: number; rows: Row[] };
@@ -42,7 +43,9 @@ export default function PrintPage() {
             days: rawDoc.days.map(d => ({ ...d, title: d.title_pt || d.title }))
         };
     }, [rawDoc, lang]);
-    const [names, setNames] = useState<Record<string, string>>({});
+    const [rawNames, setNames] = useState<Record<string, { name: string; name_pt?: string | null }>>({});
+    const names = useMemo(() => Object.fromEntries(Object.entries(rawNames).map(([id, n]) => [id, (lang === 'pt' && n.name_pt) || n.name])), [rawNames, lang]);
+    const [layout, setLayout] = useState<'cards' | 'table'>('cards');
     const [loads, setLoads] = useState<Record<string, Load> | null>(null);
     const [error, setError] = useState('');
     // Motivational message that goes with the PDF (and can be copied for WhatsApp).
@@ -54,6 +57,8 @@ export default function PrintPage() {
     const [copied, setCopied] = useState(false);
     const [isCoach, setIsCoach] = useState(false);
     const brand = useBrand(doc?.clientId, !!doc);
+    const allIds = useMemo(() => (rawDoc?.days || []).flatMap(d => d.rows.map(r => r.exercise_id)), [rawDoc]);
+    const { thumbs, loading: thumbsLoading } = useExerciseThumbs(allIds, layout === 'cards');
 
     useEffect(() => {
         async function load() {
@@ -122,9 +127,10 @@ export default function PrintPage() {
 
                 const ids = Array.from(new Set(result.days.flatMap(d => d.rows.map(r => r.exercise_id))));
                 if (ids.length) {
-                    const { data: ex } = await db.from('exercises').select('id,name').in('id', ids);
-                    const map: Record<string, string> = {};
-                    for (const e of ex || []) map[e.id] = e.name;
+                    let res = await db.from('exercises').select('id,name,name_pt').in('id', ids);
+                    if (res.error) res = await db.from('exercises').select('id,name').in('id', ids) as typeof res;
+                    const map: Record<string, { name: string; name_pt?: string | null }> = {};
+                    for (const e of (res.data || []) as { id: string; name: string; name_pt?: string | null }[]) map[e.id] = e;
                     setNames(map);
                 }
                 if (params.get('loads') === '1' && result.clientId && ids.length) {
@@ -191,6 +197,12 @@ export default function PrintPage() {
                     <button className="btn" onClick={() => window.print()}>{t('Print / Save as PDF')}</button>
                     <span>{t('In the print window, choose "Save as PDF" as the destination.')}</span>
                 </div>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <strong>{t('Layout')}:</strong>
+                    <button type="button" className={layout === 'cards' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('cards')}>🖼️ {t('Cards with pictures')}</button>
+                    <button type="button" className={layout === 'table' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('table')}>📋 {t('Table')}</button>
+                    {layout === 'cards' && thumbsLoading && <span className="text-neutral-500">{t('Loading pictures...')}</span>}
+                </div>
                 {isCoach && <div className="space-y-2 rounded-lg border border-neutral-300 bg-white p-3">
                     <div className="flex flex-wrap items-center gap-2">
                         <strong>💬 {t('Motivational message')}</strong>
@@ -233,7 +245,22 @@ export default function PrintPage() {
                 {doc.days.map(day => { const labels = supersetLabels(day.rows); return (
                     <section key={day.id} className="print-day">
                         <h2>{day.title}</h2>
-                        <table>
+                        {layout === 'cards' ? <div className="print-cards">
+                            {day.rows.map((r, i) => <div key={r.id} className="print-card">
+                                <div className="print-card-pic">
+                                    {thumbs[r.exercise_id] ? <img src={thumbs[r.exercise_id]} alt="" /> : <span>🏋️</span>}
+                                    <b className="print-card-num">{labels[r.id] || i + 1}</b>
+                                </div>
+                                <div className="print-card-body">
+                                    <p className="print-card-name">{names[r.exercise_id] || t('Exercise')}</p>
+                                    <p className="print-card-dose" dir="ltr">{r.sets} × {r.reps}</p>
+                                    {r.rest_seconds ? <p className="print-card-rest">{t('Rest')}: {r.rest_seconds}s</p> : null}
+                                    {loads && loads[r.exercise_id] && <p className="print-card-rest">{t('Last load')}: <span dir="ltr">{loads[r.exercise_id].last}</span></p>}
+                                    {r.instructions && <p className="print-card-note">{r.instructions}</p>}
+                                </div>
+                            </div>)}
+                            {!day.rows.length && <p>{t('No exercises added to this day yet.')}</p>}
+                        </div> : <table>
                             <thead>
                                 <tr>
                                     <th style={{ width: '5%' }}>#</th>
@@ -261,7 +288,7 @@ export default function PrintPage() {
                                 ))}
                                 {!day.rows.length && <tr><td colSpan={cols}>{t('No exercises added to this day yet.')}</td></tr>}
                             </tbody>
-                        </table>
+                        </table>}
                         {day.rows.some(r => labels[r.id]) && <p className="print-meta">{t('Same letter (A1, A2...) = superset: do one set of each, back to back, and rest after the last one.')}</p>}
                     </section>
                 ); })}
@@ -273,6 +300,16 @@ export default function PrintPage() {
             </article>
             <style>{`
                 .print-motivation{border:1px solid #e5c06a;background:#fbf6e9;border-radius:10px;padding:10px 14px;margin:0 0 16px;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+                .print-card{display:flex;gap:10px;border:1px solid #e5e5e5;border-radius:10px;padding:6px;break-inside:avoid;page-break-inside:avoid;background:#fff}
+                .print-card-pic{position:relative;flex:0 0 112px;height:84px;border-radius:8px;overflow:hidden;background:#f4f1ea;display:flex;align-items:center;justify-content:center;font-size:28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-card-pic img{width:100%;height:100%;object-fit:cover}
+                .print-card-num{position:absolute;left:4px;top:4px;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:#b8902f;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-card-body{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
+                .print-card-name{font-weight:700;font-size:13.5px;line-height:1.2;color:#171717}
+                .print-card-dose{display:inline-block;align-self:flex-start;background:#171717;color:#e5c06a;font-weight:800;font-size:13px;border-radius:6px;padding:1px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-card-rest{font-size:11.5px;color:#525252}
+                .print-card-note{font-size:11px;color:#404040;line-height:1.3}
                 .print-motivation-title{font-weight:700;font-size:13px;color:#171717;margin-bottom:4px}
                 .print-motivation p:last-child{font-size:13.5px;color:#262626;white-space:pre-wrap;line-height:1.5}
             `}</style>

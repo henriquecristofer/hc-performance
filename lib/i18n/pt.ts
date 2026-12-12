@@ -1551,6 +1551,14 @@ const pt: Record<string, string> = {
     "Legs: thighs, glutes and calves.": "Legs (pernas): coxas, glúteos e panturrilhas.",
     "Mon": "Seg",
     "Wed": "Qua",
-    "Fri": "Sex"
+    "Fri": "Sex",
+    "Cards with pictures": "Cartões com imagens",
+    "Layout": "Formato",
+    "Loading pictures...": "Carregando imagens...",
+    "Table": "Tabela",
+    "Upper body, lower body and a full-body day in pairs. Strength and muscle with only 3 workouts.": "Superiores, inferiores e um dia de corpo inteiro em duplas. Força e músculo com só 3 treinos.",
+    "Day 1: chest, back, shoulders and arms.": "Dia 1: peito, costas, ombros e braços.",
+    "Day 2: legs and glutes.": "Dia 2: pernas e glúteos.",
+    "Day 3: the whole body in pairs, done back to back.": "Dia 3: o corpo inteiro em duplas, em sequência."
 };
 export default pt;

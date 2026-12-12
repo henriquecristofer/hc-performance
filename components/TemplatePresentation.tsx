@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
 import ExerciseMedia from './ExerciseMedia';
+import { useExerciseThumbs } from '@/lib/exerciseThumbs';
 
 type Ex = { id: string; exercise_id: string; sets: number; reps: string; rest_seconds: number | null; instructions: string | null };
 type Day = { id: string; title: string; template_exercises: Ex[] };
@@ -18,6 +19,16 @@ export const FEATURED_PLANS: Record<string, { icon: string; tagline: string; poi
             'Each muscle is trained 3 times a week, in short sessions.',
             'Few exercises, learned well: technique first, then load.',
             'If you miss a day, nothing is left behind.'
+        ],
+        week: ['Mon', 'Wed', 'Fri']
+    },
+    'hc6-ulf-3': {
+        icon: '🔥',
+        tagline: 'Upper body, lower body and a full-body day in pairs. Strength and muscle with only 3 workouts.',
+        points: [
+            'Day 1: chest, back, shoulders and arms.',
+            'Day 2: legs and glutes.',
+            'Day 3: the whole body in pairs, done back to back.'
         ],
         week: ['Mon', 'Wed', 'Fri']
     },
@@ -39,6 +50,7 @@ export default function TemplatePresentation({ template, onClose, onAssign }: { 
     const [names, setNames] = useState<Record<string, string>>({});
     const [openDay, setOpenDay] = useState(template.template_days[0]?.id || '');
     const info = template.slug ? FEATURED_PLANS[template.slug] : undefined;
+    const { thumbs } = useExerciseThumbs(template.template_days.flatMap(d => d.template_exercises.map(x => x.exercise_id)));
 
     useEffect(() => {
         const ids = Array.from(new Set(template.template_days.flatMap(d => d.template_exercises.map(x => x.exercise_id))));
@@ -116,7 +128,8 @@ export default function TemplatePresentation({ template, onClose, onAssign }: { 
                     {isOpen && <ol className="space-y-2">
                         {d.template_exercises.map((x, j) => <li key={x.id} className="space-y-2 rounded-xl bg-slate-800 p-3">
                             <div className="flex items-start justify-between gap-3">
-                                <p className="font-semibold">{j + 1}. {names[x.exercise_id] || t('Exercise')}</p>
+                                {thumbs[x.exercise_id] && <img src={thumbs[x.exercise_id]} alt="" className="h-16 w-20 shrink-0 rounded-lg object-cover" />}
+                                <p className="flex-1 font-semibold">{j + 1}. {names[x.exercise_id] || t('Exercise')}</p>
                                 <p className="shrink-0 text-end"><span dir="ltr" className="font-bold text-teal-300">{x.sets} × {x.reps}</span>
                                     {x.rest_seconds ? <span className="block text-xs text-slate-400">{t('{seconds}s rest', { seconds: x.rest_seconds })}</span> : null}</p>
                             </div>
