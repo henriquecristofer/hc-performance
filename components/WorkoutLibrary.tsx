@@ -6,11 +6,35 @@ import { useT } from '@/lib/i18n';
 import { loadClientTraining } from './ClientLevel';
 import ProgramImport from './ProgramImport';
 import TemplatePresentation, { FEATURED_PLANS } from './TemplatePresentation';
-import { useTemplatePrefs } from '@/lib/templatePrefs';
+import { useTemplatePrefs, matchesAudience, type Audience } from '@/lib/templatePrefs';
 import { supersetLabels } from '@/lib/superset';
 
 export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel', 'Ramadan', 'Sport', 'Longevity', 'Recovery'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
+/** Men / women / unisex marks for templates: icon and label (translated with t). */
+export const AUDIENCES: { id: Audience; icon: string; label: string }[] = [
+    { id: 'men', icon: '♂', label: 'Men' },
+    { id: 'women', icon: '♀', label: 'Women' },
+    { id: 'all', icon: '⚥', label: 'Unisex' }
+];
+
+/** Filter buttons: All / Men / Women / Unisex. */
+export function AudienceFilter({ value, onChange }: { value: '' | Audience; onChange: (v: '' | Audience) => void }) {
+    const { t } = useT();
+    const btn = (on: boolean) => `rounded-full border px-4 py-1.5 text-sm ${on ? 'border-teal-400 bg-teal-500/20 text-teal-300' : 'border-slate-700 text-slate-300'}`;
+    return <div className="flex flex-wrap gap-2" role="group" aria-label={t('Men / women')}>
+        <button type="button" className={btn(!value)} aria-pressed={!value} onClick={() => onChange('')}>{t('All')}</button>
+        {AUDIENCES.map(a => <button key={a.id} type="button" className={btn(value === a.id)} aria-pressed={value === a.id} onClick={() => onChange(a.id)}>{a.icon} {t(a.label)}</button>)}
+    </div>;
+}
+
+/** Small badge on a template card (nothing for unisex). */
+export function AudienceBadge({ audience }: { audience: Audience }) {
+    const { t } = useT();
+    if (audience === 'all') return null;
+    const a = AUDIENCES.find(x => x.id === audience)!;
+    return <span className={`rounded-full px-2 py-1 ${audience === 'women' ? 'bg-pink-500/15 text-pink-300' : 'bg-sky-500/15 text-sky-300'}`}>{a.icon} {t(a.label)}</span>;
+}
 
 type TemplateExercise = {
     id: string;
@@ -43,6 +67,7 @@ type Template = {
     description: string | null;
     name_pt?: string | null;
     description_pt?: string | null;
+    audience?: string | null;
     /** Original (English) name, used for the client's program. */
     name_en?: string;
     template_days: TemplateDay[];
@@ -101,7 +126,8 @@ export default function WorkoutLibrary({
     const [selectedId, setSelectedId] = useState('');
     const [presentingId, setPresentingId] = useState('');
     const [extraNames, setExtraNames] = useState<Record<string, string>>({});
-    const { toggle: togglePref, isFav, isHidden } = useTemplatePrefs();
+    const { toggle: togglePref, isFav, isHidden, setAudience, audienceOf } = useTemplatePrefs();
+    const [audienceFilter, setAudienceFilter] = useState<'' | Audience>('');
     const [showHidden, setShowHidden] = useState(false);
 
     // Apply form
@@ -131,7 +157,7 @@ export default function WorkoutLibrary({
             setUserId(user?.id || '');
             const { data, error } = await db
                 .from('workout_templates')
-                .select('id,slug,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
+                .select('id,slug,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,audience,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
                 .order('name');
             if (error) throw error;
             const list = ((data || []) as unknown as Template[]).map(sortTemplate);
@@ -172,6 +198,7 @@ export default function WorkoutLibrary({
         (showHidden || !isHidden(t.id)) &&
         (!goal || t.goal === goal) &&
         (!levelFilter || t.level === levelFilter) &&
+        matchesAudience(audienceOf(t), audienceFilter) &&
         (!daysFilter || t.days_per_week === Number(daysFilter)) &&
         (!search || t.name.toLowerCase().includes(search.toLowerCase()))
     ).sort((a, b) => Number(isFav(b.id)) - Number(isFav(a.id)));
@@ -225,6 +252,8 @@ export default function WorkoutLibrary({
         if (!selected) return;
         const { data, error } = await supabase().rpc('duplicate_workout_template', { p_template: selected.id });
         if (error) throw error;
+        // The copy keeps the men/women mark.
+        if (audienceOf(selected) !== 'all') await setAudience(String(data), audienceOf(selected));
         setSource('mine');
         await load(String(data));
         setEditing(false);
@@ -328,6 +357,14 @@ export default function WorkoutLibrary({
                         <span className="rounded-full bg-slate-700 px-3 py-1">{t(selected.level)}</span>
                         {selected.days_per_week && <span className="rounded-full bg-slate-700 px-3 py-1">{t('{count} days/week', { count: selected.days_per_week })}</span>}
                         {selected.duration_weeks && <span className="rounded-full bg-slate-700 px-3 py-1">{t('{count} weeks', { count: selected.duration_weeks })}</span>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="text-slate-400">{t('Template for:')}</span>
+                        {AUDIENCES.map(a => {
+                            const on = audienceOf(selected) === a.id;
+                            return <button key={a.id} type="button" aria-pressed={on} onClick={() => void setAudience(selected.id, a.id)}
+                                className={`rounded-full border px-3 py-1 ${on ? 'border-teal-400 bg-teal-500/20 text-teal-300' : 'border-slate-700 text-slate-300'}`}>{a.icon} {t(a.label)}</button>;
+                        })}
                     </div>
                     {selected.description && <p className="muted text-sm whitespace-pre-wrap">{selected.description}</p>}
 
@@ -507,6 +544,7 @@ export default function WorkoutLibrary({
 
             <ProgramImport onSaved={() => { setSource('mine'); void load(); }} />
 
+            <AudienceFilter value={audienceFilter} onChange={setAudienceFilter} />
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input placeholder={t('Search templates...')} value={search} onChange={e => setSearch(e.target.value)} />
                 <select value={goal} onChange={e => setGoal(e.target.value)}>
@@ -545,6 +583,7 @@ export default function WorkoutLibrary({
                             <span className="rounded-full bg-teal-500/15 text-teal-300 px-2 py-1">{t(tpl.goal)}</span>
                             <span className="rounded-full bg-slate-700 px-2 py-1">{t(tpl.level)}</span>
                             {tpl.days_per_week && <span className="rounded-full bg-slate-700 px-2 py-1">{t('{count}x/week', { count: tpl.days_per_week })}</span>}
+                            <AudienceBadge audience={audienceOf(tpl)} />
                         </div>
                         <p className="text-sm text-slate-400">{tpl.template_days.map(d => d.title).join(' · ') || t('No days yet')}</p>
                     </button>

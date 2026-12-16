@@ -1565,6 +1565,11 @@ const pt: Record<string, string> = {
     "No quick workouts available yet.": "Ainda não há treinos rápidos disponíveis.",
     "Starting...": "Iniciando...",
     "Start this workout": "Começar este treino",
-    "Choose a quick workout": "Escolher um treino rápido"
+    "Choose a quick workout": "Escolher um treino rápido",
+    "Men": "Masculino",
+    "Women": "Feminino",
+    "Unisex": "Unissex",
+    "Men / women": "Masculino / feminino",
+    "Template for:": "Treino para:"
 };
 export default pt;

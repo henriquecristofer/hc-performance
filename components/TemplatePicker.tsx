@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useTemplatePrefs } from '@/lib/templatePrefs';
+import { useTemplatePrefs, matchesAudience, type Audience } from '@/lib/templatePrefs';
 import { supersetLabels } from '@/lib/superset';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
-import { GOALS } from './WorkoutLibrary';
+import { GOALS, AudienceFilter, AudienceBadge } from './WorkoutLibrary';
 import { LEVELS, loadClientTraining } from './ClientLevel';
 
 type Tpl = {
@@ -19,6 +19,7 @@ type Tpl = {
     description: string | null;
     name_pt?: string | null;
     description_pt?: string | null;
+    audience?: string | null;
     template_days: { id: string; title: string; title_pt?: string | null; position: number;
         template_exercises: { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; superset_group: string | null }[] }[];
 };
@@ -31,7 +32,8 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
     const [names, setNames] = useState<Record<string, string>>({});
     const [preview, setPreview] = useState('');
     const [showHidden, setShowHidden] = useState(false);
-    const { toggle: togglePref, isFav, isHidden } = useTemplatePrefs();
+    const { toggle: togglePref, isFav, isHidden, audienceOf } = useTemplatePrefs();
+    const [audience, setAudienceFilter] = useState<'' | Audience>('');
     // Portuguese names and day titles when the app is in Portuguese; days and exercises in order.
     const templates = useMemo(() => rawTemplates && rawTemplates.map(x => ({
         ...x,
@@ -57,7 +59,7 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
         });
         if (templates) return;
         void supabase().from('workout_templates')
-            .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,superset_group))')
+            .select('id,trainer_id,name,goal,level,days_per_week,duration_weeks,description,name_pt,description_pt,audience,template_days(id,title,title_pt,position,template_exercises(id,exercise_id,position,sets,reps,rest_seconds,superset_group))')
             .order('name')
             .then(async ({ data, error }) => {
                 if (error) setMessage(error.message);
@@ -86,6 +88,7 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
     const hiddenCount = (templates || []).filter(tpl => isHidden(tpl.id)).length;
     const visible = (templates || []).filter(tpl =>
         (showHidden || !isHidden(tpl.id)) &&
+        matchesAudience(audienceOf(tpl), audience) &&
         (!goal || tpl.goal === goal) && (!days || tpl.days_per_week === Number(days)))
         .sort((a, b) => Number(isFav(b.id)) - Number(isFav(a.id)) || a.name.localeCompare(b.name));
 
@@ -100,6 +103,7 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
             <button className="text-sm text-slate-400 underline" onClick={() => setOpen(false)}>{t('Close')}</button>
         </div>
 
+        <AudienceFilter value={audience} onChange={setAudienceFilter} />
         <div className="grid gap-2 sm:grid-cols-3">
             <select value={goal} onChange={e => setGoal(e.target.value)}>
                 <option value="">{t('All goals')}</option>
@@ -130,6 +134,7 @@ export default function TemplatePicker({ clientId, clientName, onApplied }: { cl
                         <span className="rounded-full bg-slate-700 px-2 py-0.5">{t(tpl.goal)}</span>
                         <span className="rounded-full bg-slate-700 px-2 py-0.5">{t(tpl.level)}</span>
                         {tpl.days_per_week && <span className="rounded-full bg-slate-700 px-2 py-0.5">{t('{count}x/week', { count: tpl.days_per_week })}</span>}
+                        <AudienceBadge audience={audienceOf(tpl)} />
                         {tpl.trainer_id && <span className="rounded-full bg-teal-400/20 px-2 py-0.5 text-teal-200">{t('My template')}</span>}
                     </div>
                 </div>

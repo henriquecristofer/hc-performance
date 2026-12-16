@@ -1559,6 +1559,11 @@ const ar: Record<string, string> = {
     "Upper body, lower body and a full-body day in pairs. Strength and muscle with only 3 workouts.": "الجزء العلوي، ثم السفلي، ثم يوم للجسم كله في ثنائيات. قوة وعضلات بثلاثة تمارين فقط.",
     "Day 1: chest, back, shoulders and arms.": "اليوم 1: الصدر والظهر والأكتاف والذراعين.",
     "Day 2: legs and glutes.": "اليوم 2: الأرجل والأرداف.",
-    "Day 3: the whole body in pairs, done back to back.": "اليوم 3: الجسم كله في ثنائيات متتالية."
+    "Day 3: the whole body in pairs, done back to back.": "اليوم 3: الجسم كله في ثنائيات متتالية.",
+    "Men": "رجال",
+    "Women": "نساء",
+    "Unisex": "للجميع",
+    "Men / women": "رجال / نساء",
+    "Template for:": "البرنامج لـ:"
 };
 export default ar;
