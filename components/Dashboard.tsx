@@ -47,6 +47,7 @@ import Reassessments from './Reassessments';
 import CoachWelcomeCard from './CoachWelcomeCard';
 import CoachBrand from './CoachBrand';
 import SupplementLibrary from './SupplementLibrary';
+import QuickWorkout from './QuickWorkout';
 import { useT, LanguageSwitcher } from '@/lib/i18n';
 
 const HUB_TABS = ['Session', 'Calendar', 'Program', 'Progress', 'InBody', 'Check-ins', 'Nutrition', 'Package', 'Notes', 'Welcome', 'Info'] as const;
@@ -55,7 +56,9 @@ type HubTab = typeof HUB_TABS[number];
 type Role = 'trainer' | 'student';
 type Profile = { id: string; full_name: string; role: Role };
 type Student = { id: string; full_name: string; paused?: boolean };
-type Program = { id: string; name: string; client_id: string };
+type Program = { id: string; name: string; client_id: string; status?: string };
+// Quick workouts (status 'quick') go last so the coach's program stays the default.
+const quickLast = (ps: Program[]) => [...ps].sort((a, b) => Number(a.status === 'quick') - Number(b.status === 'quick'));
 type Note = { id: string; content: string; visibility: string; author_id: string; created_at: string };
 
 export default function Dashboard({ expected }: { expected: Role }) {
@@ -98,12 +101,12 @@ export default function Dashboard({ expected }: { expected: Role }) {
             setProfile(p);
 
             const [ps, ex] = await Promise.all([
-                db.from('programs').select('id,name,client_id').order('created_at', { ascending: false }),
+                db.from('programs').select('id,name,client_id,status').order('created_at', { ascending: false }),
                 fetchAllExercises().then(data => ({ data, error: null }), error => ({ data: null, error }))
             ]);
             if (ps.error) throw ps.error;
             if (ex.error) throw ex.error;
-            setPrograms(ps.data || []);
+            setPrograms(quickLast(ps.data || []));
             setExercises(ex.data || []);
 
             if (expected === 'trainer') {
@@ -148,8 +151,8 @@ export default function Dashboard({ expected }: { expected: Role }) {
 
     // Keep the program list fresh (e.g. a program added from another device or the SQL editor).
     async function refreshPrograms() {
-        const { data, error: pe } = await supabase().from('programs').select('id,name,client_id').order('created_at', { ascending: false });
-        if (!pe && data) setPrograms(data);
+        const { data, error: pe } = await supabase().from('programs').select('id,name,client_id,status').order('created_at', { ascending: false });
+        if (!pe && data) setPrograms(quickLast(data));
     }
     useEffect(() => {
         const onVisible = () => { if (document.visibilityState === 'visible') void refreshPrograms(); };
@@ -276,6 +279,7 @@ export default function Dashboard({ expected }: { expected: Role }) {
             { group: 'Training', items: [
                 { id: 'Overview', label: 'Home', icon: 'overview' },
                 { id: 'Workout Log', label: 'Workout', icon: 'log' },
+                { id: 'Quick workout', label: 'Quick workout', icon: 'train' },
                 { id: 'Calendar', label: 'Calendar', icon: 'calendar' }
             ] },
             { group: 'Progress', items: [
@@ -630,7 +634,9 @@ export default function Dashboard({ expected }: { expected: Role }) {
                         initialProgramId={startTarget?.programId}
                         initialDayId={startTarget?.dayId}
                     />
-                    : <section className="card"><h2 className="text-xl font-bold">{t('No program yet')}</h2><p className="muted mt-2">{t('Your coach has not assigned a training program yet.')}</p></section>)}
+                    : <section className="card"><h2 className="text-xl font-bold">{t('No program yet')}</h2><p className="muted mt-2">{t('Your coach has not assigned a training program yet.')}</p><button className="btn mt-3" onClick={() => go('Quick workout')}>⚡ {t('Choose a quick workout')}</button></section>)}
+
+                {tab === 'Quick workout' && !isTrainer && <QuickWorkout onStart={async (programId, dayId) => { await refreshPrograms(); startWorkout(programId, dayId); }} />}
 
                 {tab === 'Notes' && notesView}
 

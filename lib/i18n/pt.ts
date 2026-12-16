@@ -1559,6 +1559,12 @@ const pt: Record<string, string> = {
     "Upper body, lower body and a full-body day in pairs. Strength and muscle with only 3 workouts.": "Superiores, inferiores e um dia de corpo inteiro em duplas. Força e músculo com só 3 treinos.",
     "Day 1: chest, back, shoulders and arms.": "Dia 1: peito, costas, ombros e braços.",
     "Day 2: legs and glutes.": "Dia 2: pernas e glúteos.",
-    "Day 3: the whole body in pairs, done back to back.": "Dia 3: o corpo inteiro em duplas, em sequência."
+    "Day 3: the whole body in pairs, done back to back.": "Dia 3: o corpo inteiro em duplas, em sequência.",
+    "Quick workout": "Treino rápido",
+    "Not following your plan today? Pick a ready-made workout and train now. Your sets are saved in \"Quick workouts\" and your coach can see them.": "Não vai seguir seu plano hoje? Escolha um treino pronto e treine agora. Suas séries ficam salvas em \"Treinos rápidos\" e seu treinador consegue ver.",
+    "No quick workouts available yet.": "Ainda não há treinos rápidos disponíveis.",
+    "Starting...": "Iniciando...",
+    "Start this workout": "Começar este treino",
+    "Choose a quick workout": "Escolher um treino rápido"
 };
 export default pt;
