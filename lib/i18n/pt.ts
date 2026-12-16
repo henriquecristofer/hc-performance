@@ -1570,6 +1570,10 @@ const pt: Record<string, string> = {
     "Women": "Feminino",
     "Unisex": "Unissex",
     "Men / women": "Masculino / feminino",
-    "Template for:": "Treino para:"
+    "Template for:": "Treino para:",
+    "Show worked muscles": "Mostrar músculos trabalhados",
+    "Worked muscles": "Músculos trabalhados",
+    "Main muscle": "Músculo principal",
+    "Helper muscle": "Músculo auxiliar"
 };
 export default pt;

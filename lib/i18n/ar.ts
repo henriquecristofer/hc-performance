@@ -1564,6 +1564,10 @@ const ar: Record<string, string> = {
     "Women": "نساء",
     "Unisex": "للجميع",
     "Men / women": "رجال / نساء",
-    "Template for:": "البرنامج لـ:"
+    "Template for:": "البرنامج لـ:",
+    "Show worked muscles": "إظهار العضلات المستهدفة",
+    "Worked muscles": "العضلات المستهدفة",
+    "Main muscle": "العضلة الأساسية",
+    "Helper muscle": "عضلة مساعدة"
 };
 export default ar;

@@ -7,6 +7,8 @@ import { useT } from '@/lib/i18n';
 import { supersetLabels } from '@/lib/superset';
 import { THEMES, motivationText, themeFor, type Theme } from '@/lib/motivation';
 import { useExerciseThumbs } from '@/lib/exerciseThumbs';
+import { musclesFor } from '@/lib/muscles';
+import MuscleMap from '@/components/MuscleMap';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null };
 type Day = { id: string; title: string; title_pt?: string | null; position: number; rows: Row[] };
@@ -43,7 +45,7 @@ export default function PrintPage() {
             days: rawDoc.days.map(d => ({ ...d, title: d.title_pt || d.title }))
         };
     }, [rawDoc, lang]);
-    const [rawNames, setNames] = useState<Record<string, { name: string; name_pt?: string | null }>>({});
+    const [rawNames, setNames] = useState<Record<string, { name: string; name_pt?: string | null; muscle_group?: string | null }>>({});
     const names = useMemo(() => Object.fromEntries(Object.entries(rawNames).map(([id, n]) => [id, (lang === 'pt' && n.name_pt) || n.name])), [rawNames, lang]);
     const [layout, setLayout] = useState<'cards' | 'table'>('cards');
     const [loads, setLoads] = useState<Record<string, Load> | null>(null);
@@ -56,6 +58,9 @@ export default function PrintPage() {
     const [showMessage, setShowMessage] = useState(true);
     const [copied, setCopied] = useState(false);
     const [isCoach, setIsCoach] = useState(false);
+    // Muscle drawings on the cards: for now only the main coach's account (is_admin) can turn them on.
+    const [canMuscles, setCanMuscles] = useState(false);
+    const [showMuscles, setShowMuscles] = useState(false);
     const brand = useBrand(doc?.clientId, !!doc);
     const allIds = useMemo(() => (rawDoc?.days || []).flatMap(d => d.rows.map(r => r.exercise_id)), [rawDoc]);
     const { thumbs, loading: thumbsLoading } = useExerciseThumbs(allIds, layout === 'cards');
@@ -72,6 +77,7 @@ export default function PrintPage() {
 
                 const { data: me } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
                 setIsCoach(me?.role === 'trainer');
+                if (me?.role === 'trainer') void db.rpc('is_admin').then(({ data }) => setCanMuscles(data === true));
 
                 let result: Doc;
                 if (templateId) {
@@ -127,10 +133,10 @@ export default function PrintPage() {
 
                 const ids = Array.from(new Set(result.days.flatMap(d => d.rows.map(r => r.exercise_id))));
                 if (ids.length) {
-                    let res = await db.from('exercises').select('id,name,name_pt').in('id', ids);
+                    let res = await db.from('exercises').select('id,name,name_pt,muscle_group').in('id', ids);
                     if (res.error) res = await db.from('exercises').select('id,name').in('id', ids) as typeof res;
-                    const map: Record<string, { name: string; name_pt?: string | null }> = {};
-                    for (const e of (res.data || []) as { id: string; name: string; name_pt?: string | null }[]) map[e.id] = e;
+                    const map: Record<string, { name: string; name_pt?: string | null; muscle_group?: string | null }> = {};
+                    for (const e of (res.data || []) as { id: string; name: string; name_pt?: string | null; muscle_group?: string | null }[]) map[e.id] = e;
                     setNames(map);
                 }
                 if (params.get('loads') === '1' && result.clientId && ids.length) {
@@ -202,6 +208,7 @@ export default function PrintPage() {
                     <button type="button" className={layout === 'cards' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('cards')}>🖼️ {t('Cards with pictures')}</button>
                     <button type="button" className={layout === 'table' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('table')}>📋 {t('Table')}</button>
                     {layout === 'cards' && thumbsLoading && <span className="text-neutral-500">{t('Loading pictures...')}</span>}
+                    {canMuscles && layout === 'cards' && <label className="flex items-center gap-1"><input type="checkbox" className="!w-auto" checked={showMuscles} onChange={e => setShowMuscles(e.target.checked)} /> {t('Show worked muscles')}</label>}
                 </div>
                 {isCoach && <div className="space-y-2 rounded-lg border border-neutral-300 bg-white p-3">
                     <div className="flex flex-wrap items-center gap-2">
@@ -242,6 +249,10 @@ export default function PrintPage() {
                     <p>{message.trim()}</p>
                 </section>}
 
+                {showMuscles && layout === 'cards' && <p className="print-meta print-muscle-legend">
+                    <span style={{ background: '#b8902f' }} /> {t('Main muscle')} <span style={{ background: '#ecd28f' }} /> {t('Helper muscle')}
+                </p>}
+
                 {doc.days.map(day => { const labels = supersetLabels(day.rows); return (
                     <section key={day.id} className="print-day">
                         <h2>{day.title}</h2>
@@ -258,6 +269,7 @@ export default function PrintPage() {
                                     {loads && loads[r.exercise_id] && <p className="print-card-rest">{t('Last load')}: <span dir="ltr">{loads[r.exercise_id].last}</span></p>}
                                     {r.instructions && <p className="print-card-note">{r.instructions}</p>}
                                 </div>
+                                {showMuscles && (() => { const n = rawNames[r.exercise_id]; const work = n && musclesFor(n.name, n.muscle_group); return work ? <div className="print-card-muscles"><MuscleMap work={work} height={78} label={t('Worked muscles')} /></div> : null; })()}
                             </div>)}
                             {!day.rows.length && <p>{t('No exercises added to this day yet.')}</p>}
                         </div> : <table>
@@ -305,6 +317,10 @@ export default function PrintPage() {
                 .print-card-pic{position:relative;flex:0 0 112px;height:84px;border-radius:8px;overflow:hidden;background:#f4f1ea;display:flex;align-items:center;justify-content:center;font-size:28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .print-card-pic img{width:100%;height:100%;object-fit:cover}
                 .print-card-num{position:absolute;left:4px;top:4px;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:#b8902f;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-muscle-legend{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+                .print-muscle-legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-start:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .print-muscle-legend span:first-child{margin-inline-start:0}
+                .print-card-muscles{flex:0 0 auto;margin-inline-start:auto;display:flex;align-items:center;padding-inline-end:2px}
                 .print-card-body{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px}
                 .print-card-name{font-weight:700;font-size:13.5px;line-height:1.2;color:#171717}
                 .print-card-dose{display:inline-block;align-self:flex-start;background:#171717;color:#e5c06a;font-weight:800;font-size:13px;border-radius:6px;padding:1px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
