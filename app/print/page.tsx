@@ -58,8 +58,7 @@ export default function PrintPage() {
     const [showMessage, setShowMessage] = useState(true);
     const [copied, setCopied] = useState(false);
     const [isCoach, setIsCoach] = useState(false);
-    // Muscle drawings on the cards: for now only the main coach's account (is_admin) can turn them on.
-    const [canMuscles, setCanMuscles] = useState(false);
+    // Muscle drawings on the cards: any coach can turn them on before saving the PDF.
     const [showMuscles, setShowMuscles] = useState(false);
     const brand = useBrand(doc?.clientId, !!doc);
     const allIds = useMemo(() => (rawDoc?.days || []).flatMap(d => d.rows.map(r => r.exercise_id)), [rawDoc]);
@@ -77,7 +76,6 @@ export default function PrintPage() {
 
                 const { data: me } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
                 setIsCoach(me?.role === 'trainer');
-                if (me?.role === 'trainer') void db.rpc('is_admin').then(({ data }) => setCanMuscles(data === true));
 
                 let result: Doc;
                 if (templateId) {
@@ -208,7 +206,7 @@ export default function PrintPage() {
                     <button type="button" className={layout === 'cards' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('cards')}>🖼️ {t('Cards with pictures')}</button>
                     <button type="button" className={layout === 'table' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('table')}>📋 {t('Table')}</button>
                     {layout === 'cards' && thumbsLoading && <span className="text-neutral-500">{t('Loading pictures...')}</span>}
-                    {canMuscles && layout === 'cards' && <label className="flex items-center gap-1"><input type="checkbox" className="!w-auto" checked={showMuscles} onChange={e => setShowMuscles(e.target.checked)} /> {t('Show worked muscles')}</label>}
+                    {isCoach && layout === 'cards' && <label className="flex items-center gap-1"><input type="checkbox" className="!w-auto" checked={showMuscles} onChange={e => setShowMuscles(e.target.checked)} /> {t('Show worked muscles')}</label>}
                 </div>
                 {isCoach && <div className="space-y-2 rounded-lg border border-neutral-300 bg-white p-3">
                     <div className="flex flex-wrap items-center gap-2">
