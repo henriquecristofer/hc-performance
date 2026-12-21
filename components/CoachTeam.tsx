@@ -20,12 +20,18 @@ export default function CoachTeam({ compact = false }: { compact?: boolean }) {
     const [message, setMessage] = useState('');
     const [copied, setCopied] = useState(false);
     const [inviting, setInviting] = useState(false);
+    const [me, setMe] = useState('');
+    // Removing a coach: who it is and who receives their clients.
+    const [removing, setRemoving] = useState<Coach | null>(null);
+    const [moveTo, setMoveTo] = useState('');
 
     async function load() {
         const db = supabase();
         const { data: isAdmin } = await db.rpc('is_admin');
         if (!isAdmin) { setAdmin(false); return; }
         setAdmin(true);
+        const { data: { user } } = await db.auth.getUser();
+        setMe(user?.id || '');
         const [r, c] = await Promise.all([db.rpc('admin_coach_requests'), compact ? Promise.resolve({ data: [] }) : db.rpc('admin_coaches')]);
         setRequests((r.data || []) as Request[]);
         setCoaches((c.data || []) as Coach[]);
@@ -41,6 +47,20 @@ export default function CoachTeam({ compact = false }: { compact?: boolean }) {
         setBusy('');
         if (error) { setMessage(error.message); return; }
         if (approve) setMessage(t('{name} is now a coach. Ask them to close and open the app again.', { name }));
+        await load();
+    }
+
+    async function removeCoach() {
+        if (!removing) return;
+        const name = removing.full_name || removing.email || t('Coach');
+        const target = coaches.find(c => c.coach_id === (moveTo || me));
+        if (!window.confirm(t('Remove {name} as a coach? Their {count} clients, programs and templates move to {to}. This cannot be undone here.', { name, count: removing.clients, to: target?.full_name || t('you') }))) return;
+        setBusy(removing.coach_id); setMessage('');
+        const { error } = await supabase().rpc('admin_remove_coach', { p_coach: removing.coach_id, p_move_to: moveTo || me });
+        setBusy('');
+        if (error) { setMessage(error.message); return; }
+        setMessage(t('{name} is no longer a coach. Their clients now belong to {to}.', { name, to: target?.full_name || t('you') }));
+        setRemoving(null);
         await load();
     }
 
@@ -95,7 +115,23 @@ export default function CoachTeam({ compact = false }: { compact?: boolean }) {
                     <p className="truncate font-semibold">{c.full_name || t('Coach')}</p>
                     <p className="truncate text-xs text-slate-400" dir="ltr">{c.email}</p>
                 </div>
-                <p className="text-sm text-slate-300">{t('{count} active clients', { count: c.clients })}</p>
+                <div className="flex items-center gap-3">
+                    <p className="text-sm text-slate-300">{t('{count} active clients', { count: c.clients })}</p>
+                    {c.coach_id === me
+                        ? <span className="rounded-full bg-teal-500/15 px-2 py-1 text-xs text-teal-300">{t('Administrator')}</span>
+                        : <button className="rounded-lg border border-red-500/50 px-3 py-1 text-sm text-red-400" onClick={() => { setRemoving(c); setMoveTo(me); setMessage(''); }}>{t('Remove')}</button>}
+                </div>
+                {removing?.coach_id === c.coach_id && <div className="w-full space-y-2 rounded-lg border border-red-500/40 bg-slate-900 p-3">
+                    <p className="text-sm">{t('Remove {name} as a coach. They lose access to the coach area. Nothing is deleted: their clients, programs, history and templates move to the coach you choose.', { name: c.full_name || c.email || t('Coach') })}</p>
+                    <label className="label" htmlFor="move-to">{t('Move their clients to')}</label>
+                    <select id="move-to" value={moveTo} onChange={e => setMoveTo(e.target.value)}>
+                        {coaches.filter(o => o.coach_id !== c.coach_id).map(o => <option key={o.coach_id} value={o.coach_id}>{o.full_name || o.email}{o.coach_id === me ? ` (${t('you')})` : ''}</option>)}
+                    </select>
+                    <div className="flex flex-wrap gap-2">
+                        <button className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white" disabled={busy === c.coach_id} onClick={() => void removeCoach()}>{busy === c.coach_id ? t('Please wait...') : t('Remove coach')}</button>
+                        <button className="btn2 text-sm" onClick={() => setRemoving(null)}>{t('Cancel')}</button>
+                    </div>
+                </div>}
             </div>)}
         </div>
     </section>;

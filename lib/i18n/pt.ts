@@ -1574,6 +1574,13 @@ const pt: Record<string, string> = {
     "Show worked muscles": "Mostrar músculos trabalhados",
     "Worked muscles": "Músculos trabalhados",
     "Main muscle": "Músculo principal",
-    "Helper muscle": "Músculo auxiliar"
+    "Helper muscle": "Músculo auxiliar",
+    "Administrator": "Administrador",
+    "you": "você",
+    "Move their clients to": "Passar os alunos para",
+    "Remove coach": "Remover coach",
+    "Remove {name} as a coach. They lose access to the coach area. Nothing is deleted: their clients, programs, history and templates move to the coach you choose.": "Remover {name} como coach. A pessoa perde o acesso à área de coach. Nada é apagado: os alunos, programas, histórico e modelos passam para o coach que você escolher.",
+    "Remove {name} as a coach? Their {count} clients, programs and templates move to {to}. This cannot be undone here.": "Remover {name} como coach? Os {count} alunos, programas e modelos passam para {to}. Isso não pode ser desfeito aqui.",
+    "{name} is no longer a coach. Their clients now belong to {to}.": "{name} não é mais coach. Os alunos agora são de {to}."
 };
 export default pt;

@@ -1568,6 +1568,13 @@ const ar: Record<string, string> = {
     "Show worked muscles": "إظهار العضلات المستهدفة",
     "Worked muscles": "العضلات المستهدفة",
     "Main muscle": "العضلة الأساسية",
-    "Helper muscle": "عضلة مساعدة"
+    "Helper muscle": "عضلة مساعدة",
+    "Administrator": "المسؤول",
+    "you": "أنت",
+    "Move their clients to": "نقل المتدربين إلى",
+    "Remove coach": "إزالة المدرب",
+    "Remove {name} as a coach. They lose access to the coach area. Nothing is deleted: their clients, programs, history and templates move to the coach you choose.": "إزالة {name} كمدرب. سيفقد الوصول إلى منطقة المدرب. لا يُحذف شيء: المتدربون والبرامج والسجل والقوالب تنتقل إلى المدرب الذي تختاره.",
+    "Remove {name} as a coach? Their {count} clients, programs and templates move to {to}. This cannot be undone here.": "إزالة {name} كمدرب؟ سينتقل {count} متدربين وبرامجهم وقوالبهم إلى {to}. لا يمكن التراجع عن ذلك هنا.",
+    "{name} is no longer a coach. Their clients now belong to {to}.": "{name} لم يعد مدربًا. المتدربون الآن لدى {to}."
 };
 export default ar;
