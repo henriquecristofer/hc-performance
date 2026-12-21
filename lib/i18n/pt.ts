@@ -1590,6 +1590,10 @@ const pt: Record<string, string> = {
     "Muscle group (optional)": "Grupo muscular (opcional)",
     "e.g. Legs": "ex.: Pernas",
     "It is saved in your Exercise Library, where you can add a video later.": "Ele fica salvo na sua Biblioteca de Exercícios, onde você pode adicionar um vídeo depois.",
-    "Create and select": "Criar e selecionar"
+    "Create and select": "Criar e selecionar",
+    "Edit or remove exercise": "Editar ou remover exercício",
+    "Remove from workout": "Remover do treino",
+    "Remove this exercise from the client's program? Sets already logged are kept in the history.": "Remover este exercício do programa do aluno? As séries já registradas continuam no histórico.",
+    "Exercise removed from the program.": "Exercício removido do programa."
 };
 export default pt;

@@ -541,6 +541,20 @@ if (
         }
     }
 
+    async function removeFromProgram() {
+        if (!editingItem) return;
+        if (!window.confirm(t("Remove this exercise from the client's program? Sets already logged are kept in the history."))) return;
+        try {
+            const { error } = await supabase().from('workout_exercises').delete().eq('id', editingItem);
+            if (error) throw error;
+            await reloadExercises();
+            setEditingItem('');
+            setProgramMessage(t('Exercise removed from the program.'));
+        } catch (error) {
+            setProgramMessage((error as { message?: string } | null)?.message || t('Unable to update the program.'));
+        }
+    }
+
     const exerciseOptions = Object.entries(exerciseNames).sort((a, b) => a[1].localeCompare(b[1]));
 
     const programEditor = (
@@ -564,6 +578,11 @@ if (
                 <button type="button" className="btn" disabled={!editForm.exercise_id || !editForm.reps.trim()} onClick={() => void saveProgramChange()}>{t('Save change')}</button>
                 <button type="button" className="btn2" onClick={() => { setEditingItem(''); setAddingExercise(false); }}>{t('Cancel')}</button>
             </div>
+            {editingItem && (
+                <button type="button" className="w-full rounded-lg border border-red-500/50 px-3 py-2 text-sm text-red-300 hover:bg-red-500/10" onClick={() => void removeFromProgram()}>
+                    🗑 {t('Remove from workout')}
+                </button>
+            )}
         </div>
     );
 
@@ -2225,7 +2244,7 @@ onClick={() => void saveWorkout()}
                                 editingItem === item.id
                                     ? programEditor
                                     : <button type="button" className="text-sm text-amber-300 underline" onClick={() => openEditor(item)}>
-                                        {t('Edit exercise (swap, sets, reps, rest)')}
+                                        {t('Edit or remove exercise')}
                                     </button>
                             )}
 

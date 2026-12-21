@@ -1584,6 +1584,10 @@ const ar: Record<string, string> = {
     "Muscle group (optional)": "المجموعة العضلية (اختياري)",
     "e.g. Legs": "مثال: الأرجل",
     "It is saved in your Exercise Library, where you can add a video later.": "يُحفظ في مكتبة التمارين الخاصة بك، ويمكنك إضافة فيديو لاحقًا.",
-    "Create and select": "إنشاء واختيار"
+    "Create and select": "إنشاء واختيار",
+    "Edit or remove exercise": "تعديل التمرين أو حذفه",
+    "Remove from workout": "حذف من التمرين",
+    "Remove this exercise from the client's program? Sets already logged are kept in the history.": "حذف هذا التمرين من برنامج المتدرب؟ تبقى المجموعات المسجلة في السجل.",
+    "Exercise removed from the program.": "تم حذف التمرين من البرنامج."
 };
 export default ar;
