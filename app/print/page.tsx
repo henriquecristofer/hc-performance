@@ -8,6 +8,7 @@ import { supersetLabels } from '@/lib/superset';
 import { THEMES, motivationText, themeFor, type Theme } from '@/lib/motivation';
 import { useExerciseThumbs } from '@/lib/exerciseThumbs';
 import { musclesFor } from '@/lib/muscles';
+import { useFigure } from '@/lib/exercise3d';
 import MuscleMap from '@/components/MuscleMap';
 
 type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null };
@@ -62,7 +63,8 @@ export default function PrintPage() {
     const [showMuscles, setShowMuscles] = useState(false);
     const brand = useBrand(doc?.clientId, !!doc);
     const allIds = useMemo(() => (rawDoc?.days || []).flatMap(d => d.rows.map(r => r.exercise_id)), [rawDoc]);
-    const { thumbs, loading: thumbsLoading } = useExerciseThumbs(allIds, layout === 'cards');
+    const [figure, chooseFigure] = useFigure(rawDoc?.clientId);
+    const { thumbs, loading: thumbsLoading } = useExerciseThumbs(allIds, layout === 'cards', figure);
 
     useEffect(() => {
         async function load() {
@@ -205,6 +207,9 @@ export default function PrintPage() {
                     <strong>{t('Layout')}:</strong>
                     <button type="button" className={layout === 'cards' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('cards')}>🖼️ {t('Cards with pictures')}</button>
                     <button type="button" className={layout === 'table' ? 'btn !py-1 text-sm' : 'btn2 !py-1 text-sm'} onClick={() => setLayout('table')}>📋 {t('Table')}</button>
+                    {layout === 'cards' && <select aria-label={t('Illustrations')} className="!w-auto !py-1 text-sm" value={figure} onChange={e => chooseFigure(e.target.value as 'male' | 'female')}>
+                        <option value="male">{t('Male figure')}</option><option value="female">{t('Female figure')}</option>
+                    </select>}
                     {layout === 'cards' && thumbsLoading && <span className="text-neutral-500">{t('Loading pictures...')}</span>}
                     {isCoach && layout === 'cards' && <label className="flex items-center gap-1"><input type="checkbox" className="!w-auto" checked={showMuscles} onChange={e => setShowMuscles(e.target.checked)} /> {t('Show worked muscles')}</label>}
                 </div>
@@ -314,6 +319,7 @@ export default function PrintPage() {
                 .print-card{display:flex;gap:10px;border:1px solid #e5e5e5;border-radius:10px;padding:6px;break-inside:avoid;page-break-inside:avoid;background:#fff}
                 .print-card-pic{position:relative;flex:0 0 112px;height:84px;border-radius:8px;overflow:hidden;background:#f4f1ea;display:flex;align-items:center;justify-content:center;font-size:28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .print-card-pic img{width:100%;height:100%;object-fit:cover}
+                .print-card-pic img[src^="/exercises/3d/"]{object-fit:contain;background:#111}
                 .print-card-num{position:absolute;left:4px;top:4px;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:#b8902f;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .print-muscle-legend{display:flex;align-items:center;gap:6px;margin:0 0 10px}
                 .print-muscle-legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-start:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}

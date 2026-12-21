@@ -1588,6 +1588,10 @@ const ar: Record<string, string> = {
     "Edit or remove exercise": "تعديل التمرين أو حذفه",
     "Remove from workout": "حذف من التمرين",
     "Remove this exercise from the client's program? Sets already logged are kept in the history.": "حذف هذا التمرين من برنامج المتدرب؟ تبقى المجموعات المسجلة في السجل.",
-    "Exercise removed from the program.": "تم حذف التمرين من البرنامج."
+    "Exercise removed from the program.": "تم حذف التمرين من البرنامج.",
+    "Exercise illustration": "رسم توضيحي للتمرين",
+    "Male figure": "رجل",
+    "Female figure": "امرأة",
+    "Illustrations": "الرسوم التوضيحية"
 };
 export default ar;

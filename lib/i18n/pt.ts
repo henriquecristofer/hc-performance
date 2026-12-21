@@ -1594,6 +1594,10 @@ const pt: Record<string, string> = {
     "Edit or remove exercise": "Editar ou remover exercício",
     "Remove from workout": "Remover do treino",
     "Remove this exercise from the client's program? Sets already logged are kept in the history.": "Remover este exercício do programa do aluno? As séries já registradas continuam no histórico.",
-    "Exercise removed from the program.": "Exercício removido do programa."
+    "Exercise removed from the program.": "Exercício removido do programa.",
+    "Exercise illustration": "Ilustração do exercício",
+    "Male figure": "Masculino",
+    "Female figure": "Feminino",
+    "Illustrations": "Ilustrações"
 };
 export default pt;

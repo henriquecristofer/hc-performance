@@ -2219,7 +2219,7 @@ onClick={() => void saveWorkout()}
                                 </div>;
                             })()}
 
-                            <ExerciseMedia exerciseId={item.exercise_id} inline canUpload={coachMode && !workoutFinished} />
+                            <ExerciseMedia exerciseId={item.exercise_id} clientId={clientId} inline canUpload={coachMode && !workoutFinished} />
 
                             <p className="text-sm text-slate-400">
                                 {t('{sets} prescribed sets × {reps} reps', { sets: item.sets, reps: item.reps })}

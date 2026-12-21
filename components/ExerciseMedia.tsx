@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useT } from '@/lib/i18n';
+import { illustrationFor, useFigure } from '@/lib/exercise3d';
 
 type Media = {
     id: string;
@@ -61,8 +62,10 @@ function LoopVideo({ src }: { src: string }) {
     </div>;
 }
 
-export default function ExerciseMedia({ exerciseId, inline = false, canUpload = false }: {
+export default function ExerciseMedia({ exerciseId, inline = false, canUpload = false, clientId = null }: {
     exerciseId: string;
+    /** Whose workout this is: picks the male or female 3D illustration. */
+    clientId?: string | null;
     /** Show the demo directly (workout log). Otherwise a "Watch" button (builder). */
     inline?: boolean;
     /** Coach can add a clip straight from the tablet. */
@@ -77,6 +80,9 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
     const [message, setMessage] = useState('');
     const [uploading, setUploading] = useState(false);
     const [reload, setReload] = useState(0);
+    const [exerciseName, setExerciseName] = useState('');
+    const [figure, chooseFigure] = useFigure(clientId);
+    const art = illustrationFor(exerciseName, figure);
 
     // Load only when the exercise is actually on screen (opened card).
     useEffect(() => {
@@ -94,6 +100,8 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
         let active = true;
         (async () => {
             const db = supabase();
+            void db.from('exercises').select('name').eq('id', exerciseId).maybeSingle()
+                .then(({ data: ex }) => { if (active) setExerciseName((ex as { name?: string } | null)?.name || ''); });
             const { data, error } = await db.from('exercise_media').select('id,kind,storage_path,external_url')
                 .eq('exercise_id', exerciseId).order('sort_order');
             if (!active) return;
@@ -143,7 +151,11 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
         }
     }
 
-    const item = media[Math.min(index, media.length - 1)];
+    // The 3D illustration replaces uploaded photos; demo videos stay available.
+    const shown: Media[] = art
+        ? [{ id: 'hc-3d', kind: 'image', storage_path: null, external_url: null, url: art }, ...media.filter(m => m.kind !== 'image' || isDirectVideo(m))]
+        : media;
+    const item = shown[Math.min(index, shown.length - 1)];
     const show = inline || open;
 
     function render(m: Media) {
@@ -151,26 +163,35 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
         const src = m.url || (m.external_url && /^https:\/\//i.test(m.external_url) ? m.external_url : '');
         if (embed) return <iframe src={embed} title={t('Exercise demonstration')} className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />;
         if (src && isDirectVideo(m)) return <LoopVideo key={src} src={src} />;
+        if (m.id === 'hc-3d') return <div className="space-y-1">
+            <img src={m.url} alt={t('Exercise illustration')} loading="lazy" className="mx-auto max-h-72 w-full rounded-xl bg-gradient-to-b from-neutral-900 to-black object-contain" />
+            <div className="flex justify-center gap-1 text-xs">
+                {(['male', 'female'] as const).map(g => <button key={g} type="button" onClick={() => chooseFigure(g)}
+                    className={`rounded-lg px-2.5 py-1 ${figure === g ? 'bg-teal-400/20 text-teal-200' : 'bg-slate-800 text-slate-400'}`}>
+                    {g === 'male' ? t('Male figure') : t('Female figure')}
+                </button>)}
+            </div>
+        </div>;
         if (src && m.kind === 'image') return <img src={src} alt={t('Exercise demonstration')} className="mx-auto max-h-72 w-full rounded-xl bg-black object-contain" />;
         if (src) return <a href={src} target="_blank" rel="noopener noreferrer" className="text-sm text-teal-400 underline">{t('Open demonstration')}</a>;
         return <p className="text-xs text-slate-400">{t('Media unavailable')}</p>;
     }
 
     const uploadButton = canUpload && <label className={`inline-flex cursor-pointer items-center gap-1 text-sm text-teal-300 underline ${uploading ? 'pointer-events-none opacity-60' : ''}`}>
-        {uploading ? t('Uploading...') : media.length ? `+ ${t('Add another clip')}` : `🎥 ${t('Add demo video')}`}
+        {uploading ? t('Uploading...') : media.length || art ? `+ ${t('Add another clip')}` : `🎥 ${t('Add demo video')}`}
         <input type="file" accept="video/*,image/*" className="sr-only" disabled={uploading}
             onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void upload(f); }} />
     </label>;
 
     return <div ref={box} className="space-y-2">
-        {media.length > 0 && !inline && <button type="button" className="btn2 text-sm" onClick={() => setOpen(o => !o)}>
+        {shown.length > 0 && !inline && <button type="button" className="btn2 text-sm" onClick={() => setOpen(o => !o)}>
             {open ? t('Hide demonstration') : t('Watch demonstration')}
         </button>}
         {show && item && render(item)}
-        {show && media.length > 1 && <div className="flex flex-wrap items-center gap-2">
-            {media.map((m, i) => <button key={m.id} type="button" onClick={() => setIndex(i)}
+        {show && shown.length > 1 && <div className="flex flex-wrap items-center gap-2">
+            {shown.map((m, i) => <button key={m.id} type="button" onClick={() => setIndex(i)}
                 className={`rounded-lg px-2.5 py-1 text-xs ${i === index ? 'bg-teal-400/20 text-teal-200' : 'bg-slate-700 text-slate-300'}`}>
-                {isDirectVideo(m) || youtubeEmbed(m.external_url || '') ? t('Video') : t('Image')} {i + 1}
+                {m.id === 'hc-3d' ? t('3D') : <>{isDirectVideo(m) || youtubeEmbed(m.external_url || '') ? t('Video') : t('Image')} {i + (art ? 0 : 1)}</>}
             </button>)}
         </div>}
         {uploadButton}

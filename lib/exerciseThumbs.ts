@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { illustrationFor, type Figure } from '@/lib/exercise3d';
 
 /** Still picture for each exercise, taken from its demo video (or its image). Cached for the page's lifetime. */
 const cache = new Map<string, string | null>();
+/** Exercise names, to find the HC 3D illustration (preferred over uploaded media). */
+const nameCache = new Map<string, string>();
 
 function frameFrom(url: string): Promise<string | null> {
     return new Promise(resolve => {
@@ -36,7 +39,7 @@ async function run<T>(items: T[], limit: number, fn: (x: T) => Promise<void>) {
     await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => { while (i < items.length) await fn(items[i++]); }));
 }
 
-export function useExerciseThumbs(exerciseIds: string[], enabled = true): { thumbs: Record<string, string>; loading: boolean } {
+export function useExerciseThumbs(exerciseIds: string[], enabled = true, figure: Figure = 'male'): { thumbs: Record<string, string>; loading: boolean } {
     const key = Array.from(new Set(exerciseIds)).sort().join(',');
     const [thumbs, setThumbs] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
@@ -44,15 +47,27 @@ export function useExerciseThumbs(exerciseIds: string[], enabled = true): { thum
     useEffect(() => {
         if (!enabled || !key) return;
         let active = true;
-        const ids = key.split(',');
-        const known: Record<string, string> = {};
-        for (const id of ids) { const v = cache.get(id); if (v) known[id] = v; }
-        setThumbs(known);
-        const todo = ids.filter(id => !cache.has(id));
-        if (!todo.length) return;
+        const allIds = key.split(',');
         setLoading(true);
         void (async () => {
             const db = supabase();
+            const missing = allIds.filter(id => !nameCache.has(id));
+            if (missing.length) {
+                const { data: rows } = await db.from('exercises').select('id,name').in('id', missing);
+                for (const r of (rows || []) as { id: string; name: string }[]) nameCache.set(r.id, r.name);
+                for (const id of missing) if (!nameCache.has(id)) nameCache.set(id, '');
+            }
+            if (!active) return;
+            const known: Record<string, string> = {};
+            const ids: string[] = [];
+            for (const id of allIds) {
+                const art = illustrationFor(nameCache.get(id), figure);
+                if (art) known[id] = art; else ids.push(id);
+            }
+            for (const id of ids) { const v = cache.get(id); if (v) known[id] = v; }
+            setThumbs(known);
+            const todo = ids.filter(id => !cache.has(id));
+            if (!todo.length) { setLoading(false); return; }
             const { data } = await db.from('exercise_media').select('exercise_id,kind,storage_path,external_url,sort_order')
                 .in('exercise_id', todo).order('sort_order');
             const first: Record<string, { kind: string; storage_path: string | null; external_url: string | null }> = {};
@@ -75,7 +90,7 @@ export function useExerciseThumbs(exerciseIds: string[], enabled = true): { thum
             if (active) setLoading(false);
         })();
         return () => { active = false; };
-    }, [key, enabled]);
+    }, [key, enabled, figure]);
 
     return { thumbs, loading };
 }
