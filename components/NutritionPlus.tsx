@@ -10,7 +10,8 @@ import type { ChosenSupplement, Supplement } from '@/lib/supplements';
 import { DailyRoutine, GoalTags } from './SupplementExtras';
 
 export type Targets = { calories: number | null; protein_g: number | null; carbs_g: number | null; fat_g: number | null; goal: Goal | null };
-export type FoodItem = { id: string; g: number };
+/** meal: index of the plan meal it came from (client ticked "I ate this meal"). */
+export type FoodItem = { id: string; g: number; meal?: number };
 
 function useLang() {
     const { t, lang } = useT();

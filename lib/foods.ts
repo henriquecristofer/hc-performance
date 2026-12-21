@@ -233,3 +233,17 @@ export function suggestTargetsFromLean(leanKg: number, goal: Goal, activity: Act
     const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4));
     return { bmr, tdee, calories, protein, carbs, fat };
 }
+
+/**
+ * Targets from sex, age, height and weight (Mifflin-St Jeor, adults 18+), when the lean mass is not known.
+ * BMR x activity, then the goal (-20% to lose fat, +10% to gain). Protein per kg of body weight.
+ */
+export function suggestTargetsMifflin(weightKg: number, heightCm: number, age: number, sex: 'male' | 'female', goal: Goal, activity: Activity) {
+    const bmr = Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'male' ? 5 : -161));
+    const tdee = Math.round(bmr * ACTIVITY_FACTOR[activity]);
+    const calories = Math.round((tdee * { lose: 0.8, maintain: 1, gain: 1.1 }[goal]) / 50) * 50;
+    const protein = Math.round(weightKg * { lose: 2.2, maintain: 1.8, gain: 2.0 }[goal]);
+    const fat = Math.round((calories * 0.25) / 9);
+    const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4));
+    return { bmr, tdee, calories, protein, carbs, fat };
+}

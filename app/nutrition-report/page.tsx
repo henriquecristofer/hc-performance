@@ -7,6 +7,7 @@ import { useBrand } from '@/lib/useBrand';
 import { musclePct } from '@/lib/inbody';
 import { EXAMPLE_DAYS, FOODS, FOOD_BY_ID, PLATE, TIPS, macrosFor, type Goal, type Lang3 } from '@/lib/foods';
 import type { ChosenSupplement } from '@/lib/supplements';
+import { mealMacros, planMacros, type Meal } from '@/components/NutritionMeals';
 import { useSupplementLibrary } from '@/components/SupplementLibrary';
 
 const GOLD = '#bf9140';
@@ -19,7 +20,7 @@ type Body = {
 };
 type Plan = {
     water_ml: number; habits: string[]; notes: string | null; calories: number | null; protein_g: number | null;
-    carbs_g: number | null; fat_g: number | null; goal: Goal | null; supplements: ChosenSupplement[];
+    carbs_g: number | null; fat_g: number | null; goal: Goal | null; supplements: ChosenSupplement[]; meals?: Meal[];
 };
 
 /** Printable nutrition guide for the client: InBody data, daily targets, tips, example day and supplements. */
@@ -51,7 +52,7 @@ export default function NutritionReportPage() {
                 db.from('profiles').select('full_name').eq('id', id).maybeSingle(),
                 db.from('body_assessments').select('measured_on,age_years,height_cm,weight_kg,body_fat_pct,body_fat_kg,skeletal_muscle_kg,fat_free_mass_kg,bmr_kcal')
                     .eq('client_id', id).order('measured_on', { ascending: false }).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-                db.from('nutrition_plans').select('water_ml,habits,notes,calories,protein_g,carbs_g,fat_g,goal,supplements').eq('client_id', id).maybeSingle()
+                db.from('nutrition_plans').select('water_ml,habits,notes,calories,protein_g,carbs_g,fat_g,goal,supplements,meals').eq('client_id', id).maybeSingle()
             ]);
             if (p.error) { setError(p.error.message); setLoading(false); return; }
             setClientName(person.data?.full_name || '');
@@ -98,7 +99,9 @@ export default function NutritionReportPage() {
         .sort((a, b) => b.m.p - a.m.p).slice(0, 10);
 
     const tips = [...TIPS.general, ...(goal ? TIPS[goal] : [])];
-    const example = goal ? EXAMPLE_DAYS[goal].map(meal => {
+    const myMeals = plan?.meals || [];
+    const myTotal = planMacros(myMeals);
+    const example = goal && !myMeals.length ? EXAMPLE_DAYS[goal].map(meal => {
         const items = meal.items.map(i => ({ i, f: FOOD_BY_ID.get(i.id) })).filter(x => x.f);
         const m = items.reduce((a, x) => { const r = macrosFor(x.f!, x.i.g); return { kcal: a.kcal + r.kcal, p: a.p + r.p }; }, { kcal: 0, p: 0 });
         return { meal, items, m };
@@ -192,6 +195,18 @@ export default function NutritionReportPage() {
                     {(plan.habits || []).length > 0 && <section className="nr-block">
                         <h2>✅ {t('Daily habits')}</h2>
                         <ul className="nr-list">{plan.habits.map((h, i) => <li key={i}>☐ {h}</li>)}</ul>
+                    </section>}
+
+                    {myMeals.length > 0 && <section className="nr-block">
+                        <h2>🍱 {t('My meal plan')} <span className="nr-small">· ≈ {Math.round(myTotal.kcal)} kcal · P {Math.round(myTotal.p)} g · C {Math.round(myTotal.c)} g · G {Math.round(myTotal.f)} g</span></h2>
+                        {myMeals.map((meal, i) => {
+                            const m = mealMacros(meal);
+                            return <div key={i} className="nr-meal">
+                                <p><strong>{meal.time ? `${meal.time} · ` : ''}{meal.name}</strong> {m.kcal > 0 && <span className="nr-small">≈ {Math.round(m.kcal)} kcal · {Math.round(m.p)} g {t('Protein').toLowerCase()}</span>}</p>
+                                <p className="nr-text">{meal.items.map(it => { if ('text' in it) return it.text; const f = FOOD_BY_ID.get(it.id); return f ? `${f.emoji} ${L(f.name)} ${it.g}${f.ml ? 'ml' : 'g'}` : ''; }).filter(Boolean).join(' · ')}</p>
+                                {meal.note && <p className="nr-small">📝 {meal.note}</p>}
+                            </div>;
+                        })}
                     </section>}
 
                     {example.length > 0 && <section className="nr-block">
