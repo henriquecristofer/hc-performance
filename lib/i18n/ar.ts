@@ -1575,6 +1575,15 @@ const ar: Record<string, string> = {
     "Remove coach": "إزالة المدرب",
     "Remove {name} as a coach. They lose access to the coach area. Nothing is deleted: their clients, programs, history and templates move to the coach you choose.": "إزالة {name} كمدرب. سيفقد الوصول إلى منطقة المدرب. لا يُحذف شيء: المتدربون والبرامج والسجل والقوالب تنتقل إلى المدرب الذي تختاره.",
     "Remove {name} as a coach? Their {count} clients, programs and templates move to {to}. This cannot be undone here.": "إزالة {name} كمدرب؟ سينتقل {count} متدربين وبرامجهم وقوالبهم إلى {to}. لا يمكن التراجع عن ذلك هنا.",
-    "{name} is no longer a coach. Their clients now belong to {to}.": "{name} لم يعد مدربًا. المتدربون الآن لدى {to}."
+    "{name} is no longer a coach. Their clients now belong to {to}.": "{name} لم يعد مدربًا. المتدربون الآن لدى {to}.",
+    "Search exercise...": "ابحث عن تمرين...",
+    "No exercise found": "لم يتم العثور على تمرين",
+    "Not in the list? Create a new exercise": "غير موجود في القائمة؟ أنشئ تمرينًا جديدًا",
+    "New exercise": "تمرين جديد",
+    "e.g. Smith machine squat": "مثال: سكوات على جهاز سميث",
+    "Muscle group (optional)": "المجموعة العضلية (اختياري)",
+    "e.g. Legs": "مثال: الأرجل",
+    "It is saved in your Exercise Library, where you can add a video later.": "يُحفظ في مكتبة التمارين الخاصة بك، ويمكنك إضافة فيديو لاحقًا.",
+    "Create and select": "إنشاء واختيار"
 };
 export default ar;

@@ -1581,6 +1581,15 @@ const pt: Record<string, string> = {
     "Remove coach": "Remover coach",
     "Remove {name} as a coach. They lose access to the coach area. Nothing is deleted: their clients, programs, history and templates move to the coach you choose.": "Remover {name} como coach. A pessoa perde o acesso à área de coach. Nada é apagado: os alunos, programas, histórico e modelos passam para o coach que você escolher.",
     "Remove {name} as a coach? Their {count} clients, programs and templates move to {to}. This cannot be undone here.": "Remover {name} como coach? Os {count} alunos, programas e modelos passam para {to}. Isso não pode ser desfeito aqui.",
-    "{name} is no longer a coach. Their clients now belong to {to}.": "{name} não é mais coach. Os alunos agora são de {to}."
+    "{name} is no longer a coach. Their clients now belong to {to}.": "{name} não é mais coach. Os alunos agora são de {to}.",
+    "Search exercise...": "Buscar exercício...",
+    "No exercise found": "Nenhum exercício encontrado",
+    "Not in the list? Create a new exercise": "Não está na lista? Criar exercício novo",
+    "New exercise": "Exercício novo",
+    "e.g. Smith machine squat": "ex.: Agachamento no Smith",
+    "Muscle group (optional)": "Grupo muscular (opcional)",
+    "e.g. Legs": "ex.: Pernas",
+    "It is saved in your Exercise Library, where you can add a video later.": "Ele fica salvo na sua Biblioteca de Exercícios, onde você pode adicionar um vídeo depois.",
+    "Create and select": "Criar e selecionar"
 };
 export default pt;
