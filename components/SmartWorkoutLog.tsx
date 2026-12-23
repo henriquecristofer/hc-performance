@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { fetchAllExercises } from '@/lib/exercises';
 import HealthAlert from './HealthAlert';
 import ExerciseMedia from './ExerciseMedia';
+import LoadPercent, { PrescribedLoad } from './LoadPercent';
 import InstagramLink from './InstagramLink';
 import { useT } from '@/lib/i18n';
 import { SUPERSET_LETTERS, supersetLabels, supersetMembers } from '@/lib/superset';
@@ -53,6 +54,7 @@ type WorkoutExercise = {
     rest_seconds: number;
     instructions: string | null;
     superset_group?: string | null;
+    load_pct?: number | null;
 };
 
 /** Number field with big − / + buttons (fast logging with sweaty hands). */
@@ -456,7 +458,7 @@ if (
             const { data, error } = await supabase()
                 .from('workout_exercises')
                 .select(
-                    'id, exercise_id, sets, reps, rest_seconds, instructions, superset_group'
+                    'id, exercise_id, sets, reps, rest_seconds, instructions, superset_group, load_pct'
                 )
                 .eq('workout_day_id', dayId)
                 .order('position');
@@ -482,14 +484,14 @@ if (
 
     // Coach mode: edit the program during the session.
     const [editingItem, setEditingItem] = useState('');
-    const [editForm, setEditForm] = useState({ exercise_id: '', sets: 3, reps: '', rest_seconds: 90, instructions: '', superset_group: '' });
+    const [editForm, setEditForm] = useState({ exercise_id: '', sets: 3, reps: '', rest_seconds: 90, instructions: '', superset_group: '', load_pct: '' });
     const [addingExercise, setAddingExercise] = useState(false);
     const [programMessage, setProgramMessage] = useState('');
 
     async function reloadExercises() {
         const { data, error } = await supabase()
             .from('workout_exercises')
-            .select('id, exercise_id, sets, reps, rest_seconds, instructions, superset_group')
+            .select('id, exercise_id, sets, reps, rest_seconds, instructions, superset_group, load_pct')
             .eq('workout_day_id', dayId)
             .order('position');
         if (error) throw error;
@@ -507,12 +509,13 @@ if (
                 reps: String(item.reps),
                 rest_seconds: Number(item.rest_seconds) || 0,
                 instructions: item.instructions || '',
-                superset_group: item.superset_group || ''
+                superset_group: item.superset_group || '',
+                load_pct: item.load_pct ? String(item.load_pct) : ''
             });
         } else {
             setEditingItem('');
             setAddingExercise(true);
-            setEditForm({ exercise_id: '', sets: 3, reps: '10', rest_seconds: 90, instructions: '', superset_group: '' });
+            setEditForm({ exercise_id: '', sets: 3, reps: '10', rest_seconds: 90, instructions: '', superset_group: '', load_pct: '' });
         }
     }
 
@@ -524,7 +527,8 @@ if (
             reps: editForm.reps.trim(),
             rest_seconds: Math.max(0, Math.floor(editForm.rest_seconds) || 0),
             instructions: editForm.instructions.trim() || null,
-            superset_group: editForm.superset_group || null
+            superset_group: editForm.superset_group || null,
+            load_pct: Number(editForm.load_pct) >= 20 && Number(editForm.load_pct) <= 120 ? Math.round(Number(editForm.load_pct) * 10) / 10 : null
         };
         try {
             const db = supabase();
@@ -572,6 +576,7 @@ if (
                 <div><label className="label">{t('Reps / time')}</label><input value={editForm.reps} onChange={e => setEditForm({ ...editForm, reps: e.target.value })} /></div>
                 <div><label className="label">{t('Rest (s)')}</label><input type="number" min="0" value={editForm.rest_seconds} onChange={e => setEditForm({ ...editForm, rest_seconds: Number(e.target.value) })} /></div>
             </div>
+            <div><label className="label">{t('Load: % of max (optional)')}</label><input type="number" min="20" max="120" step="0.5" placeholder={t('e.g. 75')} value={editForm.load_pct} onChange={e => setEditForm({ ...editForm, load_pct: e.target.value })} /><p className="mt-1 text-xs text-slate-400">{t("Percentage of the client's estimated max for this exercise. The app shows the weight in kg.")}</p></div>
             <div><label className="label">{t('Superset (optional)')}</label><select value={editForm.superset_group} onChange={e => setEditForm({ ...editForm, superset_group: e.target.value })}><option value="">{t('Single exercise')}</option>{SUPERSET_LETTERS.map(l => <option key={l} value={l}>{t('Superset {letter}', { letter: l })}</option>)}</select></div>
             <div><label className="label">{t('Coaching cues')}</label><textarea value={editForm.instructions} onChange={e => setEditForm({ ...editForm, instructions: e.target.value })} /></div>
             <div className="flex gap-2">
@@ -2228,6 +2233,13 @@ onClick={() => void saveWorkout()}
                                 {' · '}
                                 {t('{seconds}s rest', { seconds: item.rest_seconds })}
                             </p>
+
+                            {!!item.load_pct && <PrescribedLoad pct={Number(item.load_pct)} sets={history.filter(row => row.exercise_id === item.exercise_id)} />}
+                            <LoadPercent key={item.id} sets={history.filter(row => row.exercise_id === item.exercise_id)} reps={item.reps} prescribedPct={item.load_pct ? Number(item.load_pct) : null}
+                                onUse={locked ? undefined : weight => setSetsByExercise(previous => ({
+                                    ...previous,
+                                    [item.id]: (previous[item.id] || []).map(set => set.completed ? set : { ...set, weight: String(weight) })
+                                }))} />
 
                             {ssLabels[item.id] && (
                                 <p className="rounded-lg border border-teal-500/40 bg-teal-500/10 px-3 py-2 text-sm text-teal-200">

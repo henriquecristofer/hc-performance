@@ -1650,6 +1650,19 @@ const ar: Record<string, string> = {
     "Send note": "إرسال الملاحظة",
     "About me": "عني",
     "Send meal plan on WhatsApp": "إرسال خطة الوجبات عبر واتساب",
-    "Save the meal plan first: the message uses what is on the screen, the PDF link shows the saved plan.": "احفظ خطة الوجبات أولًا: الرسالة تستخدم ما على الشاشة، ورابط PDF يعرض الخطة المحفوظة."
+    "Save the meal plan first: the message uses what is on the screen, the PDF link shows the saved plan.": "احفظ خطة الوجبات أولًا: الرسالة تستخدم ما على الشاشة، ورابط PDF يعرض الخطة المحفوظة.",
+    "Load: {pct}% of max ≈ {kg}": "الحمل: {pct}% من الحد الأقصى ≈ {kg}",
+    "Load: {pct}% of max (no history yet: test the max first)": "الحمل: {pct}% من الحد الأقصى (لا يوجد سجل بعد: اختبر الحد الأقصى أولًا)",
+    "Load by percentage": "الحمل بالنسبة المئوية",
+    "Best set: {weight} × {reps}": "أفضل مجموعة: {weight} × {reps}",
+    "Estimated max (1RM): {kg}": "الحد الأقصى المقدر (1RM): {kg}",
+    "Percentage of": "نسبة من",
+    "Best weight with {reps} reps: {kg}": "أفضل وزن مع {reps} تكرارات: {kg}",
+    "For {reps} reps (prescribed) the estimate is about {kg} ({pct}% of max).": "لـ {reps} تكرارات (الموصوفة) التقدير حوالي {kg} ({pct}% من الحد الأقصى).",
+    "Use {kg} in the sets not done yet": "استخدم {kg} في المجموعات المتبقية",
+    "The max is an estimate from the best set (most accurate with up to 10 reps). Adjust by how the client feels.": "الحد الأقصى تقدير من أفضل مجموعة (أدق حتى 10 تكرارات). عدّل حسب شعور المتدرب.",
+    "Load: % of max (optional)": "الحمل: % من الحد الأقصى (اختياري)",
+    "e.g. 75": "مثل 75",
+    "Percentage of the client's estimated max for this exercise. The app shows the weight in kg.": "نسبة من الحد الأقصى المقدر للمتدرب في هذا التمرين. يعرض التطبيق الوزن بالكيلوغرام."
 };
 export default ar;

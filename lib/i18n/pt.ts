@@ -1656,6 +1656,19 @@ const pt: Record<string, string> = {
     "Send note": "Enviar recado",
     "About me": "Sobre mim",
     "Send meal plan on WhatsApp": "Enviar plano alimentar no WhatsApp",
-    "Save the meal plan first: the message uses what is on the screen, the PDF link shows the saved plan.": "Salve o plano antes: a mensagem usa o que está na tela, e o link do PDF mostra o plano salvo."
+    "Save the meal plan first: the message uses what is on the screen, the PDF link shows the saved plan.": "Salve o plano antes: a mensagem usa o que está na tela, e o link do PDF mostra o plano salvo.",
+    "Load: {pct}% of max ≈ {kg}": "Carga: {pct}% do máximo ≈ {kg}",
+    "Load: {pct}% of max (no history yet: test the max first)": "Carga: {pct}% do máximo (sem histórico ainda: teste o máximo primeiro)",
+    "Load by percentage": "Carga por porcentagem",
+    "Best set: {weight} × {reps}": "Melhor série: {weight} × {reps}",
+    "Estimated max (1RM): {kg}": "Máximo estimado (1RM): {kg}",
+    "Percentage of": "Porcentagem de",
+    "Best weight with {reps} reps: {kg}": "Melhor carga com {reps} repetições: {kg}",
+    "For {reps} reps (prescribed) the estimate is about {kg} ({pct}% of max).": "Para {reps} repetições (prescrito) a estimativa é cerca de {kg} ({pct}% do máximo).",
+    "Use {kg} in the sets not done yet": "Usar {kg} nas séries que faltam",
+    "The max is an estimate from the best set (most accurate with up to 10 reps). Adjust by how the client feels.": "O máximo é uma estimativa a partir da melhor série (mais precisa com até 10 repetições). Ajuste conforme o aluno se sente.",
+    "Load: % of max (optional)": "Carga: % do máximo (opcional)",
+    "e.g. 75": "ex.: 75",
+    "Percentage of the client's estimated max for this exercise. The app shows the weight in kg.": "Porcentagem do máximo estimado do aluno neste exercício. O app mostra o peso em kg."
 };
 export default pt;

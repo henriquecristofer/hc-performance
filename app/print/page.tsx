@@ -11,7 +11,7 @@ import { musclesFor } from '@/lib/muscles';
 import { useFigure } from '@/lib/exercise3d';
 import MuscleMap from '@/components/MuscleMap';
 
-type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null };
+type Row = { id: string; exercise_id: string; position: number; sets: number; reps: string; rest_seconds: number | null; instructions: string | null; superset_group?: string | null; load_pct?: number | null };
 type Day = { id: string; title: string; title_pt?: string | null; position: number; rows: Row[] };
 type Load = { last: string; date: string; best: number };
 type Doc = {
@@ -108,7 +108,7 @@ export default function PrintPage() {
                     };
                 } else if (programId) {
                     const { data, error } = await db.from('programs')
-                        .select('name,client_id,workout_days(id,title,position,workout_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group))')
+                        .select('name,client_id,workout_days(id,title,position,workout_exercises(id,exercise_id,position,sets,reps,rest_seconds,instructions,superset_group,load_pct))')
                         .eq('id', programId).single();
                     if (error) throw error;
                     const p = data as unknown as {
@@ -267,7 +267,7 @@ export default function PrintPage() {
                                 </div>
                                 <div className="print-card-body">
                                     <p className="print-card-name">{names[r.exercise_id] || t('Exercise')}</p>
-                                    <p className="print-card-dose" dir="ltr">{r.sets} × {r.reps}</p>
+                                    <p className="print-card-dose" dir="ltr">{r.sets} × {r.reps}{r.load_pct ? ` @ ${Number(r.load_pct)}%` : ''}</p>
                                     {r.rest_seconds ? <p className="print-card-rest">{t('Rest')}: {r.rest_seconds}s</p> : null}
                                     {loads && loads[r.exercise_id] && <p className="print-card-rest">{t('Last load')}: <span dir="ltr">{loads[r.exercise_id].last}</span></p>}
                                     {r.instructions && <p className="print-card-note">{r.instructions}</p>}
@@ -294,7 +294,7 @@ export default function PrintPage() {
                                         <td><strong>{labels[r.id] || i + 1}</strong></td>
                                         <td><strong>{names[r.exercise_id] || t('Exercise')}</strong></td>
                                         <td>{r.sets}</td>
-                                        <td dir="ltr">{r.reps}</td>
+                                        <td dir="ltr">{r.reps}{r.load_pct ? ` @ ${Number(r.load_pct)}%` : ''}</td>
                                         <td>{r.rest_seconds ? `${r.rest_seconds}s` : '—'}</td>
                                         {loads && <td dir="ltr">{loads[r.exercise_id] ? <>{loads[r.exercise_id].last}<br /><small>{shortDate(loads[r.exercise_id].date)}</small></> : '—'}</td>}
                                         {loads && <td dir="ltr">{loads[r.exercise_id] ? `${loads[r.exercise_id].best} kg` : '—'}</td>}
