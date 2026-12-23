@@ -164,7 +164,7 @@ export default function ExerciseMedia({ exerciseId, inline = false, canUpload = 
         if (embed) return <iframe src={embed} title={t('Exercise demonstration')} className="aspect-video w-full rounded-xl" allowFullScreen loading="lazy" />;
         if (src && isDirectVideo(m)) return <LoopVideo key={src} src={src} />;
         if (m.id === 'hc-3d') return <div className="space-y-1">
-            <img src={m.url} alt={t('Exercise illustration')} loading="lazy" className="mx-auto max-h-72 w-full rounded-xl bg-gradient-to-b from-neutral-900 to-black object-contain" />
+            <img src={m.url} alt={t('Exercise illustration')} loading="lazy" className="mx-auto max-h-72 w-full rounded-xl bg-gradient-to-b from-white to-neutral-200 object-contain" />
             <div className="flex justify-center gap-1 text-xs">
                 {(['male', 'female'] as const).map(g => <button key={g} type="button" onClick={() => chooseFigure(g)}
                     className={`rounded-lg px-2.5 py-1 ${figure === g ? 'bg-teal-400/20 text-teal-200' : 'bg-slate-800 text-slate-400'}`}>

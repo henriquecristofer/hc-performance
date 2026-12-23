@@ -319,7 +319,7 @@ export default function PrintPage() {
                 .print-card{display:flex;gap:10px;border:1px solid #e5e5e5;border-radius:10px;padding:6px;break-inside:avoid;page-break-inside:avoid;background:#fff}
                 .print-card-pic{position:relative;flex:0 0 112px;height:84px;border-radius:8px;overflow:hidden;background:#f4f1ea;display:flex;align-items:center;justify-content:center;font-size:28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .print-card-pic img{width:100%;height:100%;object-fit:cover}
-                .print-card-pic img[src^="/exercises/3d/"]{object-fit:contain;background:#111}
+                .print-card-pic img[src^="/exercises/3d/"]{object-fit:contain;background:#fff}
                 .print-card-num{position:absolute;left:4px;top:4px;min-width:22px;height:22px;padding:0 5px;border-radius:6px;background:#b8902f;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .print-muscle-legend{display:flex;align-items:center;gap:6px;margin:0 0 10px}
                 .print-muscle-legend span{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-start:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}

@@ -46,12 +46,14 @@ export const FEATURED_PLANS: Record<string, { icon: string; tagline: string; poi
 };
 
 /** Coach shows a plan to a client: big, simple, one screen. */
-export default function TemplatePresentation({ template, onClose, onAssign }: { template: PresentedTemplate; onClose: () => void; onAssign: () => void }) {
+export default function TemplatePresentation({ template, audience, onClose, onAssign }: { template: PresentedTemplate; audience?: string; onClose: () => void; onAssign: () => void }) {
     const { t, lang } = useT();
     const [names, setNames] = useState<Record<string, string>>({});
     const [openDay, setOpenDay] = useState(template.template_days[0]?.id || '');
     const info = template.slug ? FEATURED_PLANS[template.slug] : undefined;
-    const [figure] = useFigure();
+    const [coachFigure] = useFigure();
+    // Plans marked for women or men show that figure; others follow the coach's choice.
+    const figure = audience === 'women' ? 'female' : audience === 'men' ? 'male' : coachFigure;
     const { thumbs } = useExerciseThumbs(template.template_days.flatMap(d => d.template_exercises.map(x => x.exercise_id)), true, figure);
 
     useEffect(() => {
@@ -130,7 +132,7 @@ export default function TemplatePresentation({ template, onClose, onAssign }: { 
                     {isOpen && <ol className="space-y-2">
                         {d.template_exercises.map((x, j) => <li key={x.id} className="space-y-2 rounded-xl bg-slate-800 p-3">
                             <div className="flex items-start justify-between gap-3">
-                                {thumbs[x.exercise_id] && <img src={thumbs[x.exercise_id]} alt="" className="h-16 w-20 shrink-0 rounded-lg bg-black object-contain" />}
+                                {thumbs[x.exercise_id] && <img src={thumbs[x.exercise_id]} alt="" className="h-16 w-20 shrink-0 rounded-lg bg-white object-contain" />}
                                 <p className="flex-1 font-semibold">{j + 1}. {names[x.exercise_id] || t('Exercise')}</p>
                                 <p className="shrink-0 text-end"><span dir="ltr" className="font-bold text-teal-300">{x.sets} × {x.reps}</span>
                                     {x.rest_seconds ? <span className="block text-xs text-slate-400">{t('{seconds}s rest', { seconds: x.rest_seconds })}</span> : null}</p>

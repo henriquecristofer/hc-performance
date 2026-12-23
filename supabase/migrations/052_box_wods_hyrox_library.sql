@@ -190,7 +190,7 @@ returns uuid language plpgsql as $$
 declare v_id uuid;
 begin
     insert into public.workout_templates (trainer_id, slug, name, goal, level, days_per_week, duration_weeks, description, name_pt, description_pt)
-    values (null, p_slug, p_name, 'HYROX', 'Intermediate', 5, p_weeks, p_description, p_name_pt, p_description_pt)
+    values (null, p_slug, p_name, 'CrossFit', 'Intermediate', 5, p_weeks, p_description, p_name_pt, p_description_pt)
     returning id into v_id;
     return v_id;
 end;

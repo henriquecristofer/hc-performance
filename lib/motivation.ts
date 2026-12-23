@@ -108,6 +108,7 @@ export const MESSAGES: Record<Theme, Lang3[]> = {
 export function themeFor(goal: string | null | undefined, name: string): Theme {
     if (goal && (THEMES as string[]).includes(goal)) return goal as Theme;
     if (goal === 'Running') return 'Endurance';
+    if (goal === 'CrossFit') return 'HIIT';
     const n = name.toLowerCase();
     if (/ramad|رمضان/.test(n)) return 'Ramadan';
     if (/padel|tennis|tênis|football|futebol|sport/.test(n)) return 'Sport';

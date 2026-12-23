@@ -7,6 +7,7 @@ import { sumMacros, suggestTargets, suggestTargetsFromLean, suggestTargetsMiffli
 import { FoodGuide, FoodLog, MacroBars, NutritionTips, ProteinHelper, SupplementList, SupplementPicker, TargetsCard, hasTargets, type FoodItem } from './NutritionPlus';
 import type { ChosenSupplement } from '@/lib/supplements';
 import { useSupplementLibrary } from './SupplementLibrary';
+import SendMealPlanWhatsApp from './SendMealPlanWhatsApp';
 import { FoodProfileCard, MealPlanEditor, MealPlanView, cleanMeals, type Meal } from './NutritionMeals';
 
 type Plan = { client_id: string; water_ml: number; habits: string[]; notes: string | null; updated_at: string;
@@ -161,12 +162,25 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
 
     const today = days.find(d => d.day === todayKey);
 
+    /** Save the note, then tell the coach on the phone (best effort). */
+    async function sendNote(text: string) {
+        const note = text.trim() || null;
+        setNoteDraft(null);
+        const ok = await saveToday({ day: todayKey, water_ml: today?.water_ml || 0, habits_done: today?.habits_done || [], foods: today?.foods || [], note });
+        if (!ok) return;
+        setMessage(t('Note sent to your coach.'));
+        if (!note) return;
+        const { data: { session } } = await supabase().auth.getSession();
+        if (session) void fetch('/api/nutrition/note', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ day: todayKey }) }).catch(() => undefined);
+    }
+
     async function saveToday(next: Day) {
         setDays(old => [...old.filter(d => d.day !== next.day), next]);
         const { error } = await supabase().from('nutrition_days').upsert({
             client_id: clientId, day: next.day, water_ml: next.water_ml, habits_done: next.habits_done, foods: next.foods || [], note: next.note ?? null, updated_at: new Date().toISOString()
         }, { onConflict: 'client_id,day' });
-        if (error) setMessage(t('Could not save. Check your connection and try again.'));
+        if (error) { setMessage(t('Could not save. Check your connection and try again.')); return false; }
+        return true;
     }
 
     /** Change today's entry, keeping everything else. */
@@ -297,7 +311,10 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
             </div>
             <MealPlanEditor value={meals} onChange={setMeals} goal={goal || null}
                 targets={{ calories: num(macros.calories, 8000), protein_g: num(macros.protein, 600), carbs_g: num(macros.carbs, 1200), fat_g: num(macros.fat, 400), goal: goal || null }} />
-            <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save meal plan')}</button>
+            <div className="flex flex-wrap gap-2">
+                <button className="btn" onClick={savePlan} disabled={saving}>{saving ? t('Please wait...') : t('Save meal plan')}</button>
+                <SendMealPlanWhatsApp clientId={clientId} meals={cleanMeals(meals)} />
+            </div>
             {message && <p role="status" className="text-sm text-teal-300">{message}</p>}
         </div>
     </section>;
@@ -518,7 +535,7 @@ export default function Nutrition({ clientId, isCoach }: { clientId: string; isC
             <p className="muted text-xs">{t('What you ate off the plan, how you felt, questions. Your coach reads it.')}</p>
             <textarea rows={3} maxLength={1000} value={noteDraft ?? today?.note ?? ''} onChange={e => setNoteDraft(e.target.value)}
                 placeholder={t('e.g. Lunch at a restaurant: burger and fries. Very hungry at night.')} />
-            {noteDraft !== null && noteDraft !== (today?.note ?? '') && <button type="button" className="btn text-sm" onClick={() => { patchToday({ note: noteDraft.trim() || null }); setNoteDraft(null); setMessage(t('Note sent to your coach.')); }}>{t('Send note')}</button>}
+            {noteDraft !== null && noteDraft !== (today?.note ?? '') && <button type="button" className="btn text-sm" onClick={() => void sendNote(noteDraft)}>{t('Send note')}</button>}
         </div>
 
         <div className="card space-y-2">

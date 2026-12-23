@@ -107,7 +107,7 @@ export default function SmartWorkoutLog({
     initialProgramId?: string;
     initialDayId?: string;
 }) {
-    const { t, locale } = useT();
+    const { t, locale, lang } = useT();
     const [programId, setProgramId] = useState(
         programs.some(p => p.id === initialProgramId)
             ? initialProgramId
@@ -603,7 +603,8 @@ if (
 
         async function loadNames() {
             const [data, vars] = await Promise.all([
-                fetchAllExercises<{ id: string; name: string; muscle_group: string | null }>('id,name,muscle_group').catch(() => null),
+                fetchAllExercises<{ id: string; name: string; name_pt?: string | null; muscle_group: string | null }>('id,name,name_pt,muscle_group')
+                    .catch(() => fetchAllExercises<{ id: string; name: string; name_pt?: string | null; muscle_group: string | null }>('id,name,muscle_group')).catch(() => null),
                 supabase().from('exercise_variations').select('from_exercise, to_exercise')
             ]);
 
@@ -613,7 +614,7 @@ if (
             const groups: Record<string, string> = {};
 
             for (const exercise of data || []) {
-                names[exercise.id] = exercise.name;
+                names[exercise.id] = (lang === 'pt' && exercise.name_pt) || exercise.name;
                 groups[exercise.id] = exercise.muscle_group || '';
             }
 
@@ -633,7 +634,8 @@ if (
         return () => {
             active = false;
         };
-    }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [lang]);
 
     useEffect(() => {
         let active = true;

@@ -9,7 +9,7 @@ import TemplatePresentation, { FEATURED_PLANS } from './TemplatePresentation';
 import { useTemplatePrefs, matchesAudience, type Audience } from '@/lib/templatePrefs';
 import { supersetLabels } from '@/lib/superset';
 
-export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel', 'Ramadan', 'Sport', 'Longevity', 'Recovery'];
+export const GOALS = ['Hypertrophy', 'Strength', 'Fat Loss', 'HIIT', 'HYROX', 'CrossFit', 'Running', 'Endurance', 'Mobility', 'General Fitness', 'Travel', 'Ramadan', 'Sport', 'Longevity', 'Recovery'];
 const LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 /** Men / women / unisex marks for templates: icon and label (translated with t). */
 export const AUDIENCES: { id: Audience; icon: string; label: string }[] = [
@@ -188,7 +188,7 @@ export default function WorkoutLibrary({
     const selected = templates.find(t => t.id === selectedId) || null;
     const presenting = templates.find(t => t.id === presentingId) || null;
     const featured = Object.keys(FEATURED_PLANS).map(slug => templates.find(x => x.slug === slug)).filter((x): x is NonNullable<typeof x> => !!x);
-    const presentation = presenting && <TemplatePresentation template={presenting} onClose={() => setPresentingId('')}
+    const presentation = presenting && <TemplatePresentation template={presenting} audience={audienceOf(presenting)} onClose={() => setPresentingId('')}
         onAssign={() => { const id = presenting.id; setPresentingId(''); setSelectedId(id); setTimeout(() => document.getElementById('assign-card')?.scrollIntoView({ behavior: 'smooth' }), 150); }} />;
     const isOwn = (t: Template) => t.trainer_id !== null && t.trainer_id === userId;
 

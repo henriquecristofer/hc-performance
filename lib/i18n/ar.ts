@@ -1648,6 +1648,8 @@ const ar: Record<string, string> = {
     "e.g. Lunch at a restaurant: burger and fries. Very hungry at night.": "مثل: غداء في مطعم: برغر وبطاطس. جوع شديد ليلًا.",
     "Note sent to your coach.": "تم إرسال الملاحظة لمدربك.",
     "Send note": "إرسال الملاحظة",
-    "About me": "عني"
+    "About me": "عني",
+    "Send meal plan on WhatsApp": "إرسال خطة الوجبات عبر واتساب",
+    "Save the meal plan first: the message uses what is on the screen, the PDF link shows the saved plan.": "احفظ خطة الوجبات أولًا: الرسالة تستخدم ما على الشاشة، ورابط PDF يعرض الخطة المحفوظة."
 };
 export default ar;

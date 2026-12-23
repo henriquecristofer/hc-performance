@@ -1654,6 +1654,8 @@ const pt: Record<string, string> = {
     "e.g. Lunch at a restaurant: burger and fries. Very hungry at night.": "ex.: Almocei fora: hambúrguer e batata frita. Muita fome à noite.",
     "Note sent to your coach.": "Recado enviado ao seu coach.",
     "Send note": "Enviar recado",
-    "About me": "Sobre mim"
+    "About me": "Sobre mim",
+    "Send meal plan on WhatsApp": "Enviar plano alimentar no WhatsApp",
+    "Save the meal plan first: the message uses what is on the screen, the PDF link shows the saved plan.": "Salve o plano antes: a mensagem usa o que está na tela, e o link do PDF mostra o plano salvo."
 };
 export default pt;
